@@ -195,10 +195,16 @@ def init_db():
     if not cur.execute("SELECT value FROM settings WHERE key = 'teacher_token'").fetchone():
         cur.execute("INSERT INTO settings (key, value) VALUES ('teacher_token', ?)", (secrets.token_urlsafe(16),))
     for g in GYMS:
-        if not cur.execute("SELECT id FROM gyms WHERE id = ?", (g["id"],)).fetchone():
+        existing_g = cur.execute("SELECT id, max_hp FROM gyms WHERE id = ?", (g["id"],)).fetchone()
+        if not existing_g:
             cur.execute(
                 "INSERT INTO gyms (id, current_hp, max_hp, status, round_no) VALUES (?, ?, ?, 'active', 1)",
                 (g["id"], g["max_hp"], g["max_hp"]),
+            )
+        elif existing_g["max_hp"] != g["max_hp"]:
+            cur.execute(
+                "UPDATE gyms SET current_hp = ?, max_hp = ?, status = 'active' WHERE id = ?",
+                (g["max_hp"], g["max_hp"], g["id"]),
             )
     if cur.execute("SELECT COUNT(*) as c FROM students").fetchone()["c"] == 0:
         for seat_no, name in NAMED_STUDENTS:
@@ -1168,9 +1174,15 @@ async def attack_gym(gym_id: str, req: GymAttackReq):
                     p_inv.append(gym_def["reward_item"])
                 p_exp = min(LEVEL_EXP_TABLE[MAX_LEVEL] + 200, p_row["pet_exp"] + gym_def["reward_exp"])
                 p_gold = p_row["gold"] + gym_def["reward_gold"]
+                p_balls = json.loads(p_row["balls_json"]) if p_row["balls_json"] else {"poke_ball": 0, "great_ball": 0, "master_ball": 0}
+                if gym_def.get("reward_ball"):
+                    p_balls[gym_def["reward_ball"]] = p_balls.get(gym_def["reward_ball"], 0) + 1
+                p_exps = get_pet_exps(p_row)
+                if p_row["pet_id"]:
+                    p_exps[p_row["pet_id"]] = p_exp
                 conn.execute(
-                    "UPDATE students SET pet_exp = ?, gold = ?, inventory_json = ?, badges_json = ? WHERE id = ?",
-                    (p_exp, p_gold, json.dumps(p_inv), json.dumps(p_badges), p["student_id"]),
+                    "UPDATE students SET pet_exp = ?, pet_exps_json = ?, gold = ?, balls_json = ?, inventory_json = ?, badges_json = ? WHERE id = ?",
+                    (p_exp, json.dumps(p_exps), p_gold, json.dumps(p_balls), json.dumps(p_inv), json.dumps(p_badges), p["student_id"]),
                 )
             rewarded_item = ITEMS.get(gym_def["reward_item"])
             gained_exp += gym_def["reward_exp"]
