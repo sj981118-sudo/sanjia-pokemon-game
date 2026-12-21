@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>coco 老師管理後台｜三甲寶可夢學習冒險</title>
+  <style>
+    body {
+      margin: 0; font-family: "Noto Sans TC", "PingFang TC", sans-serif;
+      background: #0f172a; color: #f8fafc; padding: 20px;
+    }
+    .container { max-width: 1200px; margin: 0 auto; }
+    .topbar {
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px;
+      background: #1e293b; padding: 16px 20px; border-radius: 14px; border: 2px solid #334155; margin-bottom: 20px;
+    }
+    button, .btn {
+      font-family: inherit; cursor: pointer; border: none; border-radius: 8px;
+      padding: 7px 12px; font-weight: 700; font-size: 13px; text-decoration: none; display: inline-block;
+    }
+    .btn-primary { background: #3b82f6; color: #fff; }
+    .btn-gold { background: #eab308; color: #0f172a; }
+    .btn-green { background: #22c55e; color: #0f172a; }
+    .btn-red { background: #ef4444; color: #fff; }
+    .btn-gray { background: #475569; color: #fff; }
+    .panel {
+      background: #1e293b; border: 2px solid #334155; border-radius: 14px; padding: 16px 20px; margin-bottom: 20px;
+    }
+    .gym-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; }
+    .gym-card { background: #0f172a; border: 2px solid #475569; border-radius: 12px; padding: 12px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 8px 10px; border-bottom: 1px solid #334155; text-align: left; }
+    th { background: #0f172a; color: #facc15; }
+    .qr-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 14px; }
+    .qr-card {
+      background: #ffffff; color: #0f172a; border-radius: 12px; padding: 12px;
+      text-align: center; border: 2px solid #cbd5e1; break-inside: avoid;
+    }
+    .qr-card img { width: 135px; height: 135px; display: block; margin: 6px auto; }
+    input, select, textarea {
+      background: #0f172a; color: #fff; border: 2px solid #475569; border-radius: 8px;
+      padding: 7px 10px; font-size: 13px; font-family: inherit;
+    }
+    .overlay {
+      position: fixed; inset: 0; background: rgba(2, 6, 23, 0.85);
+      display: flex; align-items: center; justify-content: center; z-index: 50; padding: 16px;
+    }
+    .hidden { display: none !important; }
+    .modal-card {
+      background: #1e293b; border: 3px solid #64748b; border-radius: 16px;
+      max-width: 760px; width: 100%; max-height: 88vh; overflow-y: auto; padding: 20px;
+    }
+    @media print {
+      body { background: #fff; color: #000; padding: 0; }
+      .no-print { display: none !important; }
+      .panel { border: none; background: #fff; padding: 0; }
+      .qr-grid { grid-template-columns: repeat(4, 1fr); gap: 10px; }
+      .qr-card { border: 1px dashed #64748b; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="topbar no-print">
+      <div>
+        <h1 style="margin:0;font-size:22px;">👩‍🏫 coco 老師管理後台 — 三甲寶可夢學習冒險</h1>
+        <div style="font-size:13px;color:#94a3b8;margin-top:4px;">
+          區網連線網址：<b id="lan-url" style="color:#facc15;">讀取中...</b>（學生同 Wi-Fi 掃描 QR Code 即可登入）
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <a href="/" class="btn btn-primary">🎮 回到遊戲首頁</a>
+        <button class="btn-gold" onclick="window.print()">🖨️ 列印全班 QR Code</button>
+        <button class="btn-gray" onclick="changeTeacherPw()">🔑 修改密碼</button>
+        <button class="btn-red" onclick="teacherLogout()">🔒 登出後台</button>
+      </div>
+    </div>
+
+    <!-- Student Progress & Answer Analytics + Edit Permissions -->
+    <div class="panel no-print">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:10px;">
+        <h2 style="margin:0;font-size:18px;">📊 學生答題狀況與帳號修改（coco 老師權限）</h2>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <input type="number" id="new-seat" placeholder="座號" style="width:75px;" />
+          <input type="text" id="new-name" placeholder="新增學生姓名" style="width:130px;" />
+          <button class="btn-green" onclick="addStudent()">➕ 新增學生</button>
+        </div>
+      </div>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>座號</th><th>姓名</th><th>4位密碼</th><th>寵物與等級</th><th>金幣</th>
+              <th>通關課數</th><th>總答題</th><th>答對率</th><th>操作（老師修改／明細）</th>
+            </tr>
+          </thead>
+          <tbody id="student-table-body"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Question Editor -->
+    <div class="panel no-print">
+      <h2 style="margin-top:0;font-size:18px;">📝 題庫內容修改（coco 老師可自訂修改任何一題）</h2>
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px;">
+        <select id="q-stage-select" onchange="renderStageQuestions()"></select>
+      </div>
+      <div id="q-editor-list" style="display:flex;flex-direction:column;gap:8px;max-height:300px;overflow-y:auto;"></div>
+    </div>
+
+    <!-- Co-op Gyms Control -->
+    <div class="panel no-print">
+      <h2 style="margin-top:0;font-size:18px;">🏟️ 合作道館即時狀態與重置</h2>
+      <div id="gym-list" class="gym-grid"></div>
+    </div>
+
+    <!-- Student QR Code Cards -->
+    <div class="panel">
+      <h2 class="no-print" style="margin-top:0;font-size:18px;">📱 全班學生專屬 QR Code 卡片</h2>
+      <div id="qr-grid" class="qr-grid"></div>
+    </div>
+  </div>
+
+  <!-- Teacher Login Lock Screen -->
+  <div id="teacher-login-overlay" class="overlay">
+    <div class="modal-card" style="max-width:380px;text-align:center;">
+      <h2 style="margin-top:0;">🔐 coco 老師管理後台登入</h2>
+      <p style="color:#cbd5e1;font-size:13px;">請輸入老師後台密碼才能進入管理與修改資料：</p>
+      <input type="password" id="teacher-pw-input" placeholder="請輸入後台密碼" style="width:100%;font-size:16px;text-align:center;" />
+      <div id="teacher-pw-err" style="color:#f87171;font-size:13px;margin-top:8px;min-height:18px;"></div>
+      <div style="display:flex;gap:10px;justify-content:center;margin-top:12px;">
+        <a href="/" class="btn btn-gray">回到遊戲</a>
+        <button class="btn-green" onclick="doTeacherLogin()">🔓 登入後台</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Student Answer Details -->
+  <div id="ans-modal" class="overlay hidden">
+    <div class="modal-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <h3 style="margin:0;" id="ans-modal-title">答題明細</h3>
+        <button class="btn-red" onclick="closeModal('ans-modal')">關閉</button>
+      </div>
+      <div id="ans-modal-body" style="max-height:65vh;overflow-y:auto;"></div>
+    </div>
+  </div>
+
+  <!-- Modal: Edit Student -->
+  <div id="edit-student-modal" class="overlay hidden">
+    <div class="modal-card" style="max-width:440px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <h3 style="margin:0;">✏️ 修改學生資料</h3>
+        <button class="btn-red" onclick="closeModal('edit-student-modal')">關閉</button>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:10px;">
+        <label>座號：<input type="number" id="es-seat" style="width:100%;" /></label>
+        <label>姓名：<input type="text" id="es-name" style="width:100%;" /></label>
+        <label>金幣：<input type="number" id="es-gold" style="width:100%;" /></label>
+        <label>寵物經驗值 (EXP)：<input type="number" id="es-exp" style="width:100%;" /></label>
+        <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+          <input type="checkbox" id="es-reset-pin" /> 清除學生 4 位數密碼（讓學生重新設定）
+        </label>
+        <div style="display:flex;gap:8px;margin-top:8px;">
+          <button class="btn-green" style="flex:1;" onclick="saveStudentEdit()">💾 儲存修改</button>
+          <button class="btn-red" onclick="deleteCurrentStudent()">🗑️ 刪除帳號</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Edit Question -->
+  <div id="edit-q-modal" class="overlay hidden">
+    <div class="modal-card" style="max-width:560px;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <h3 style="margin:0;">✏️ 修改題目</h3>
+        <button class="btn-red" onclick="closeModal('edit-q-modal')">關閉</button>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:8px;">
+        <label>題目：<textarea id="eq-q" rows="2" style="width:100%;"></textarea></label>
+        <label>選項 A：<input type="text" id="eq-o0" style="width:100%;" /></label>
+        <label>選項 B：<input type="text" id="eq-o1" style="width:100%;" /></label>
+        <label>選項 C：<input type="text" id="eq-o2" style="width:100%;" /></label>
+        <label>選項 D：<input type="text" id="eq-o3" style="width:100%;" /></label>
+        <label>正確答案：
+          <select id="eq-ans">
+            <option value="0">A</option><option value="1">B</option>
+            <option value="2">C</option><option value="3">D</option>
+          </select>
+        </label>
+        <label>解析：<textarea id="eq-exp" rows="2" style="width:100%;"></textarea></label>
+        <button class="btn-green" style="margin-top:6px;" onclick="saveQuestionEdit()">💾 儲存題目</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    let CONFIG = null;
+    let OVERVIEW = null;
+    let editingStudentId = null;
+    let editingQ = { stageId: null, index: null };
+    let TEACHER_TOKEN = sessionStorage.getItem('coco_teacher_token') || '';
+
+    async function api(url, method = 'GET', body = null) {
+      const headers = { 'Content-Type': 'application/json' };
+      if (TEACHER_TOKEN) headers['X-Teacher-Token'] = TEACHER_TOKEN;
+      const opts = { method, headers };
+      if (body) opts.body = JSON.stringify(body);
+      const res = await fetch(url, opts);
+      const data = await res.json();
+      if (!res.ok) {
+        if (res.status === 401 && url !== '/api/teacher/login') {
+          TEACHER_TOKEN = '';
+          sessionStorage.removeItem('coco_teacher_token');
+          document.getElementById('teacher-login-overlay').classList.remove('hidden');
+        }
+        throw new Error(data.detail || '操作失敗');
+      }
+      return data;
+    }
+
+    async function doTeacherLogin() {
+      const pw = document.getElementById('teacher-pw-input').value;
+      const err = document.getElementById('teacher-pw-err');
+      try {
+        const res = await api('/api/teacher/login', 'POST', { password: pw });
+        TEACHER_TOKEN = res.teacher_token;
+        sessionStorage.setItem('coco_teacher_token', TEACHER_TOKEN);
+        document.getElementById('teacher-login-overlay').classList.add('hidden');
+        err.textContent = '';
+        load(true);
+      } catch (e) {
+        err.textContent = e.message;
+      }
+    }
+
+    document.getElementById('teacher-pw-input').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') doTeacherLogin();
+    });
+
+    function teacherLogout() {
+      TEACHER_TOKEN = '';
+      sessionStorage.removeItem('coco_teacher_token');
+      document.getElementById('teacher-pw-input').value = '';
+      document.getElementById('teacher-login-overlay').classList.remove('hidden');
+    }
+
+    async function changeTeacherPw() {
+      const npw = prompt('請輸入新的後台管理密碼（至少 4 個字元）：');
+      if (!npw) return;
+      try {
+        await api('/api/teacher/change-password', 'POST', { new_password: npw });
+        alert('✅ 老師後台密碼已更新！');
+      } catch (e) {
+        alert(e.message);
+      }
+    }
+
+    function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+
+    async function load(refreshConfig = false) {
+      if (!CONFIG || refreshConfig) {
+        CONFIG = await api('/api/game-config');
+        const sel = document.getElementById('q-stage-select');
+        const prevVal = sel.value;
+        sel.innerHTML = CONFIG.stages.map(s => `<option value="${s.id}">${s.subject} ${s.lesson}《${s.title}》</option>`).join('');
+        if (prevVal) sel.value = prevVal;
+        renderStageQuestions();
+      }
+      OVERVIEW = await api('/api/teacher/overview');
+      document.getElementById('lan-url').textContent = OVERVIEW.lan_url;
+
+      // Student Analytics Table
+      const tbody = document.getElementById('student-table-body');
+      tbody.innerHTML = OVERVIEW.students.map(s => {
+        const petTxt = s.pet ? `${s.pet.name} (Lv.${s.pet.level})` : '尚未選擇';
+        const clears = Object.keys(s.cleared_stages || {}).length;
+        const st = s.answer_stats || { total_q: 0, correct_q: 0 };
+        const rate = st.total_q > 0 ? Math.round((st.correct_q / st.total_q) * 100) + '%' : '-';
+        return `
+          <tr>
+            <td>${s.seat_no}</td>
+            <td><b>${s.name}</b></td>
+            <td>${s.has_pin ? '<span style="color:#4ade80;">已設定</span>' : '<span style="color:#94a3b8;">未設定</span>'}</td>
+            <td>${petTxt}</td>
+            <td>💰 ${s.gold}</td>
+            <td>${clears} / 11</td>
+            <td>${st.correct_q} / ${st.total_q}</td>
+            <td><b>${rate}</b></td>
+            <td style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button class="btn-primary" onclick="viewAnswers('${s.id}', '${s.name}')">📊 明細</button>
+              <button class="btn-gold" onclick="openEditStudent('${s.id}')">✏️ 修改</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      // Gyms
+      const gymEl = document.getElementById('gym-list');
+      gymEl.innerHTML = OVERVIEW.gyms.map(g => {
+        const def = CONFIG.gyms.find(x => x.id === g.id);
+        return `
+          <div class="gym-card">
+            <div style="font-weight:800;font-size:16px;">${def.name}</div>
+            <div style="font-size:13px;color:#cbd5e1;margin:4px 0;">
+              第 ${g.round_no} 輪 ｜ HP: ${g.current_hp} / ${g.max_hp} ｜ ${g.status === 'active' ? '🟢 討伐中' : '🏆 已擊敗'}
+            </div>
+            <button class="btn-red" onclick="resetGym('${g.id}')">🔄 重置道館（開新的一輪）</button>
+          </div>
+        `;
+      }).join('');
+
+      // QR Cards
+      const qrEl = document.getElementById('qr-grid');
+      qrEl.innerHTML = OVERVIEW.students.map(s => `
+        <div class="qr-card">
+          <div style="font-size:13px;color:#475569;font-weight:700;">三甲・${s.seat_no} 號</div>
+          <div style="font-size:18px;font-weight:800;">${s.name}</div>
+          <img src="/api/qr/${s.token}" alt="QR Code" />
+          <div class="no-print" style="font-size:12px;">
+            <a href="/?token=${s.token}" target="_blank" style="color:#2563eb;font-weight:700;">直接測試登入 ↗</a>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    async function viewAnswers(studentId, name) {
+      const data = await api(`/api/teacher/student/${studentId}/answers`);
+      document.getElementById('ans-modal-title').textContent = `📊 ${name} 的答題狀況明細`;
+      const body = document.getElementById('ans-modal-body');
+      if (!data.logs.length) {
+        body.innerHTML = '<div style="color:#94a3b8;">尚無答題紀錄。</div>';
+      } else {
+        body.innerHTML = `
+          <table>
+            <thead><tr><th>課別</th><th>題目</th><th>學生作答</th><th>正確答案</th><th>結果</th></tr></thead>
+            <tbody>
+              ${data.logs.map(l => `
+                <tr>
+                  <td>${l.stage_title}</td>
+                  <td>${l.question_text}</td>
+                  <td>${l.selected_text}</td>
+                  <td>${l.correct_text}</td>
+                  <td>${l.is_correct ? '✅' : '❌'}</td>
+                </tr>
+              `).join('')}
+            </tbody>
+          </table>
+        `;
+      }
+      document.getElementById('ans-modal').classList.remove('hidden');
+    }
+
+    function openEditStudent(studentId) {
+      const s = OVERVIEW.students.find(x => x.id === studentId);
+      if (!s) return;
+      editingStudentId = studentId;
+      document.getElementById('es-seat').value = s.seat_no;
+      document.getElementById('es-name').value = s.name;
+      document.getElementById('es-gold').value = s.gold;
+      document.getElementById('es-exp').value = s.pet_exp;
+      document.getElementById('es-reset-pin').checked = false;
+      document.getElementById('edit-student-modal').classList.remove('hidden');
+    }
+
+    async function saveStudentEdit() {
+      await api(`/api/teacher/student/${editingStudentId}/edit`, 'POST', {
+        seat_no: parseInt(document.getElementById('es-seat').value, 10),
+        name: document.getElementById('es-name').value.trim(),
+        gold: parseInt(document.getElementById('es-gold').value, 10),
+        pet_exp: parseInt(document.getElementById('es-exp').value, 10),
+        reset_pin: document.getElementById('es-reset-pin').checked,
+      });
+      closeModal('edit-student-modal');
+      load();
+    }
+
+    async function deleteCurrentStudent() {
+      if (!confirm('確定要刪除這位學生的帳號嗎？')) return;
+      await api(`/api/teacher/student/${editingStudentId}`, 'DELETE');
+      closeModal('edit-student-modal');
+      load();
+    }
+
+    async function addStudent() {
+      const seat = parseInt(document.getElementById('new-seat').value, 10);
+      const name = document.getElementById('new-name').value.trim();
+      if (!seat || !name) return alert('請輸入座號與姓名');
+      await api('/api/teacher/students', 'POST', { seat_no: seat, name });
+      document.getElementById('new-seat').value = '';
+      document.getElementById('new-name').value = '';
+      load();
+    }
+
+    function renderStageQuestions() {
+      const sid = document.getElementById('q-stage-select').value;
+      const stage = CONFIG.stages.find(s => s.id === sid);
+      if (!stage) return;
+      const el = document.getElementById('q-editor-list');
+      el.innerHTML = stage.questions.map((q, idx) => `
+        <div style="background:#0f172a;padding:10px;border-radius:10px;display:flex;justify-content:space-between;align-items:center;gap:10px;">
+          <div style="font-size:13px;">
+            <b>第 ${idx + 1} 題：</b>${q.q} <span style="color:#4ade80;">（答：${['A','B','C','D'][q.ans]}）</span>
+          </div>
+          <button class="btn-gold" onclick="openEditQ('${sid}', ${idx})">✏️ 修改</button>
+        </div>
+      `).join('');
+    }
+
+    function openEditQ(stageId, idx) {
+      const stage = CONFIG.stages.find(s => s.id === stageId);
+      const q = stage.questions[idx];
+      editingQ = { stageId, index: idx };
+      document.getElementById('eq-q').value = q.q;
+      document.getElementById('eq-o0').value = q.options[0];
+      document.getElementById('eq-o1').value = q.options[1];
+      document.getElementById('eq-o2').value = q.options[2];
+      document.getElementById('eq-o3').value = q.options[3];
+      document.getElementById('eq-ans').value = String(q.ans);
+      document.getElementById('eq-exp').value = q.exp;
+      document.getElementById('edit-q-modal').classList.remove('hidden');
+    }
+
+    async function saveQuestionEdit() {
+      await api(`/api/teacher/stage/${editingQ.stageId}/question/${editingQ.index}`, 'POST', {
+        q: document.getElementById('eq-q').value,
+        options: [
+          document.getElementById('eq-o0').value,
+          document.getElementById('eq-o1').value,
+          document.getElementById('eq-o2').value,
+          document.getElementById('eq-o3').value,
+        ],
+        ans: parseInt(document.getElementById('eq-ans').value, 10),
+        exp: document.getElementById('eq-exp').value,
+      });
+      closeModal('edit-q-modal');
+      load(true);
+    }
+
+    async function resetGym(id) {
+      await api(`/api/teacher/gym/${id}/reset`, 'POST');
+      load();
+    }
+
+    if (TEACHER_TOKEN) {
+      document.getElementById('teacher-login-overlay').classList.add('hidden');
+      load(true);
+    } else {
+      setTimeout(() => document.getElementById('teacher-pw-input').focus(), 50);
+    }
+    setInterval(() => { if (TEACHER_TOKEN) load(false); }, 6000);
+  </script>
+</body>
+</html>

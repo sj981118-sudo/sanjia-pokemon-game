@@ -1,0 +1,2179 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>三甲寶可夢學習冒險</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --border: #475569;
+      --accent: #facc15;
+      --green: #22c55e;
+      --red: #ef4444;
+      --blue: #3b82f6;
+      --text: #f8fafc;
+    }
+    * { box-sizing: border-box; user-select: none; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0; font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif;
+      background: #0b132b; color: var(--text); overflow: hidden; height: 100vh; display: flex; flex-direction: column;
+    }
+    button { font-family: inherit; cursor: pointer; border: none; border-radius: 10px; font-weight: 700; transition: transform 0.1s; }
+    button:active { transform: scale(0.96); }
+    .hidden { display: none !important; }
+
+    /* Top HUD */
+    #hud {
+      background: linear-gradient(90deg, #1e293b, #0f172a);
+      border-bottom: 3px solid #334155;
+      padding: 8px 14px;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      z-index: 20;
+    }
+    .hud-left { display: flex; align-items: center; gap: 12px; }
+    .pet-chip {
+      display: flex; align-items: center; gap: 8px;
+      background: #0f172a; border: 2px solid #475569; border-radius: 12px; padding: 4px 10px;
+    }
+    .exp-bar-wrap { width: 90px; height: 8px; background: #334155; border-radius: 99px; overflow: hidden; margin-top: 3px; }
+    .exp-bar-fill { height: 100%; background: linear-gradient(90deg, #38bdf8, #818cf8); transition: width 0.3s; }
+    .hud-btns { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .btn-hud { background: #334155; color: #fff; padding: 7px 12px; font-size: 13px; border: 2px solid #475569; }
+    .btn-hud:hover { background: #475569; }
+    .btn-mode-active { background: #eab308; color: #0f172a; border-color: #fef08a; }
+
+    /* Main Viewport (Map & Room) */
+    #main-wrap { position: relative; flex: 1; display: flex; align-items: center; justify-content: center; overflow: hidden; background: #14532d; }
+    #map-canvas { image-rendering: pixelated; background: #22c55e; display: block; max-width: 100%; max-height: 100%; }
+
+    /* My Room View */
+    #room-view {
+      position: relative; flex: 1; display: flex; gap: 16px; padding: 16px;
+      background: radial-gradient(circle at top, #312e81, #0f172a);
+      overflow-y: auto; align-items: stretch; justify-content: center; flex-wrap: wrap;
+    }
+    .room-stage-box {
+      background: #1e293b; border: 3px solid #64748b; border-radius: 18px; padding: 14px;
+      display: flex; flex-direction: column; align-items: center; gap: 10px;
+    }
+    #room-canvas {
+      border: 4px solid #94a3b8; border-radius: 14px; background: #fef3c7;
+      max-width: 100%; image-rendering: pixelated;
+    }
+    .room-shop-box {
+      background: #1e293b; border: 3px solid #64748b; border-radius: 18px; padding: 14px;
+      width: 420px; max-width: 100%; max-height: calc(100vh - 110px); overflow-y: auto;
+    }
+
+    /* Interaction Prompt */
+    #interact-banner {
+      position: absolute; bottom: 18px; left: 50%; transform: translateX(-50%);
+      background: rgba(15, 23, 42, 0.92); border: 3px solid #facc15; border-radius: 14px;
+      padding: 10px 18px; display: flex; align-items: center; gap: 12px; z-index: 15;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.5);
+    }
+    #interact-banner button { background: #facc15; color: #0f172a; padding: 8px 16px; font-size: 15px; }
+
+    /* Mobile D-Pad */
+    #dpad {
+      position: absolute; bottom: 20px; left: 20px; z-index: 16;
+      display: grid; grid-template-columns: 48px 48px 48px; grid-template-rows: 48px 48px 48px; gap: 4px;
+      opacity: 0.85;
+    }
+    .dpad-btn {
+      background: rgba(15, 23, 42, 0.82); color: #fff; border: 2px solid #64748b;
+      border-radius: 10px; font-size: 18px; display: flex; align-items: center; justify-content: center;
+    }
+    #action-a-btn {
+      position: absolute; bottom: 42px; right: 24px; z-index: 16;
+      width: 68px; height: 68px; border-radius: 50%;
+      background: radial-gradient(circle at 30% 30%, #f87171, #dc2626);
+      color: #fff; font-size: 22px; border: 3px solid #fff; box-shadow: 0 6px 16px rgba(0,0,0,0.4);
+      opacity: 0.9;
+    }
+
+    /* Modals / Overlays */
+    .overlay {
+      position: fixed; inset: 0; background: rgba(2, 6, 23, 0.85);
+      display: flex; align-items: center; justify-content: center; z-index: 50; padding: 16px;
+    }
+    .card {
+      background: #1e293b; border: 3px solid #64748b; border-radius: 18px;
+      max-width: 820px; width: 100%; max-height: 92vh; overflow-y: auto; padding: 20px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.6);
+    }
+    .card-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; border-bottom: 2px solid #334155; padding-bottom: 10px; }
+    .close-btn { background: #ef4444; color: #fff; padding: 6px 14px; font-size: 14px; }
+
+    /* Pokemon Battle Screen */
+    #battle-overlay {
+      position: fixed; inset: 0; background: #0f172a; z-index: 60;
+      display: flex; flex-direction: column;
+    }
+    .battle-arena {
+      position: relative; flex: 1;
+      background: #0f172a;
+      overflow: hidden; min-height: 260px;
+    }
+    #battle-bg-canvas, #battle-vfx-canvas {
+      position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none;
+    }
+    #battle-bg-canvas { z-index: 0; }
+    #battle-vfx-canvas { z-index: 8; }
+    .battle-hud-box { z-index: 5; }
+    .platform { z-index: 2; }
+    #enemy-battle-canvas, #player-battle-canvas { z-index: 3; }
+    .battle-hud-box {
+      position: absolute; background: #f8fafc; color: #0f172a;
+      border: 4px solid #334155; border-radius: 12px; padding: 10px 14px;
+      box-shadow: 4px 4px 0 rgba(0,0,0,0.25); min-width: 230px;
+    }
+    .enemy-hud { top: 18px; left: 18px; }
+    .player-hud { bottom: 18px; right: 18px; }
+    .hp-track { width: 100%; height: 12px; background: #cbd5e1; border: 2px solid #334155; border-radius: 99px; overflow: hidden; margin-top: 4px; }
+    .hp-fill { height: 100%; background: #22c55e; transition: width 0.35s; }
+    .platform {
+      position: absolute; border-radius: 50%;
+      background: radial-gradient(ellipse at center, #bbf7d0 0%, #4ade80 65%, #16a34a 100%);
+      border: 3px solid #15803d;
+    }
+    .enemy-platform { width: 200px; height: 64px; right: 12%; top: 38%; }
+    .player-platform { width: 230px; height: 74px; left: 10%; bottom: 14%; }
+    #enemy-battle-canvas { position: absolute; right: 14%; top: 12%; pointer-events: none; transition: transform 0.15s; }
+    #player-battle-canvas { position: absolute; left: 12%; bottom: 18%; pointer-events: none; transition: transform 0.15s; }
+
+    .battle-bottom {
+      background: #1e293b; border-top: 5px solid #475569; padding: 14px 18px;
+      display: grid; grid-template-columns: 1.15fr 1fr; gap: 14px;
+    }
+    @media (max-width: 720px) {
+      .battle-bottom { grid-template-columns: 1fr; }
+      .battle-hud-box { min-width: 170px; padding: 6px 10px; font-size: 13px; }
+    }
+    .dialogue-box {
+      background: #f8fafc; color: #0f172a; border: 4px solid #334155; border-radius: 12px;
+      padding: 12px 16px; font-size: 16px; font-weight: 700; line-height: 1.45;
+      display: flex; flex-direction: column; justify-content: space-between;
+    }
+    .answer-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .ans-btn {
+      padding: 12px 10px; font-size: 15px; color: #fff; text-align: left;
+      border: 3px solid rgba(255,255,255,0.45); border-radius: 12px;
+      box-shadow: 0 4px 0 rgba(0,0,0,0.3);
+    }
+    .ans-0 { background: #ef4444; }
+    .ans-1 { background: #d97706; }
+    .ans-2 { background: #16a34a; }
+    .ans-3 { background: #2563eb; }
+    .ans-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; }
+    .sub-card {
+      background: #0f172a; border: 2px solid #334155; border-radius: 14px; padding: 10px;
+      display: flex; flex-direction: column; align-items: center; text-align: center; gap: 5px;
+    }
+    .sub-card.active { border-color: #facc15; box-shadow: 0 0 14px rgba(250, 204, 21, 0.3); }
+    .tag { display: inline-block; padding: 2px 8px; border-radius: 99px; font-size: 12px; font-weight: 700; }
+    .shake { animation: shakeAnim 0.35s; }
+    @keyframes shakeAnim {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-10px); }
+      75% { transform: translateX(10px); }
+    }
+    .pin-input {
+      font-size: 28px; text-align: center; letter-spacing: 10px; width: 200px;
+      padding: 10px; border-radius: 12px; border: 3px solid #64748b;
+      background: #0f172a; color: #facc15; font-weight: 800;
+    }
+    #encounter-transition {
+      position: fixed; inset: 0; z-index: 80;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      background: #0f172a; color: #facc15; pointer-events: none;
+      animation: encounterFlash 1.1s ease-in-out forwards;
+    }
+    @keyframes encounterFlash {
+      0% { opacity: 0; background: #ffffff; transform: scale(1.2); }
+      18% { opacity: 1; background: #ffffff; }
+      35% { opacity: 0.25; background: #0f172a; }
+      52% { opacity: 1; background: #facc15; }
+      72% { opacity: 1; background: #0f172a; transform: scale(1); }
+      100% { opacity: 1; background: rgba(15, 23, 42, 0.94); }
+    }
+  </style>
+</head>
+<body>
+  <!-- Top HUD -->
+  <div id="hud" class="hidden">
+    <div class="hud-left">
+      <div>
+        <div style="font-size:15px;font-weight:800;">🎒 <span id="hud-student-name"></span></div>
+        <div style="font-size:12px;color:#94a3b8;">💰 <span id="hud-gold">0</span> 金幣 ｜ 🏅 <span id="hud-badges">0</span> 徽章 ｜ ✅ 累積答對 <span id="hud-correct">0</span> 題 ｜ 🐾 寵物欄 <span id="hud-slots">1</span>/3</div>
+      </div>
+      <div class="pet-chip" id="hud-pet-chip" onclick="openPetModal()" style="cursor:pointer;">
+        <canvas id="hud-pet-canvas" width="40" height="40"></canvas>
+        <div>
+          <div style="font-size:13px;font-weight:800;"><span id="hud-pet-name"></span> <span style="color:#facc15;">Lv.<span id="hud-pet-lv">1</span>/10</span></div>
+          <div class="exp-bar-wrap"><div class="exp-bar-fill" id="hud-exp-bar" style="width:0%"></div></div>
+        </div>
+      </div>
+    </div>
+    <div class="hud-btns">
+      <button class="btn-hud btn-mode-active" id="tab-map-btn" onclick="switchMode('map')">🗺️ 冒險地圖</button>
+      <button class="btn-hud" id="tab-room-btn" onclick="switchMode('room')">🏠 我的小屋</button>
+      <button class="btn-hud" onclick="openPetModal()">🐾 寵物裝備</button>
+      <button class="btn-hud" onclick="openShopModal()">🛒 道具店</button>
+      <button class="btn-hud" onclick="openStageListModal()">🚀 傳送</button>
+      <button class="btn-hud" onclick="logout()">🔄 換人</button>
+    </div>
+  </div>
+
+  <!-- Interface 1: Overworld Map -->
+  <div id="main-wrap">
+    <canvas id="map-canvas" width="1152" height="768"></canvas>
+
+    <div id="interact-banner" class="hidden">
+      <span id="interact-text" style="font-weight:700;"></span>
+      <button id="interact-btn">開始挑戰 (空白鍵)</button>
+    </div>
+
+    <div id="dpad" class="hidden">
+      <div></div><button class="dpad-btn" ontouchstart="moveDir(0,-1)" onclick="moveDir(0,-1)">▲</button><div></div>
+      <button class="dpad-btn" ontouchstart="moveDir(-1,0)" onclick="moveDir(-1,0)">◀</button><div></div><button class="dpad-btn" ontouchstart="moveDir(1,0)" onclick="moveDir(1,0)">▶</button>
+      <div></div><button class="dpad-btn" ontouchstart="moveDir(0,1)" onclick="moveDir(0,1)">▼</button><div></div>
+    </div>
+    <button id="action-a-btn" class="hidden" onclick="triggerInteract()">A</button>
+  </div>
+
+  <!-- Interface 2: My Room (自己的房間 + 金幣購買裝飾) -->
+  <div id="room-view" class="hidden">
+    <div class="room-stage-box">
+      <div style="display:flex;justify-content:space-between;width:100%;align-items:center;">
+        <h2 style="margin:0;font-size:20px;">🏠 <span id="room-owner-name">我的</span>的夢幻小屋</h2>
+        <span style="color:#facc15;font-weight:800;">💰 <span id="room-gold">0</span> 金幣</span>
+      </div>
+      <canvas id="room-canvas" width="640" height="400"></canvas>
+      <div style="font-size:13px;color:#cbd5e1;text-align:center;">
+        通關國語與數學關卡賺取金幣，就可以在右邊購買喜歡的家具裝飾你的房間喔！
+      </div>
+    </div>
+    <div class="room-shop-box">
+      <h3 style="margin-top:0;border-bottom:2px solid #334155;padding-bottom:8px;">🛋️ 房間裝飾商店與擺設</h3>
+      <div id="room-items-list" style="display:flex;flex-direction:column;gap:8px;"></div>
+    </div>
+  </div>
+
+  <!-- Login Modal -->
+  <div id="login-overlay" class="overlay">
+    <div class="card" style="max-width:680px;">
+      <div class="card-header">
+        <h2 style="margin:0;">🎮 三甲寶可夢學習冒險</h2>
+        <a href="/teacher" style="color:#facc15;font-weight:800;text-decoration:none;background:#334155;padding:6px 12px;border-radius:10px;">👩‍🏫 coco 老師管理後台</a>
+      </div>
+      <p style="color:#cbd5e1;margin-top:0;">請點選自己的名字並輸入 <b>4 位數字密碼</b>（第一次登入可自己設定 4 位數密碼），或直接掃描專屬 QR Code 進入：</p>
+      <div id="student-list" class="grid-4" style="max-height:460px;overflow-y:auto;"></div>
+    </div>
+  </div>
+
+  <!-- 4-Digit PIN Modal -->
+  <div id="pin-overlay" class="overlay hidden">
+    <div class="card" style="max-width:380px;text-align:center;">
+      <h2 style="margin-top:0;" id="pin-title">🔐 請輸入密碼</h2>
+      <p id="pin-desc" style="color:#cbd5e1;font-size:14px;"></p>
+      <input type="password" inputmode="numeric" maxlength="4" id="pin-input" class="pin-input" placeholder="••••" />
+      <div id="pin-error" style="color:#f87171;font-size:13px;margin-top:8px;min-height:18px;"></div>
+      <div style="display:flex;gap:10px;justify-content:center;margin-top:12px;">
+        <button class="close-btn" onclick="closeModal('pin-overlay')">返回</button>
+        <button id="pin-submit-btn" style="background:#22c55e;color:#0f172a;padding:8px 20px;font-size:15px;">確認登入</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Starter Pet Selection Modal -->
+  <div id="starter-overlay" class="overlay hidden">
+    <div class="card">
+      <div class="card-header">
+        <h2 style="margin:0;">🌟 歡迎來到三甲冒險世界！請選擇你的夥伴寵物</h2>
+      </div>
+      <p style="color:#cbd5e1;margin-top:0;">每隻寵物都可以升到 <b>10 級</b>，並擁有 <b>3 階段進化</b> 與專屬裝備欄位！</p>
+      <div id="starter-grid" class="grid-2"></div>
+    </div>
+  </div>
+
+  <!-- Pet & Equipment Modal -->
+  <div id="pet-overlay" class="overlay hidden">
+    <div class="card">
+      <div class="card-header">
+        <h2 style="margin:0;">🐾 我的夥伴寵物與裝備</h2>
+        <button class="close-btn" onclick="closeModal('pet-overlay')">關閉</button>
+      </div>
+      <div id="pet-modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Shop Modal -->
+  <div id="shop-overlay" class="overlay hidden">
+    <div class="card">
+      <div class="card-header">
+        <h2 style="margin:0;">🛒 戰鬥道具商店（目前金幣：<span id="shop-gold">0</span>）</h2>
+        <button class="close-btn" onclick="closeModal('shop-overlay')">關閉</button>
+      </div>
+      <div id="shop-grid" class="grid-2"></div>
+    </div>
+  </div>
+
+  <!-- Stage & Gym Quick Warp Modal -->
+  <div id="stages-overlay" class="overlay hidden">
+    <div class="card">
+      <div class="card-header">
+        <h2 style="margin:0;">🗺️ 課次關卡與合作道館一覽（每課 10 題）</h2>
+        <button class="close-btn" onclick="closeModal('stages-overlay')">關閉</button>
+      </div>
+      <div id="stages-modal-body"></div>
+    </div>
+  </div>
+
+  <!-- Pokemon Battle Overlay (1v1 Stage) -->
+  <div id="battle-overlay" class="hidden">
+    <div class="battle-arena" id="battle-arena">
+      <canvas id="battle-bg-canvas" width="960" height="420"></canvas>
+      <canvas id="battle-vfx-canvas" width="960" height="420"></canvas>
+      <div class="battle-hud-box enemy-hud">
+        <div style="display:flex;justify-content:space-between;font-weight:800;gap:8px;">
+          <span id="b-enemy-name">敵人</span>
+          <span id="b-catch-badge" class="hidden" style="background:#ef4444;color:#fff;padding:1px 6px;border-radius:6px;font-size:11px;">🔴 可收服</span>
+          <span>Lv.<span id="b-enemy-lv">1</span></span>
+        </div>
+        <div class="hp-track"><div class="hp-fill" id="b-enemy-hp-bar" style="width:100%"></div></div>
+        <div style="font-size:12px;margin-top:2px;text-align:right;"><span id="b-enemy-hp-txt"></span></div>
+      </div>
+
+      <div class="platform enemy-platform"></div>
+      <canvas id="enemy-battle-canvas" width="150" height="150"></canvas>
+
+      <div class="platform player-platform"></div>
+      <canvas id="player-battle-canvas" width="160" height="160"></canvas>
+
+      <div class="battle-hud-box player-hud">
+        <div style="display:flex;justify-content:space-between;font-weight:800;">
+          <span id="b-player-name">我的寵物</span>
+          <span>Lv.<span id="b-player-lv">1</span></span>
+        </div>
+        <div class="hp-track"><div class="hp-fill" id="b-player-hp-bar" style="width:100%"></div></div>
+        <div style="font-size:12px;margin-top:2px;display:flex;justify-content:space-between;">
+          <span id="b-player-skill" style="color:#0284c7;font-weight:800;"></span>
+          <span id="b-player-hp-txt"></span>
+        </div>
+      </div>
+
+      <!-- Catch Pokemon Decision Panel (full-screen centered overlay so it never clips) -->
+      <div id="catch-panel" class="hidden" style="position:fixed;inset:0;background:rgba(15,23,42,0.88);z-index:75;display:flex;align-items:center;justify-content:center;padding:16px;">
+        <div style="background:#1e293b;border:3px solid #facc15;border-radius:16px;padding:18px;max-width:480px;width:100%;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,0.6);">
+          <h3 style="margin:0 0 6px;color:#facc15;">🎯 野生寶可夢快沒體力了！要收服嗎？</h3>
+          <p id="catch-target-desc" style="margin:0 0 12px;font-size:13px;color:#cbd5e1;"></p>
+          <div id="catch-ball-btns" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px;"></div>
+          <button onclick="skipCatch()" style="background:#475569;color:#fff;padding:8px 16px;width:100%;">放棄收服・繼續戰鬥</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="battle-bottom">
+      <div class="dialogue-box">
+        <div id="b-question-meta" style="font-size:13px;color:#475569;margin-bottom:4px;"></div>
+        <div id="b-question-text">準備戰鬥中...</div>
+        <div id="b-feedback" style="font-size:14px;color:#0f766e;margin-top:6px;"></div>
+      </div>
+      <div class="answer-grid" id="b-options"></div>
+    </div>
+  </div>
+
+  <!-- Random Encounter Transition Animation -->
+  <div id="encounter-transition" class="hidden">
+    <div style="font-size:64px;animation:shakeAnim 0.4s infinite;">⚡</div>
+    <div style="font-size:28px;font-weight:900;margin-top:10px;text-shadow:0 4px 12px rgba(0,0,0,0.6);">野生題目精靈出現了！</div>
+  </div>
+
+  <!-- Random Wild Encounter Modal (1-2 questions) -->
+  <div id="encounter-overlay" class="overlay hidden">
+    <div class="card" style="max-width:600px;border-color:#facc15;">
+      <div class="card-header">
+        <div>
+          <h2 style="margin:0;color:#facc15;" id="enc-title">⚡ 野生題目奇遇！</h2>
+          <div style="font-size:13px;color:#94a3b8;" id="enc-meta">答對可獲得額外經驗值與金幣！</div>
+        </div>
+      </div>
+      <div id="enc-q-text" style="font-size:18px;font-weight:800;margin:10px 0 14px;line-height:1.5;"></div>
+      <div id="enc-options" class="answer-grid"></div>
+      <div id="enc-feedback" style="margin-top:12px;font-size:14px;font-weight:700;min-height:22px;"></div>
+    </div>
+  </div>
+
+  <!-- Co-op Gym Raid Overlay -->
+  <div id="gym-overlay" class="overlay hidden">
+    <div class="card" style="max-width:920px;">
+      <div class="card-header">
+        <div>
+          <h2 style="margin:0;" id="g-title">道館名稱</h2>
+          <div style="font-size:13px;color:#94a3b8;" id="g-subtitle"></div>
+        </div>
+        <button class="close-btn" onclick="leaveGym()">離開道館</button>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1.2fr 1fr;gap:14px;">
+        <div style="background:#0f172a;border:2px solid #334155;border-radius:14px;padding:14px;">
+          <div style="display:flex;align-items:center;gap:14px;">
+            <canvas id="gym-boss-canvas" width="96" height="96"></canvas>
+            <div style="flex:1;">
+              <div style="display:flex;justify-content:space-between;font-weight:800;font-size:18px;">
+                <span id="g-boss-name">Boss</span>
+                <span style="color:#facc15;">HP <span id="g-boss-hp">0</span> / <span id="g-boss-max">0</span></span>
+              </div>
+              <div class="hp-track" style="height:16px;margin-top:6px;"><div class="hp-fill" id="g-boss-bar" style="width:100%;background:#ef4444;"></div></div>
+              <div id="g-status-msg" style="margin-top:6px;font-size:13px;color:#4ade80;">答對題目即可對道館首領發動攻擊！</div>
+            </div>
+          </div>
+
+          <hr style="border-color:#334155;margin:12px 0;">
+          <div id="g-q-meta" style="font-size:12px;color:#38bdf8;font-weight:700;"></div>
+          <div id="g-q-text" style="font-size:16px;font-weight:700;margin:6px 0 12px;"></div>
+          <div id="g-q-options" class="answer-grid"></div>
+          <div id="g-q-feedback" style="margin-top:10px;font-size:14px;color:#fde047;min-height:22px;"></div>
+        </div>
+
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          <div style="background:#0f172a;border:2px solid #334155;border-radius:14px;padding:12px;">
+            <div style="font-weight:800;margin-bottom:6px;">🏆 全班傷害排行榜</div>
+            <div id="g-leaderboard" style="font-size:13px;max-height:140px;overflow-y:auto;"></div>
+          </div>
+          <div style="background:#0f172a;border:2px solid #334155;border-radius:14px;padding:12px;flex:1;">
+            <div style="font-weight:800;margin-bottom:6px;">⚔️ 即時戰況（多人連線）</div>
+            <div id="g-logs" style="font-size:13px;max-height:170px;overflow-y:auto;color:#cbd5e1;"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module">
+    import { drawPetSprite, drawPlayerSprite } from '/static/sprites.js';
+
+    const TILE = 32;
+    const MAP_W = 36;
+    const MAP_H = 24;
+
+    let CONFIG = null;
+    let STUDENT = null;
+    let currentMode = 'map'; // 'map' or 'room'
+    let playerX = 18, playerY = 13;
+    let prevX = 18, prevY = 12;
+    let playerDir = 'down';
+    let walkFrame = 0;
+    let currentInteract = null;
+    let gymTimer = null;
+    let activeGymId = null;
+    let currentGymQuestion = null;
+    let pendingPinStudent = null;
+
+    const TILE_MAP = [];
+    function buildMap() {
+      for (let y = 0; y < MAP_H; y++) {
+        const row = [];
+        for (let x = 0; x < MAP_W; x++) {
+          let t = 0;
+          if (x === 0 || y === 0 || x === MAP_W - 1 || y === MAP_H - 1) t = 1;
+          else if (x <= 7 && y >= 18) t = 3;
+          else if (x <= 9 && y >= 15) t = 4;
+          else if (x === 19 && y >= 7 && y <= 22) t = (y === 11 || y === 17) ? 5 : 3;
+          else if (y === 11 && x >= 4 && x <= 32) t = 2;
+          else if (y === 17 && x >= 9 && x <= 28) t = 2;
+          else if (x === 18 && y >= 3 && y <= 18) t = 2;
+          else if (x === 5 && y >= 5 && y <= 14) t = 2;
+          else if (x === 11 && y >= 8 && y <= 17) t = 2;
+          else if (x === 16 && y >= 5 && y <= 11) t = 2;
+          else if (x === 22 && y >= 5 && y <= 17) t = 2;
+          else if (x === 27 && y >= 6 && y <= 15) t = 2;
+          else if (x === 31 && y >= 6 && y <= 11) t = 2;
+          else if ((x * 7 + y * 13) % 19 === 0) t = 1;
+          else if ((x * 5 + y * 11) % 17 === 0) t = 6;
+          else if ((x * 3 + y * 7) % 13 === 0) t = 7;
+          row.push(t);
+        }
+        TILE_MAP.push(row);
+      }
+      if (CONFIG) {
+        for (const s of CONFIG.stages) TILE_MAP[s.map_y][s.map_x] = 2;
+        for (const g of CONFIG.gyms) TILE_MAP[g.map_y][g.map_x] = 2;
+        for (const c of CONFIG.chests) TILE_MAP[c.map_y][c.map_x] = 0;
+      }
+      TILE_MAP[13][18] = 2;
+    }
+
+    async function api(url, method = 'GET', body = null) {
+      const opts = { method, headers: { 'Content-Type': 'application/json' } };
+      if (body) opts.body = JSON.stringify(body);
+      const res = await fetch(url, opts);
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.detail || '發生錯誤');
+      return data;
+    }
+
+    async function init() {
+      CONFIG = await api('/api/game-config');
+      buildMap();
+
+      const params = new URLSearchParams(location.search);
+      const urlToken = params.get('token');
+
+      if (urlToken) {
+        try {
+          const data = await api(`/api/auth/login?token=${encodeURIComponent(urlToken)}`);
+          if (!data.student.has_pin) {
+            await showLoginList();
+            openPinPrompt(data.student);
+          } else {
+            onLoggedIn(data.student);
+          }
+        } catch (e) {
+          showLoginList();
+        }
+      } else {
+        // Always show the student picker + 4-digit PIN screen first!
+        showLoginList();
+      }
+      requestAnimationFrame(renderLoop);
+    }
+
+    async function showLoginList() {
+      document.getElementById('login-overlay').classList.remove('hidden');
+      const data = await api('/api/auth/quick-list');
+      const el = document.getElementById('student-list');
+      el.innerHTML = '';
+      for (const s of data.students) {
+        const btn = document.createElement('button');
+        btn.className = 'sub-card';
+        btn.style.cursor = 'pointer';
+        btn.innerHTML = `
+          <div style="font-size:12px;color:#facc15;">${s.seat_no} 號</div>
+          <div style="font-size:17px;font-weight:800;color:#fff;">${s.name}</div>
+          <div style="font-size:11px;color:${s.has_pin ? '#4ade80' : '#38bdf8'};">${s.has_pin ? '🔐 已設密碼' : '✨ 首次設定密碼'}</div>
+        `;
+        btn.onclick = () => openPinPrompt(s);
+        el.appendChild(btn);
+      }
+    }
+
+    function openPinPrompt(studentSummary) {
+      pendingPinStudent = studentSummary;
+      document.getElementById('pin-title').textContent = `${studentSummary.seat_no}號 ${studentSummary.name}`;
+      document.getElementById('pin-desc').textContent = studentSummary.has_pin
+        ? '請輸入你設定的 4 位數字密碼：'
+        : '歡迎首次登入！請為自己設定一組「4 位數字密碼」：';
+      const inp = document.getElementById('pin-input');
+      inp.value = '';
+      document.getElementById('pin-error').textContent = '';
+      document.getElementById('pin-overlay').classList.remove('hidden');
+      setTimeout(() => inp.focus(), 50);
+    }
+
+    document.getElementById('pin-submit-btn').onclick = submitPin;
+    document.getElementById('pin-input').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') submitPin();
+    });
+
+    async function submitPin() {
+      const pin = document.getElementById('pin-input').value.trim();
+      const errEl = document.getElementById('pin-error');
+      if (!/^\d{4}$/.test(pin)) {
+        errEl.textContent = '請輸入剛好 4 位數字（例如 1234）';
+        return;
+      }
+      try {
+        const res = await api('/api/auth/pin-login', 'POST', { student_id: pendingPinStudent.id, pin });
+        document.getElementById('pin-overlay').classList.add('hidden');
+        if (res.created_new_pin) {
+          alert(`✅ 已為 ${res.student.name} 設定專屬密碼！請記住你的 4 位數字密碼喔！`);
+        }
+        onLoggedIn(res.student);
+      } catch (e) {
+        errEl.textContent = e.message;
+      }
+    }
+
+    function onLoggedIn(student) {
+      STUDENT = student;
+      localStorage.setItem('sanjia_token', student.token);
+      playerX = student.pos_x;
+      playerY = student.pos_y;
+      prevX = playerX;
+      prevY = Math.max(1, playerY - 1);
+      document.getElementById('login-overlay').classList.add('hidden');
+      document.getElementById('hud').classList.remove('hidden');
+      document.getElementById('dpad').classList.remove('hidden');
+      document.getElementById('action-a-btn').classList.remove('hidden');
+
+      if (!STUDENT.pet_id) {
+        showStarterPicker();
+      } else {
+        updateHUD();
+        checkNearbyInteract();
+      }
+    }
+
+    window.logout = () => {
+      localStorage.removeItem('sanjia_token');
+      history.replaceState({}, '', '/');
+      location.reload();
+    };
+
+    // ====== Mode Switch: 冒險地圖 vs 我的小屋 ======
+    window.switchMode = (mode) => {
+      currentMode = mode;
+      const mapWrap = document.getElementById('main-wrap');
+      const roomView = document.getElementById('room-view');
+      const tabMap = document.getElementById('tab-map-btn');
+      const tabRoom = document.getElementById('tab-room-btn');
+      if (mode === 'room') {
+        mapWrap.classList.add('hidden');
+        roomView.classList.remove('hidden');
+        tabMap.classList.remove('btn-mode-active');
+        tabRoom.classList.add('btn-mode-active');
+        renderRoomShop();
+      } else {
+        roomView.classList.add('hidden');
+        mapWrap.classList.remove('hidden');
+        tabRoom.classList.remove('btn-mode-active');
+        tabMap.classList.add('btn-mode-active');
+      }
+    };
+
+    function renderRoomShop() {
+      if (!STUDENT) return;
+      document.getElementById('room-owner-name').textContent = STUDENT.name;
+      document.getElementById('room-gold').textContent = STUDENT.gold;
+      const list = document.getElementById('room-items-list');
+      list.innerHTML = '';
+      for (const item of Object.values(CONFIG.room_items)) {
+        const owned = STUDENT.room_owned.includes(item.id);
+        const placed = STUDENT.room_placed.includes(item.id);
+        const row = document.createElement('div');
+        row.className = `sub-card ${placed ? 'active' : ''}`;
+        row.style.flexDirection = 'row';
+        row.style.justifyContent = 'space-between';
+        row.style.textAlign = 'left';
+        row.innerHTML = `
+          <div style="display:flex;align-items:center;gap:10px;">
+            <span style="font-size:28px;">${item.icon}</span>
+            <div>
+              <div style="font-weight:800;font-size:14px;">${item.name}</div>
+              <div style="font-size:11px;color:#94a3b8;">${item.desc}</div>
+            </div>
+          </div>
+          <button style="padding:7px 12px;font-size:12px;min-width:92px;background:${owned ? (placed ? '#ef4444' : '#22c55e') : '#eab308'};color:${owned ? '#fff' : '#0f172a'};">
+            ${owned ? (placed ? '收起裝飾' : '擺進房間') : `💰 ${item.price} 購買`}
+          </button>
+        `;
+        row.querySelector('button').onclick = async () => {
+          try {
+            const url = owned ? '/api/room/toggle' : '/api/room/buy';
+            const res = await api(url, 'POST', { token: STUDENT.token, room_item_id: item.id });
+            STUDENT = res.student;
+            updateHUD();
+            renderRoomShop();
+          } catch (e) {
+            alert(e.message);
+          }
+        };
+        list.appendChild(row);
+      }
+    }
+
+    function drawRoom(ts) {
+      const rc = document.getElementById('room-canvas');
+      if (!rc || !STUDENT || !CONFIG) return;
+      const ctx = rc.getContext('2d');
+      const W = rc.width, H = rc.height;
+      const t = ts / 1000;
+      const has = (id) => STUDENT.room_placed.includes(id);
+      ctx.clearRect(0, 0, W, H);
+
+      // 1. Back Wall + Wainscoting
+      ctx.fillStyle = '#fef3c7';
+      ctx.fillRect(0, 0, W, 155);
+      ctx.fillStyle = '#fde68a';
+      for (let x = 0; x < W; x += 32) ctx.fillRect(x, 0, 14, 132);
+      // Baseboard trim
+      ctx.fillStyle = '#d97706';
+      ctx.fillRect(0, 132, W, 23);
+      ctx.fillStyle = '#92400e';
+      ctx.fillRect(0, 132, W, 4);
+      ctx.fillRect(0, 152, W, 4);
+
+      // 2. Hardwood Floor
+      ctx.fillStyle = '#c27838';
+      ctx.fillRect(0, 156, W, H - 156);
+      ctx.fillStyle = '#b4692c';
+      for (let row = 0; row < 9; row++) {
+        const y = 156 + row * 28;
+        ctx.fillRect(0, y, W, 2);
+        const offset = (row % 2) * 45;
+        for (let x = offset; x < W; x += 90) ctx.fillRect(x, y, 2, 28);
+      }
+      // Wall floor shadow
+      ctx.fillStyle = 'rgba(0,0,0,0.12)';
+      ctx.fillRect(0, 156, W, 10);
+
+      // 3. Wall Decorations (Window & Poster)
+      if (has('window_star')) {
+        const wx = 465, wy = 26, ww = 115, wh = 86;
+        ctx.fillStyle = '#78350f';
+        ctx.fillRect(wx - 6, wy - 6, ww + 12, wh + 12);
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(wx, wy, ww, wh);
+        // Moon & twinkling stars
+        ctx.fillStyle = '#fde047';
+        ctx.beginPath(); ctx.arc(wx + 82, wy + 26, 12, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#0f172a';
+        ctx.beginPath(); ctx.arc(wx + 87, wy + 23, 10, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#fef08a';
+        [[20, 20], [45, 35], [30, 62], [65, 58], [95, 68]].forEach(([sx, sy], i) => {
+          const r = 1.5 + Math.abs(Math.sin(t * 2 + i)) * 1.5;
+          ctx.fillRect(wx + sx, wy + sy, r * 2, r * 2);
+        });
+        // Window mullions
+        ctx.fillStyle = '#92400e';
+        ctx.fillRect(wx + ww / 2 - 3, wy, 6, wh);
+        ctx.fillRect(wx, wy + wh / 2 - 2, ww, 4);
+        // Curtains
+        ctx.fillStyle = '#3b82f6';
+        ctx.fillRect(wx - 10, wy - 6, 16, wh + 14);
+        ctx.fillRect(wx + ww - 6, wy - 6, 16, wh + 14);
+      }
+
+      if (has('poster_poke')) {
+        const px = 285, py = 28, pw = 64, ph = 82;
+        ctx.fillStyle = '#78350f';
+        ctx.fillRect(px - 4, py - 4, pw + 8, ph + 8);
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillRect(px, py, pw, ph);
+        ctx.fillStyle = '#22c55e';
+        ctx.fillRect(px, py + 48, pw, ph - 48);
+        // Pokeball emblem
+        ctx.fillStyle = '#ef4444';
+        ctx.beginPath(); ctx.arc(px + pw / 2, py + 34, 15, Math.PI, 0); ctx.fill();
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.arc(px + pw / 2, py + 34, 15, 0, Math.PI); ctx.fill();
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(px + pw / 2 - 15, py + 32, 30, 4);
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.arc(px + pw / 2, py + 34, 5, 0, Math.PI * 2); ctx.fill();
+      }
+
+      // 4. Floor Rug
+      if (has('rug_warm')) {
+        ctx.fillStyle = 'rgba(0,0,0,0.16)';
+        ctx.beginPath(); ctx.ellipse(324, 294, 128, 52, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#e11d48';
+        ctx.beginPath(); ctx.ellipse(320, 290, 126, 50, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#fde047';
+        ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.ellipse(320, 290, 114, 42, 0, 0, Math.PI * 2); ctx.stroke();
+        // Center star
+        ctx.fillStyle = '#fef08a';
+        ctx.beginPath();
+        for (let i = 0; i < 5; i++) {
+          const a1 = (i * 72 - 90) * Math.PI / 180;
+          const a2 = ((i * 72 + 36) - 90) * Math.PI / 180;
+          const fn = i === 0 ? 'moveTo' : 'lineTo';
+          ctx[fn](320 + Math.cos(a1) * 22, 290 + Math.sin(a1) * 14);
+          ctx.lineTo(320 + Math.cos(a2) * 9, 290 + Math.sin(a2) * 6);
+        }
+        ctx.closePath(); ctx.fill();
+      }
+
+      // 5. Back-row Furniture (Bookshelf, Trophy Case, TV, Potted Plant)
+      if (has('bookshelf')) {
+        const bx = 36, by = 40, bw = 96, bh = 128;
+        ctx.fillStyle = 'rgba(0,0,0,0.2)'; ctx.fillRect(bx + 4, by + bh - 4, bw, 10);
+        ctx.fillStyle = '#78350f'; ctx.fillRect(bx, by, bw, bh);
+        ctx.fillStyle = '#451a03'; ctx.fillRect(bx + 6, by + 8, bw - 12, bh - 16);
+        const bookColors = ['#ef4444', '#3b82f6', '#22c55e', '#facc15', '#a855f7', '#ec4899'];
+        for (let s = 0; s < 3; s++) {
+          const sy = by + 12 + s * 36;
+          ctx.fillStyle = '#92400e'; ctx.fillRect(bx + 6, sy + 26, bw - 12, 6);
+          for (let b = 0; b < 7; b++) {
+            ctx.fillStyle = bookColors[(s * 3 + b) % bookColors.length];
+            ctx.fillRect(bx + 10 + b * 11, sy + 3 + (b % 2) * 3, 9, 23 - (b % 2) * 3);
+          }
+        }
+      }
+
+      if (has('trophy_case')) {
+        const tx = 148, ty = 46, tw = 78, th = 122;
+        ctx.fillStyle = 'rgba(0,0,0,0.2)'; ctx.fillRect(tx + 4, ty + th - 4, tw, 10);
+        ctx.fillStyle = '#57534e'; ctx.fillRect(tx, ty, tw, th);
+        ctx.fillStyle = '#bae6fd'; ctx.fillRect(tx + 6, ty + 8, tw - 12, th - 20);
+        for (let s = 0; s < 2; s++) {
+          const sy = ty + 48 + s * 48;
+          ctx.fillStyle = '#78350f'; ctx.fillRect(tx + 6, sy, tw - 12, 5);
+          // Trophies
+          [tx + 22, tx + 52].forEach(gx => {
+            ctx.fillStyle = '#facc15';
+            ctx.fillRect(gx - 6, sy - 18, 12, 10);
+            ctx.fillRect(gx - 2, sy - 8, 4, 6);
+            ctx.fillStyle = '#b45309';
+            ctx.fillRect(gx - 6, sy - 3, 12, 3);
+          });
+        }
+        // Glass shine
+        ctx.fillStyle = 'rgba(255,255,255,0.28)';
+        ctx.fillRect(tx + 10, ty + 12, 10, th - 28);
+      }
+
+      if (has('arcade_tv')) {
+        const ax = 368, ay = 98, aw = 92, ah = 74;
+        ctx.fillStyle = 'rgba(0,0,0,0.2)'; ctx.fillRect(ax + 4, ay + ah - 2, aw, 8);
+        // Stand
+        ctx.fillStyle = '#78350f'; ctx.fillRect(ax + 6, ay + 44, aw - 12, 30);
+        ctx.fillStyle = '#451a03'; ctx.fillRect(ax + 12, ay + 52, aw - 24, 16);
+        // TV body
+        ctx.fillStyle = '#1e293b'; ctx.fillRect(ax, ay, aw, 46);
+        ctx.fillStyle = '#38bdf8'; ctx.fillRect(ax + 6, ay + 5, aw - 18, 34);
+        // Animated pixel game on screen
+        const ballX = ax + 24 + Math.sin(t * 3) * 16;
+        ctx.fillStyle = '#facc15'; ctx.fillRect(ballX, ay + 18, 8, 8);
+        ctx.fillStyle = '#ef4444'; ctx.fillRect(ax + aw - 10, ay + 8, 5, 5);
+      }
+
+      if (has('plant_potted')) {
+        const lx = 248, ly = 118;
+        ctx.fillStyle = 'rgba(0,0,0,0.18)';
+        ctx.beginPath(); ctx.ellipse(lx, ly + 56, 20, 7, 0, 0, Math.PI * 2); ctx.fill();
+        // Terracotta pot
+        ctx.fillStyle = '#c2410c';
+        ctx.fillRect(lx - 14, ly + 28, 28, 26);
+        ctx.fillStyle = '#ea580c';
+        ctx.fillRect(lx - 17, ly + 24, 34, 7);
+        // Lush leaves
+        ctx.fillStyle = '#15803d';
+        [[-14, 10], [14, 12], [-8, -2], [10, 0], [0, -10]].forEach(([dx, dy]) => {
+          ctx.beginPath(); ctx.ellipse(lx + dx, ly + dy + 14, 12, 7, dx * 0.04, 0, Math.PI * 2); ctx.fill();
+        });
+        ctx.fillStyle = '#22c55e';
+        [[-10, 8], [10, 9], [0, -4]].forEach(([dx, dy]) => {
+          ctx.beginPath(); ctx.ellipse(lx + dx, ly + dy + 12, 9, 5, dx * 0.04, 0, Math.PI * 2); ctx.fill();
+        });
+      }
+
+      if (has('lamp_crystal')) {
+        const lx = 582, ly = 115;
+        // Soft light glow
+        const grad = ctx.createRadialGradient(lx, ly + 15, 6, lx, ly + 15, 68);
+        grad.addColorStop(0, 'rgba(254, 240, 138, 0.48)');
+        grad.addColorStop(1, 'rgba(254, 240, 138, 0)');
+        ctx.fillStyle = grad;
+        ctx.beginPath(); ctx.arc(lx, ly + 15, 68, 0, Math.PI * 2); ctx.fill();
+
+        ctx.fillStyle = '#b45309';
+        ctx.fillRect(lx - 14, ly + 96, 28, 7);
+        ctx.fillStyle = '#d97706';
+        ctx.fillRect(lx - 3, ly + 24, 6, 74);
+        ctx.fillStyle = '#fef08a';
+        ctx.beginPath();
+        ctx.moveTo(lx - 16, ly); ctx.lineTo(lx + 16, ly);
+        ctx.lineTo(lx + 24, ly + 26); ctx.lineTo(lx - 24, ly + 26);
+        ctx.closePath(); ctx.fill();
+      }
+
+      // 6. Pet Bed
+      if (has('pet_bed')) {
+        const bx = 500, by = 278;
+        ctx.fillStyle = 'rgba(0,0,0,0.18)';
+        ctx.beginPath(); ctx.ellipse(bx, by + 12, 48, 20, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#2563eb';
+        ctx.beginPath(); ctx.ellipse(bx, by + 6, 46, 22, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#93c5fd';
+        ctx.beginPath(); ctx.ellipse(bx, by + 4, 34, 14, 0, 0, Math.PI * 2); ctx.fill();
+      }
+
+      // 7. Companion Pet walking on the rug!
+      if (STUDENT.pet) {
+        const px = 320 + Math.sin(t * 1.1) * 55;
+        const py = 278 + Math.cos(t * 2.2) * 10;
+        drawPetSprite(ctx, STUDENT.pet.sprite, px, py, 80, Math.cos(t * 1.1) < 0, 0, STUDENT.equipped);
+      }
+
+      // 8. Front-Left Cozy Sofa (proportional 2-seater!)
+      if (has('sofa_cozy')) {
+        const sx = 42, sy = 235, sw = 148, sh = 74;
+        ctx.fillStyle = 'rgba(0,0,0,0.22)'; ctx.fillRect(sx + 6, sy + sh - 4, sw - 4, 12);
+        // Backrest
+        ctx.fillStyle = '#1d4ed8'; ctx.fillRect(sx + 10, sy, sw - 20, 38);
+        // Seat cushions
+        ctx.fillStyle = '#3b82f6'; ctx.fillRect(sx + 12, sy + 28, sw - 24, 32);
+        ctx.fillStyle = '#60a5fa';
+        ctx.fillRect(sx + 16, sy + 30, 56, 22);
+        ctx.fillRect(sx + 76, sy + 30, 56, 22);
+        // Armrests
+        ctx.fillStyle = '#1e40af';
+        ctx.fillRect(sx, sy + 18, 18, 48);
+        ctx.fillRect(sx + sw - 18, sy + 18, 18, 48);
+        // Throw pillow
+        ctx.fillStyle = '#fde047';
+        ctx.fillRect(sx + 24, sy + 16, 22, 18);
+      }
+    }
+
+    window.showStarterPicker = function showStarterPicker() {
+      document.getElementById('starter-overlay').classList.remove('hidden');
+      const grid = document.getElementById('starter-grid');
+      grid.innerHTML = '';
+      for (const pet of Object.values(CONFIG.pets)) {
+        const card = document.createElement('div');
+        card.className = 'sub-card';
+        const cid = `starter-${pet.id}`;
+        card.innerHTML = `
+          <div style="font-weight:800;font-size:18px;color:${pet.color};">${pet.evolutions[0].name}（${pet.element}屬性）</div>
+          <div style="display:flex;gap:8px;align-items:center;justify-content:center;">
+            <canvas id="${cid}-1" width="52" height="52"></canvas>
+            <span>➡️</span>
+            <canvas id="${cid}-2" width="56" height="56"></canvas>
+            <span>➡️</span>
+            <canvas id="${cid}-3" width="64" height="64"></canvas>
+          </div>
+          <div style="font-size:12px;color:#cbd5e1;">
+            進化路線：${pet.evolutions.map(e => e.name).join(' → ')}
+          </div>
+          <div style="font-size:12px;color:#93c5fd;">
+            ❤️ 生命 ${pet.base_hp} ｜ ⚔️ 攻擊 ${pet.base_atk} ｜ 🛡️ 防禦 ${pet.base_def}
+          </div>
+          <div style="font-size:12px;color:#fde047;background:#1e293b;padding:4px 8px;border-radius:8px;width:100%;">
+            ${pet.skill_icon} <b>${pet.skill_name}</b>：${pet.skill_desc}
+          </div>
+          <button style="background:${pet.color};color:#fff;padding:8px 16px;margin-top:6px;width:100%;">選擇 ${pet.evolutions[0].name}</button>
+        `;
+        card.querySelector('button').onclick = async () => {
+          const res = await api('/api/pet/select', 'POST', { token: STUDENT.token, pet_id: pet.id });
+          STUDENT = res.student;
+          document.getElementById('starter-overlay').classList.add('hidden');
+          updateHUD();
+          checkNearbyInteract();
+        };
+        grid.appendChild(card);
+        setTimeout(() => {
+          pet.evolutions.forEach((ev, idx) => {
+            const c = document.getElementById(`${cid}-${idx + 1}`);
+            if (c) drawPetSprite(c.getContext('2d'), ev.sprite, c.width / 2, c.height / 2, c.width * 0.8);
+          });
+        }, 0);
+      }
+    }
+
+    function updateHUD() {
+      if (!STUDENT || !STUDENT.pet) return;
+      document.getElementById('hud-student-name').textContent = `${STUDENT.seat_no}號 ${STUDENT.name}`;
+      document.getElementById('hud-gold').textContent = STUDENT.gold;
+      document.getElementById('hud-badges').textContent = STUDENT.badges.length;
+      document.getElementById('hud-correct').textContent = STUDENT.total_correct || 0;
+      document.getElementById('hud-slots').textContent = STUDENT.max_pet_slots || 1;
+
+      const p = STUDENT.pet;
+      document.getElementById('hud-pet-name').textContent = p.name;
+      document.getElementById('hud-pet-lv').textContent = p.level;
+      const pct = p.level >= 10 ? 100 : Math.min(100, Math.round(((STUDENT.pet_exp - p.curr_level_exp) / Math.max(1, p.next_exp - p.curr_level_exp)) * 100));
+      document.getElementById('hud-exp-bar').style.width = `${pct}%`;
+
+      const hc = document.getElementById('hud-pet-canvas');
+      const hctx = hc.getContext('2d');
+      hctx.clearRect(0, 0, 40, 40);
+      drawPetSprite(hctx, p.sprite, 20, 20, 34, false, 0, STUDENT.equipped);
+    }
+
+    // ====== Map Rendering ======
+    const mapCanvas = document.getElementById('map-canvas');
+    const mctx = mapCanvas.getContext('2d');
+
+    function renderLoop(ts) {
+      if (currentMode === 'room') {
+        drawRoom(ts);
+      } else {
+        drawMap(ts);
+      }
+      requestAnimationFrame(renderLoop);
+    }
+
+    function drawMap(ts) {
+      if (!CONFIG) return;
+      const tSec = ts / 1000;
+      mctx.clearRect(0, 0, mapCanvas.width, mapCanvas.height);
+
+      for (let y = 0; y < MAP_H; y++) {
+        for (let x = 0; x < MAP_W; x++) {
+          const t = TILE_MAP[y][x];
+          const px = x * TILE;
+          const py = y * TILE;
+          mctx.fillStyle = (x + y) % 2 === 0 ? '#4ade80' : '#3ecf72';
+          mctx.fillRect(px, py, TILE, TILE);
+
+          if (t === 2) {
+            mctx.fillStyle = '#fde68a';
+            mctx.fillRect(px, py, TILE, TILE);
+            mctx.fillStyle = '#f5d061';
+            mctx.fillRect(px + 4, py + 4, 4, 4);
+            mctx.fillRect(px + 20, py + 22, 4, 4);
+          } else if (t === 3) {
+            mctx.fillStyle = '#2563eb';
+            mctx.fillRect(px, py, TILE, TILE);
+            mctx.fillStyle = '#60a5fa';
+            const wave = Math.sin(tSec * 3 + x + y) * 3;
+            mctx.fillRect(px + 4 + wave, py + 10, 12, 3);
+            mctx.fillRect(px + 12 - wave, py + 22, 10, 3);
+          } else if (t === 4) {
+            mctx.fillStyle = '#fef3c7';
+            mctx.fillRect(px, py, TILE, TILE);
+          } else if (t === 5) {
+            mctx.fillStyle = '#92400e';
+            mctx.fillRect(px, py, TILE, TILE);
+            mctx.fillStyle = '#b45309';
+            for (let b = 2; b < TILE; b += 6) mctx.fillRect(px + b, py + 2, 4, TILE - 4);
+          } else if (t === 6) {
+            mctx.fillStyle = '#15803d';
+            mctx.fillRect(px + 4, py + 8, 6, 16);
+            mctx.fillRect(px + 13, py + 6, 6, 18);
+            mctx.fillRect(px + 22, py + 10, 6, 14);
+          } else if (t === 7) {
+            mctx.fillStyle = (x + y) % 2 === 0 ? '#f43f5e' : '#facc15';
+            mctx.fillRect(px + 8, py + 8, 6, 6);
+            mctx.fillRect(px + 18, py + 18, 6, 6);
+          } else if (t === 1) {
+            mctx.fillStyle = '#14532d';
+            mctx.fillRect(px + 11, py + 20, 10, 12);
+            mctx.fillStyle = '#166534';
+            mctx.beginPath(); mctx.arc(px + 16, py + 14, 13, 0, Math.PI * 2); mctx.fill();
+            mctx.fillStyle = '#22c55e';
+            mctx.beginPath(); mctx.arc(px + 16, py + 11, 10, 0, Math.PI * 2); mctx.fill();
+          }
+        }
+      }
+
+      if (STUDENT) {
+        for (const ch of CONFIG.chests) {
+          const opened = STUDENT.opened_chests.includes(ch.id);
+          const cx = ch.map_x * TILE + 6;
+          const cy = ch.map_y * TILE + 8;
+          mctx.fillStyle = opened ? '#64748b' : '#b45309';
+          mctx.fillRect(cx, cy, 20, 16);
+          mctx.fillStyle = opened ? '#94a3b8' : '#facc15';
+          mctx.fillRect(cx, cy + 5, 20, 3);
+        }
+      }
+
+      for (const s of CONFIG.stages) {
+        const sx = s.map_x * TILE + 16;
+        const sy = s.map_y * TILE + 16;
+        const cleared = STUDENT && STUDENT.cleared_stages[s.id];
+        mctx.fillStyle = s.subject === '國語' ? '#059669' : '#2563eb';
+        mctx.beginPath(); mctx.arc(sx, sy, 14, 0, Math.PI * 2); mctx.fill();
+        mctx.strokeStyle = cleared ? '#facc15' : '#ffffff';
+        mctx.lineWidth = 3;
+        mctx.stroke();
+
+        mctx.font = 'bold 11px sans-serif';
+        const label = `${cleared ? '⭐' : ''}${s.subject}${s.lesson.replace('第','').replace('課','').replace('單元','')}:${s.title}`;
+        const tw = mctx.measureText(label).width;
+        mctx.fillStyle = 'rgba(15,23,42,0.82)';
+        mctx.fillRect(sx - tw / 2 - 4, sy - 30, tw + 8, 15);
+        mctx.fillStyle = cleared ? '#fde047' : '#fff';
+        mctx.fillText(label, sx - tw / 2, sy - 19);
+      }
+
+      for (const g of CONFIG.gyms) {
+        const gx = g.map_x * TILE;
+        const gy = g.map_y * TILE;
+        const pulse = 0.55 + Math.sin(tSec * 4) * 0.35;
+
+        // Glowing aura underneath each gym so it stands out!
+        mctx.save();
+        mctx.globalAlpha = pulse * 0.45;
+        mctx.fillStyle = g.id === 'gym_chinese' ? '#22c55e' : (g.id === 'gym_math' ? '#38bdf8' : '#facc15');
+        mctx.beginPath(); mctx.arc(gx + 16, gy + 12, 36, 0, Math.PI * 2); mctx.fill();
+        mctx.restore();
+
+        if (g.id === 'gym_chinese') {
+          // 🌿 Emerald Forest Pagoda Temple
+          mctx.fillStyle = '#065f46'; mctx.fillRect(gx - 12, gy + 4, 56, 26);
+          mctx.fillStyle = '#10b981'; mctx.fillRect(gx - 18, gy - 4, 68, 10);
+          mctx.fillStyle = '#047857'; mctx.fillRect(gx - 10, gy - 16, 52, 12);
+          mctx.fillStyle = '#facc15'; mctx.fillRect(gx + 12, gy - 24, 8, 8); // golden finial
+          mctx.fillStyle = '#fef3c7'; mctx.fillRect(gx + 8, gy + 14, 16, 16); // gate
+        } else if (g.id === 'gym_math') {
+          // 📐 Sapphire Crystal Pyramid / Observatory
+          mctx.fillStyle = '#1e3a8a'; mctx.fillRect(gx - 14, gy + 6, 60, 24);
+          mctx.fillStyle = '#2563eb';
+          mctx.beginPath(); mctx.moveTo(gx - 16, gy + 8); mctx.lineTo(gx + 16, gy - 24); mctx.lineTo(gx + 48, gy + 8); mctx.fill();
+          mctx.fillStyle = '#67e8f9';
+          mctx.beginPath(); mctx.arc(gx + 16, gy - 4, 7, 0, Math.PI * 2); mctx.fill();
+          mctx.fillStyle = '#0f172a'; mctx.fillRect(gx + 9, gy + 14, 14, 16);
+        } else {
+          // 👑 Grand Royal Crimson & Gold Castle (Champion Gym)
+          mctx.fillStyle = '#991b1b'; mctx.fillRect(gx - 16, gy - 6, 64, 36);
+          mctx.fillStyle = '#dc2626';
+          mctx.fillRect(gx - 20, gy - 18, 16, 48); // left tower
+          mctx.fillRect(gx + 36, gy - 18, 16, 48); // right tower
+          mctx.fillStyle = '#facc15';
+          mctx.fillRect(gx - 20, gy - 22, 16, 6);
+          mctx.fillRect(gx + 36, gy - 22, 16, 6);
+          mctx.fillRect(gx + 8, gy - 24, 16, 8); // center crown
+          mctx.fillStyle = '#fef08a'; mctx.fillRect(gx + 6, gy + 12, 20, 18); // grand gate
+        }
+
+        // Bold high-contrast banner
+        mctx.font = 'bold 13px sans-serif';
+        const tw = mctx.measureText(g.name).width;
+        mctx.fillStyle = 'rgba(15, 23, 42, 0.92)';
+        mctx.fillRect(gx + 16 - tw / 2 - 7, gy - 44, tw + 14, 19);
+        mctx.strokeStyle = '#facc15';
+        mctx.lineWidth = 2;
+        mctx.strokeRect(gx + 16 - tw / 2 - 7, gy - 44, tw + 14, 19);
+        mctx.fillStyle = '#fef08a';
+        mctx.fillText(g.name, gx + 16 - tw / 2, gy - 30);
+      }
+
+      if (STUDENT && STUDENT.pet) {
+        const bob = Math.sin(tSec * 6) * 2;
+        drawPetSprite(mctx, STUDENT.pet.sprite, prevX * TILE + 16, prevY * TILE + 16, 28, false, bob, STUDENT.equipped);
+      }
+      drawPlayerSprite(mctx, playerX * TILE + 16, playerY * TILE + 16, 32, playerDir, walkFrame);
+    }
+
+    // ====== Movement & Interaction ======
+    let stepsSinceEncounter = 0;
+    let encounterActive = false;
+
+    window.moveDir = (dx, dy) => {
+      if (currentMode !== 'map' || !STUDENT || !STUDENT.pet_id || encounterActive) return;
+      if (!document.getElementById('battle-overlay').classList.contains('hidden')) return;
+      if (!document.getElementById('gym-overlay').classList.contains('hidden')) return;
+
+      if (dx === -1) playerDir = 'left';
+      else if (dx === 1) playerDir = 'right';
+      else if (dy === -1) playerDir = 'up';
+      else if (dy === 1) playerDir = 'down';
+
+      const nx = playerX + dx;
+      const ny = playerY + dy;
+      if (nx < 0 || ny < 0 || nx >= MAP_W || ny >= MAP_H) return;
+      const tile = TILE_MAP[ny][nx];
+      if (tile === 1 || tile === 3) return;
+
+      prevX = playerX;
+      prevY = playerY;
+      playerX = nx;
+      playerY = ny;
+      walkFrame++;
+      stepsSinceEncounter++;
+
+      api('/api/player/move', 'POST', { token: STUDENT.token, x: playerX, y: playerY }).catch(() => {});
+      checkNearbyInteract();
+
+      // Random Wild Encounter check (only if not standing on a stage/gym/chest portal)
+      if (!currentInteract && stepsSinceEncounter >= 6) {
+        const chance = tile === 6 ? 0.16 : 0.05;
+        if (Math.random() < chance) {
+          stepsSinceEncounter = 0;
+          triggerRandomEncounter(tile);
+        }
+      }
+    };
+
+    async function triggerRandomEncounter(tileType = 0) {
+      encounterActive = true;
+      const trans = document.getElementById('encounter-transition');
+      trans.classList.remove('hidden');
+      const dataPromise = api('/api/encounter/random');
+      setTimeout(async () => {
+        const data = await dataPromise;
+        trans.classList.add('hidden');
+        const wildPool = CONFIG.stages;
+        const wildMon = wildPool[Math.floor(Math.random() * wildPool.length)];
+        const theme = tileType === 4 ? 'ocean' : (tileType === 6 ? 'forest' : wildMon.bg_theme || 'forest');
+        const wildStage = {
+          id: 'random',
+          subject: '⚡野生奇遇',
+          lesson: '隨機挑戰',
+          title: '野生題目精靈',
+          enemy_name: `野生・${wildMon.enemy_name}`,
+          enemy_lv: Math.max(1, STUDENT.pet.level),
+          enemy_hp: data.questions.length * 35,
+          enemy_atk: 12,
+          enemy_sprite: wildMon.enemy_sprite,
+          bg_theme: theme,
+          questions: data.questions,
+        };
+        startStageBattle(wildStage, true);
+      }, 1100);
+    }
+
+    function renderEncounterQ() {
+      const q = encState.questions[encState.idx];
+      document.getElementById('enc-title').textContent = `⚡ 野生題目奇遇！（第 ${encState.idx + 1} / ${encState.questions.length} 題）`;
+      document.getElementById('enc-meta').textContent = `${q.subject}・答對即可獲得經驗值與金幣！`;
+      document.getElementById('enc-q-text').textContent = q.q;
+      document.getElementById('enc-feedback').textContent = '';
+      const opts = document.getElementById('enc-options');
+      opts.innerHTML = '';
+      ['A', 'B', 'C', 'D'].forEach((lbl, i) => {
+        const btn = document.createElement('button');
+        btn.className = `ans-btn ans-${i}`;
+        btn.textContent = `${lbl}. ${q.options[i]}`;
+        btn.onclick = () => submitEncounterAns(i);
+        opts.appendChild(btn);
+      });
+    }
+
+    async function submitEncounterAns(selectedIdx) {
+      document.querySelectorAll('#enc-options button').forEach(b => b.disabled = true);
+      const q = encState.questions[encState.idx];
+      encState.answers.push({ question_index: q.q_index, selected_option: selectedIdx });
+      const fb = document.getElementById('enc-feedback');
+      if (selectedIdx === q.ans) {
+        fb.style.color = '#4ade80';
+        fb.textContent = `✅ 答對了！${q.exp}`;
+      } else {
+        fb.style.color = '#f87171';
+        fb.textContent = `❌ 答錯囉！正確答案是 ${['A','B','C','D'][q.ans]}。${q.exp}`;
+      }
+      setTimeout(async () => {
+        encState.idx++;
+        if (encState.idx >= encState.questions.length) {
+          const res = await api('/api/encounter/complete', 'POST', {
+            token: STUDENT.token,
+            answers: encState.answers,
+          });
+          STUDENT = res.student;
+          updateHUD();
+          document.getElementById('encounter-overlay').classList.add('hidden');
+          encounterActive = false;
+          let msg = `⚡ 隨機奇遇結束！\n答對 ${res.correct_count} / ${res.total_count} 題\n獲得 +${res.gained_exp} 經驗值、+${res.gained_gold} 金幣！`;
+          if (res.newly_unlocked_slot) msg += `\n\n🔓 恭喜解鎖第 ${res.newly_unlocked_slot} 隻寵物欄位！`;
+          if (res.new_level > res.old_level) msg += `\n⬆️ 寵物升級 Lv.${res.old_level} ➔ Lv.${res.new_level}！`;
+          if (res.evolved && res.new_evolution) msg += `\n✨ 恭喜進化成【${res.new_evolution.name}】！`;
+          alert(msg);
+        } else {
+          renderEncounterQ();
+        }
+      }, 1300);
+    }
+
+    window.addEventListener('keydown', (e) => {
+      if (currentMode !== 'map') return;
+      if (e.key === 'ArrowUp' || e.key === 'w' || e.key === 'W') { e.preventDefault(); moveDir(0, -1); }
+      else if (e.key === 'ArrowDown' || e.key === 's' || e.key === 'S') { e.preventDefault(); moveDir(0, 1); }
+      else if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') { e.preventDefault(); moveDir(-1, 0); }
+      else if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') { e.preventDefault(); moveDir(1, 0); }
+      else if (e.key === ' ' || e.key === 'Enter') {
+        if (currentInteract) { e.preventDefault(); triggerInteract(); }
+      }
+    });
+
+    function checkNearbyInteract() {
+      currentInteract = null;
+      const dist = (ax, ay, bx, by) => Math.abs(ax - bx) + Math.abs(ay - by);
+
+      for (const s of CONFIG.stages) {
+        if (dist(playerX, playerY, s.map_x, s.map_y) <= 1) {
+          currentInteract = { type: 'stage', data: s };
+          break;
+        }
+      }
+      if (!currentInteract) {
+        for (const g of CONFIG.gyms) {
+          if (dist(playerX, playerY, g.map_x, g.map_y) <= 1) {
+            currentInteract = { type: 'gym', data: g };
+            break;
+          }
+        }
+      }
+      if (!currentInteract) {
+        for (const c of CONFIG.chests) {
+          if (dist(playerX, playerY, c.map_x, c.map_y) <= 1 && !STUDENT.opened_chests.includes(c.id)) {
+            currentInteract = { type: 'chest', data: c };
+            break;
+          }
+        }
+      }
+
+      const banner = document.getElementById('interact-banner');
+      if (currentInteract) {
+        banner.classList.remove('hidden');
+        const txt = document.getElementById('interact-text');
+        const btn = document.getElementById('interact-btn');
+        if (currentInteract.type === 'stage') {
+          const s = currentInteract.data;
+          txt.textContent = `⚔️ ${s.subject} ${s.lesson}《${s.title}》（${s.questions.length} 題）`;
+          btn.textContent = '挑戰關卡！';
+        } else if (currentInteract.type === 'gym') {
+          const g = currentInteract.data;
+          txt.textContent = `🏟️ ${g.name}（多人協力首領戰）`;
+          btn.textContent = '進入道館！';
+        } else if (currentInteract.type === 'chest') {
+          txt.textContent = `📦 發現神秘寶箱！`;
+          btn.textContent = '打開寶箱！';
+        }
+        btn.onclick = triggerInteract;
+      } else {
+        banner.classList.add('hidden');
+      }
+    }
+
+    window.triggerInteract = async () => {
+      if (!currentInteract) return;
+      if (currentInteract.type === 'stage') {
+        startStageBattle(currentInteract.data);
+      } else if (currentInteract.type === 'gym') {
+        enterGym(currentInteract.data.id);
+      } else if (currentInteract.type === 'chest') {
+        const res = await api('/api/chest/open', 'POST', { token: STUDENT.token, chest_id: currentInteract.data.id });
+        STUDENT = res.student;
+        updateHUD();
+        checkNearbyInteract();
+        alert(`🎉 打開寶箱獲得 ${res.gold} 金幣${res.item ? ` 與裝備「${res.item.icon} ${res.item.name}」` : ''}！`);
+      }
+    };
+
+    // ====== 1v1 Pokemon Stage Battle (10 Questions + Scenery + VFX) ======
+    let battleState = null;
+
+    function drawBattleBackground(theme = 'forest') {
+      const c = document.getElementById('battle-bg-canvas');
+      if (!c) return;
+      const ctx = c.getContext('2d');
+      const W = c.width, H = c.height;
+      ctx.clearRect(0, 0, W, H);
+
+      const plats = document.querySelectorAll('#battle-arena .platform');
+      if (theme === 'ocean') {
+        const g = ctx.createLinearGradient(0, 0, 0, H);
+        g.addColorStop(0, '#38bdf8'); g.addColorStop(0.46, '#bae6fd');
+        g.addColorStop(0.47, '#0284c7'); g.addColorStop(0.75, '#0ea5e9'); g.addColorStop(1, '#fde68a');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+        // Distant island & sun
+        ctx.fillStyle = '#fef08a'; ctx.beginPath(); ctx.arc(140, 65, 36, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#15803d'; ctx.beginPath(); ctx.arc(760, 195, 95, Math.PI, 0); ctx.fill();
+        // Sparkling waves
+        ctx.fillStyle = 'rgba(255,255,255,0.45)';
+        for (let i = 0; i < 14; i++) ctx.fillRect((i * 73) % W, 215 + (i % 4) * 26, 48, 4);
+        plats.forEach(p => { p.style.background = 'radial-gradient(ellipse, #fef3c7 0%, #fcd34d 70%, #d97706 100%)'; p.style.borderColor = '#b45309'; });
+      } else if (theme === 'desert') {
+        const g = ctx.createLinearGradient(0, 0, 0, H);
+        g.addColorStop(0, '#fb923c'); g.addColorStop(0.45, '#fde68a');
+        g.addColorStop(0.46, '#f59e0b'); g.addColorStop(1, '#d97706');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+        // Sun & Dunes & Cacti
+        ctx.fillStyle = '#fef08a'; ctx.beginPath(); ctx.arc(810, 75, 42, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#b45309';
+        ctx.beginPath(); ctx.moveTo(0, 210); ctx.quadraticCurveTo(240, 140, 520, 210); ctx.quadraticCurveTo(750, 150, W, 210); ctx.lineTo(W, 240); ctx.lineTo(0, 240); ctx.fill();
+        [[110, 155], [840, 165]].forEach(([cx, cy]) => {
+          ctx.fillStyle = '#15803d';
+          ctx.fillRect(cx - 8, cy - 45, 16, 55);
+          ctx.fillRect(cx - 22, cy - 30, 14, 10); ctx.fillRect(cx - 22, cy - 42, 8, 16);
+          ctx.fillRect(cx + 8, cy - 22, 14, 10); ctx.fillRect(cx + 14, cy - 36, 8, 18);
+        });
+        plats.forEach(p => { p.style.background = 'radial-gradient(ellipse, #fef3c7 0%, #f59e0b 70%, #b45309 100%)'; p.style.borderColor = '#78350f'; });
+      } else if (theme === 'rock') {
+        const g = ctx.createLinearGradient(0, 0, 0, H);
+        g.addColorStop(0, '#64748b'); g.addColorStop(0.45, '#cbd5e1');
+        g.addColorStop(0.46, '#78716c'); g.addColorStop(1, '#44403c');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+        // Mountains & boulders
+        ctx.fillStyle = '#475569';
+        [[0, 200, 260, 55], [200, 200, 440, 70], [420, 200, 680, 40], [640, 200, 960, 75]].forEach(([x1, y1, x2, top]) => {
+          ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo((x1 + x2) / 2, top); ctx.lineTo(x2, y1); ctx.fill();
+        });
+        ctx.fillStyle = '#57534e';
+        ctx.beginPath(); ctx.arc(130, 240, 36, Math.PI, 0); ctx.fill();
+        ctx.beginPath(); ctx.arc(850, 230, 44, Math.PI, 0); ctx.fill();
+        plats.forEach(p => { p.style.background = 'radial-gradient(ellipse, #d6d3d1 0%, #78716c 70%, #44403c 100%)'; p.style.borderColor = '#292524'; });
+      } else if (theme === 'night_town') {
+        const g = ctx.createLinearGradient(0, 0, 0, H);
+        g.addColorStop(0, '#0f172a'); g.addColorStop(0.48, '#312e81');
+        g.addColorStop(0.49, '#334155'); g.addColorStop(1, '#1e293b');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+        // Stars & Moon & Lanterns
+        ctx.fillStyle = '#fef08a'; ctx.beginPath(); ctx.arc(800, 65, 28, 0, Math.PI * 2); ctx.fill();
+        for (let i = 0; i < 24; i++) ctx.fillRect((i * 97) % W, (i * 43) % 160, 3, 3);
+        ctx.fillStyle = '#ef4444';
+        [[180, 120], [320, 110], [640, 115]].forEach(([lx, ly]) => {
+          ctx.beginPath(); ctx.arc(lx, ly, 14, 0, Math.PI * 2); ctx.fill();
+        });
+        plats.forEach(p => { p.style.background = 'radial-gradient(ellipse, #cbd5e1 0%, #64748b 70%, #334155 100%)'; p.style.borderColor = '#0f172a'; });
+      } else {
+        // Default: lush forest
+        const g = ctx.createLinearGradient(0, 0, 0, H);
+        g.addColorStop(0, '#38bdf8'); g.addColorStop(0.45, '#bae6fd');
+        g.addColorStop(0.46, '#4ade80'); g.addColorStop(1, '#16a34a');
+        ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+        // Clouds & Pine forest silhouette
+        ctx.fillStyle = 'rgba(255,255,255,0.8)';
+        [[150, 65], [520, 50], [820, 75]].forEach(([cx, cy]) => {
+          ctx.beginPath(); ctx.arc(cx, cy, 24, 0, Math.PI * 2); ctx.arc(cx + 24, cy - 6, 28, 0, Math.PI * 2); ctx.arc(cx + 50, cy, 22, 0, Math.PI * 2); ctx.fill();
+        });
+        for (let x = 20; x < W; x += 65) {
+          ctx.fillStyle = '#15803d';
+          ctx.beginPath(); ctx.moveTo(x, 195); ctx.lineTo(x + 32, 110 + (x % 20)); ctx.lineTo(x + 64, 195); ctx.fill();
+        }
+        plats.forEach(p => { p.style.background = 'radial-gradient(ellipse, #bbf7d0 0%, #4ade80 65%, #16a34a 100%)'; p.style.borderColor = '#15803d'; });
+      }
+    }
+
+    function playAttackVFX(isPlayerAttack, color, dmg, isCrit) {
+      const c = document.getElementById('battle-vfx-canvas');
+      if (!c) return;
+      const ctx = c.getContext('2d');
+      const W = c.width, H = c.height;
+      const sx = isPlayerAttack ? W * 0.22 : W * 0.78;
+      const sy = isPlayerAttack ? H * 0.68 : H * 0.34;
+      const tx = isPlayerAttack ? W * 0.78 : W * 0.22;
+      const ty = isPlayerAttack ? H * 0.34 : H * 0.68;
+
+      const particles = [];
+      let frame = 0;
+      const totalFrames = 36;
+
+      function step() {
+        frame++;
+        ctx.clearRect(0, 0, W, H);
+        const prog = Math.min(1, frame / 16);
+
+        if (frame <= 16) {
+          // Flying elemental energy orb + trail
+          const cx = sx + (tx - sx) * prog;
+          const cy = sy + (ty - sy) * prog - Math.sin(prog * Math.PI) * 40;
+          ctx.fillStyle = color;
+          ctx.beginPath(); ctx.arc(cx, cy, isCrit ? 22 : 16, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath(); ctx.arc(cx, cy, isCrit ? 11 : 8, 0, Math.PI * 2); ctx.fill();
+          particles.push({ x: cx, y: cy, vx: (Math.random() - 0.5) * 4, vy: (Math.random() - 0.5) * 4, life: 14, r: 6 });
+        }
+
+        if (frame === 16) {
+          // Impact burst!
+          for (let i = 0; i < (isCrit ? 24 : 14); i++) {
+            const ang = (Math.PI * 2 * i) / (isCrit ? 24 : 14);
+            const spd = 3 + Math.random() * 5;
+            particles.push({ x: tx, y: ty, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, life: 20, r: isCrit ? 9 : 6 });
+          }
+        }
+
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.x += p.vx; p.y += p.vy; p.life--;
+          if (p.life <= 0) { particles.splice(i, 1); continue; }
+          ctx.globalAlpha = p.life / 20;
+          ctx.fillStyle = i % 2 === 0 ? color : '#fef08a';
+          ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+
+        if (frame >= 16) {
+          // Floating damage number
+          const floatY = ty - 30 - (frame - 16) * 1.8;
+          ctx.font = `900 ${isCrit ? 34 : 26}px sans-serif`;
+          ctx.textAlign = 'center';
+          ctx.strokeStyle = '#0f172a';
+          ctx.lineWidth = 5;
+          const label = isCrit ? `💥 暴擊 -${dmg}!` : `-${dmg}`;
+          ctx.strokeText(label, tx, floatY);
+          ctx.fillStyle = isCrit ? '#facc15' : (isPlayerAttack ? '#ffffff' : '#f87171');
+          ctx.fillText(label, tx, floatY);
+        }
+
+        if (frame < totalFrames) requestAnimationFrame(step);
+        else ctx.clearRect(0, 0, W, H);
+      }
+      requestAnimationFrame(step);
+    }
+
+    function rollCatchableEnemy(baseEnemy) {
+      if (Math.random() < 0.20) {
+        const allPets = Object.values(CONFIG.pets);
+        const owned = (STUDENT && STUDENT.unlocked_pets) || [];
+        const unowned = allPets.filter(p => !owned.includes(p.id));
+        const pool = unowned.length > 0 ? unowned : allPets;
+        const picked = pool[Math.floor(Math.random() * pool.length)];
+        return {
+          catchablePetId: picked.id,
+          name: `野生・${picked.evolutions[0].name}`,
+          sprite: picked.evolutions[0].sprite,
+        };
+      }
+      return {
+        catchablePetId: null,
+        name: baseEnemy.enemy_name,
+        sprite: baseEnemy.enemy_sprite,
+      };
+    }
+
+    function startStageBattle(stage, isRandomEncounter = false) {
+      const p = STUDENT.pet;
+      const rolled = isRandomEncounter ? { catchablePetId: null, name: stage.enemy_name, sprite: stage.enemy_sprite } : rollCatchableEnemy(stage);
+      battleState = {
+        stage,
+        isRandomEncounter,
+        qIndex: 0,
+        correctCount: 0,
+        streak: 0,
+        enemyFrozen: false,
+        monstersDefeated: 0,
+        wave: 1,
+        catchablePetId: rolled.catchablePetId,
+        catchOffered: false,
+        currentEnemySprite: rolled.sprite,
+        answers: [],
+        playerHp: p.max_hp,
+        playerMaxHp: p.max_hp,
+        enemyHp: stage.enemy_hp,
+        enemyMaxHp: stage.enemy_hp,
+        locked: false,
+      };
+      document.getElementById('catch-panel').classList.add('hidden');
+      document.getElementById('battle-overlay').classList.remove('hidden');
+      drawBattleBackground(stage.bg_theme || 'forest');
+      document.getElementById('b-enemy-name').textContent = isRandomEncounter ? rolled.name : `${rolled.name} #1`;
+      document.getElementById('b-catch-badge').classList.toggle('hidden', !rolled.catchablePetId);
+      document.getElementById('b-enemy-lv').textContent = stage.enemy_lv;
+      document.getElementById('b-player-name').textContent = p.name;
+      document.getElementById('b-player-lv').textContent = p.level;
+      document.getElementById('b-player-skill').textContent = `${p.skill_icon} ${p.skill_name}`;
+
+      const ec = document.getElementById('enemy-battle-canvas');
+      ec.getContext('2d').clearRect(0, 0, 150, 150);
+      drawPetSprite(ec.getContext('2d'), rolled.sprite, 75, 75, 110);
+
+      const pc = document.getElementById('player-battle-canvas');
+      pc.getContext('2d').clearRect(0, 0, 160, 160);
+      drawPetSprite(pc.getContext('2d'), p.sprite, 80, 80, 120, false, 0, STUDENT.equipped);
+
+      updateBattleBars();
+      renderBattleQuestion();
+    }
+
+    function updateBattleBars() {
+      const bs = battleState;
+      const ePct = Math.max(0, Math.round((bs.enemyHp / bs.enemyMaxHp) * 100));
+      const pPct = Math.max(0, Math.round((bs.playerHp / bs.playerMaxHp) * 100));
+      document.getElementById('b-enemy-hp-bar').style.width = `${ePct}%`;
+      document.getElementById('b-enemy-hp-txt').textContent = `${bs.enemyHp} / ${bs.enemyMaxHp}`;
+      document.getElementById('b-player-hp-bar').style.width = `${pPct}%`;
+      document.getElementById('b-player-hp-txt').textContent = `${bs.playerHp} / ${bs.playerMaxHp}`;
+    }
+
+    function renderBattleQuestion() {
+      const bs = battleState;
+      const q = bs.stage.questions[bs.qIndex];
+      document.getElementById('b-question-meta').textContent =
+        `${bs.stage.subject} ${bs.stage.lesson}《${bs.stage.title}》 — 第 ${bs.qIndex + 1} / ${bs.stage.questions.length} 題 ｜ 🏆 已擊敗 ${bs.monstersDefeated} 隻怪獸`;
+      document.getElementById('b-question-text').textContent = q.q;
+      document.getElementById('b-feedback').textContent = '';
+
+      const opts = document.getElementById('b-options');
+      opts.innerHTML = '';
+      const labels = ['A', 'B', 'C', 'D'];
+      q.options.forEach((optText, idx) => {
+        const btn = document.createElement('button');
+        btn.className = `ans-btn ans-${idx}`;
+        btn.textContent = `${labels[idx]}. ${optText}`;
+        btn.onclick = () => submitBattleAnswer(idx);
+        opts.appendChild(btn);
+      });
+    }
+
+    async function submitBattleAnswer(selectedIdx) {
+      if (battleState.locked) return;
+      battleState.locked = true;
+      document.querySelectorAll('#b-options button').forEach(b => b.disabled = true);
+
+      const bs = battleState;
+      const q = bs.stage.questions[bs.qIndex];
+      bs.answers.push({ question_index: bs.isRandomEncounter ? q.q_index : bs.qIndex, selected_option: selectedIdx });
+      const correct = selectedIdx === q.ans;
+      const p = STUDENT.pet;
+
+      if (correct) {
+        bs.correctCount++;
+        bs.streak++;
+        const isCrit = Math.random() * 100 < p.crit_pct;
+        let dmg = Math.max(22, Math.round((p.atk * 0.85) * (isCrit ? 1.5 : 1.0)));
+        let skillMsg = '';
+
+        // Pet-specific special skills on attack!
+        if (p.pet_id === 'flame_fox' && bs.streak % 3 === 0) {
+          dmg = Math.round(dmg * 2.2);
+          skillMsg = ' 🔥【炎陽爆擊】2.2倍火焰大招！';
+        } else if (p.pet_id === 'aqua_turtle') {
+          bs.playerHp = Math.min(bs.playerMaxHp, bs.playerHp + 12);
+          skillMsg = ' 🫧【治癒泡泡】回復 12 HP！';
+        } else if (p.pet_id === 'leaf_sprout') {
+          const heal = Math.max(5, Math.round(dmg * 0.3));
+          bs.playerHp = Math.min(bs.playerMaxHp, bs.playerHp + heal);
+          skillMsg = ` 🌿【森靈吸收】吸取 ${heal} HP！`;
+        } else if (p.pet_id === 'spark_chu' && Math.random() < 0.35) {
+          const bonus = Math.round(dmg * 0.5);
+          dmg += bonus;
+          skillMsg = ` ⚡【連環閃電】追加 ${bonus} 傷害！`;
+        } else if (p.pet_id === 'ice_bird' && bs.correctCount % 2 === 0) {
+          bs.enemyFrozen = true;
+          skillMsg = ' ❄️【絕對零度】怪獸被冰凍了！';
+        } else if (p.pet_id === 'bug_beetle') {
+          dmg = Math.round(dmg * 1.3);
+          skillMsg = ' 🪲【破甲突刺】額外 +30% 傷害！';
+        }
+
+        bs.enemyHp = Math.max(0, bs.enemyHp - dmg);
+        // Keep catchable Pokemon at 1 HP if not yet offered to catch!
+        if (bs.catchablePetId && !bs.catchOffered && bs.enemyHp <= 0) {
+          bs.enemyHp = 1;
+        }
+        playAttackVFX(true, p.color || '#facc15', dmg, isCrit);
+        document.getElementById('enemy-battle-canvas').classList.add('shake');
+        setTimeout(() => document.getElementById('enemy-battle-canvas').classList.remove('shake'), 400);
+        let extra = '';
+        if (bs.enemyHp <= 0) {
+          bs.monstersDefeated++;
+          extra = ` 🎯 擊敗第 ${bs.monstersDefeated} 隻怪獸！`;
+        }
+        document.getElementById('b-feedback').style.color = '#15803d';
+        document.getElementById('b-feedback').textContent = `✅ 答對了！${p.name} 造成 ${dmg} 點${isCrit ? '暴擊' : ''}傷害！${skillMsg}${extra} ${q.exp}`;
+      } else {
+        bs.streak = 0;
+        let dmg = Math.max(6, Math.round(bs.stage.enemy_atk * 0.7) - Math.floor(p.def / 3));
+        let skillMsg = '';
+        if (bs.enemyFrozen) {
+          dmg = 0;
+          bs.enemyFrozen = false;
+          skillMsg = ' ❄️【絕對零度】怪獸被冰凍無法反擊！';
+        } else if (p.pet_id === 'ocean_whale') {
+          dmg = Math.max(3, Math.round(dmg * 0.6));
+          skillMsg = ' 🛡️【深海護盾】減傷 40%！';
+        } else if (p.pet_id === 'rock_golem') {
+          bs.enemyHp = Math.max(0, bs.enemyHp - 15);
+          if (bs.catchablePetId && !bs.catchOffered && bs.enemyHp <= 0) {
+            bs.enemyHp = 1;
+          }
+          skillMsg = ' 🪨【鋼鐵反震】反彈 15 傷害！';
+          if (bs.enemyHp <= 0) bs.monstersDefeated++;
+        }
+        if (dmg > 0) {
+          bs.playerHp = Math.max(0, bs.playerHp - dmg);
+          playAttackVFX(false, '#ef4444', dmg, false);
+          document.getElementById('player-battle-canvas').classList.add('shake');
+          setTimeout(() => document.getElementById('player-battle-canvas').classList.remove('shake'), 400);
+        }
+        document.getElementById('b-feedback').style.color = '#dc2626';
+        document.getElementById('b-feedback').textContent = `❌ 答錯囉！正確答案是 ${['A','B','C','D'][q.ans]}。${skillMsg} ${q.exp}`;
+      }
+      updateBattleBars();
+
+      setTimeout(async () => {
+        // Offer Pokeball capture if catchable Pokemon is low HP (<= 40%) and not yet offered!
+        if (bs.catchablePetId && !bs.catchOffered && bs.enemyHp > 0 && bs.enemyHp <= bs.enemyMaxHp * 0.4) {
+          bs.catchOffered = true;
+          openCatchPanel();
+          return;
+        }
+        advanceBattleStep();
+      }, 1450);
+    }
+
+    function openCatchPanel() {
+      const bs = battleState;
+      const petDef = CONFIG.pets[bs.catchablePetId];
+      document.getElementById('catch-target-desc').textContent = `目標：${petDef.evolutions[0].name}（${petDef.element}屬性）— 選擇你要丟出的精靈球：`;
+      const ballsDiv = document.getElementById('catch-ball-btns');
+      ballsDiv.innerHTML = '';
+      for (const b of Object.values(CONFIG.balls)) {
+        const count = (STUDENT.balls && STUDENT.balls[b.id]) || 0;
+        const btn = document.createElement('button');
+        btn.disabled = count <= 0;
+        btn.style.cssText = `background:${count > 0 ? '#0f172a' : '#334155'};border:2px solid #facc15;color:#fff;padding:10px 6px;opacity:${count > 0 ? 1 : 0.5};`;
+        btn.innerHTML = `<div style="font-size:24px;">${b.icon}</div><div style="font-size:13px;">${b.name}</div><div style="font-size:11px;color:#4ade80;">成功率 ${b.rate}%</div><div style="font-size:11px;color:#facc15;">剩餘：${count} 顆</div>`;
+        btn.onclick = () => throwBall(b.id);
+        ballsDiv.appendChild(btn);
+      }
+      document.getElementById('catch-panel').classList.remove('hidden');
+    }
+
+    window.throwBall = async (ballId) => {
+      const bs = battleState;
+      document.querySelectorAll('#catch-ball-btns button').forEach(b => b.disabled = true);
+      try {
+        const res = await api('/api/pet/catch', 'POST', {
+          token: STUDENT.token,
+          ball_id: ballId,
+          target_pet_id: bs.catchablePetId,
+        });
+        STUDENT = res.student;
+        updateHUD();
+        document.getElementById('catch-panel').classList.add('hidden');
+        if (res.caught) {
+          bs.monstersDefeated++;
+          bs.enemyHp = 0;
+          updateBattleBars();
+          const extraTxt = res.already_owned
+            ? `（已擁有此品種，額外獲得 +${res.bonus_exp} EXP、+${res.bonus_gold} 金幣！）`
+            : '已加入你的寵物收藏！（Lv.1 起步）';
+          alert(`🎉 太棒了！用【${res.ball_name}】成功收服了「${res.pet_name}」！\n${extraTxt}`);
+        } else {
+          alert(`💨 哎呀！【${res.ball_name}】沒有關住「${res.pet_name}」，它掙脫了！繼續戰鬥！`);
+        }
+        advanceBattleStep();
+      } catch (e) {
+        alert(e.message);
+        openCatchPanel();
+      }
+    };
+
+    window.skipCatch = () => {
+      document.getElementById('catch-panel').classList.add('hidden');
+      advanceBattleStep();
+    };
+
+    async function advanceBattleStep() {
+      const bs = battleState;
+      bs.qIndex++;
+      if (bs.playerHp <= 0 || bs.qIndex >= bs.stage.questions.length) {
+          if (bs.isRandomEncounter) {
+            const res = await api('/api/encounter/complete', 'POST', {
+              token: STUDENT.token,
+              answers: bs.answers,
+            });
+            STUDENT = res.student;
+            updateHUD();
+            document.getElementById('battle-overlay').classList.add('hidden');
+            encounterActive = false;
+            let msg = `⚡ 野生奇遇對戰結束！\n答對 ${res.correct_count} / ${res.total_count} 題\n獲得 +${res.gained_exp} 經驗值、+${res.gained_gold} 金幣！`;
+            if (res.newly_unlocked_slot) msg += `\n\n🔓 恭喜解鎖第 ${res.newly_unlocked_slot} 隻寵物欄位！`;
+            if (res.new_level > res.old_level) msg += `\n⬆️ 寵物升級 Lv.${res.old_level} ➔ Lv.${res.new_level}！`;
+            if (res.evolved && res.new_evolution) msg += `\n✨ 恭喜進化成【${res.new_evolution.name}】！`;
+            alert(msg);
+            checkNearbyInteract();
+            return;
+          }
+          const won = bs.playerHp > 0 && (bs.monstersDefeated > 0 || bs.correctCount >= Math.ceil(bs.stage.questions.length * 0.6));
+          const res = await api('/api/stage/complete', 'POST', {
+            token: STUDENT.token,
+            stage_id: bs.stage.id,
+            correct_count: bs.correctCount,
+            total_count: bs.stage.questions.length,
+            won,
+            monsters_defeated: bs.monstersDefeated,
+            answers: bs.answers,
+          });
+          STUDENT = res.student;
+          updateHUD();
+          document.getElementById('battle-overlay').classList.add('hidden');
+          let msg = `${won ? '🏆 挑戰成功！' : '💪 再接再厲！'}\n⭐ 本關總分：${res.total_score} 分\n👾 擊敗怪獸數：${res.monsters_defeated} 隻\n✅ 答對題數：${bs.correctCount}/${bs.stage.questions.length} 題（累積答對 ${STUDENT.total_correct} 題）\n🎁 獲得 ${res.gained_exp} 經驗值、${res.gained_gold} 金幣！`;
+          if (res.newly_unlocked_slot) {
+            msg += `\n\n🔓 恭喜解鎖第 ${res.newly_unlocked_slot} 隻寵物欄位！快去「🐾 寵物裝備」挑選新夥伴！`;
+          }
+          if (res.new_level > res.old_level) {
+            msg += `\n\n⬆️ 寵物升級了！Lv.${res.old_level} ➔ Lv.${res.new_level}！`;
+          }
+          if (res.evolved && res.new_evolution) {
+            msg += `\n✨ 恭喜進化成【${res.new_evolution.name}】（${res.new_evolution.title}）！`;
+          }
+          if (res.dropped_item) {
+            msg += `\n🎁 獲得裝備道具：${res.dropped_item.icon} ${res.dropped_item.name}！`;
+          }
+          alert(msg);
+          checkNearbyInteract();
+        } else {
+          // If previous monster was defeated, summon a DIFFERENT monster (20% chance catchable)!
+          if (bs.enemyHp <= 0) {
+            bs.wave++;
+            bs.enemyMaxHp = Math.round(bs.stage.enemy_hp * (1 + (bs.wave - 1) * 0.2));
+            bs.enemyHp = bs.enemyMaxHp;
+            const pool = CONFIG.stages.filter(s => s.enemy_sprite !== bs.currentEnemySprite);
+            const nextBase = pool[(bs.wave * 3 + bs.stage.enemy_lv) % pool.length] || bs.stage;
+            const rolled = rollCatchableEnemy(nextBase);
+            bs.catchablePetId = rolled.catchablePetId;
+            bs.catchOffered = false;
+            bs.currentEnemySprite = rolled.sprite;
+            document.getElementById('b-enemy-name').textContent = `${rolled.name}（第${bs.wave}隻）`;
+            document.getElementById('b-catch-badge').classList.toggle('hidden', !rolled.catchablePetId);
+            document.getElementById('b-enemy-lv').textContent = bs.stage.enemy_lv + (bs.wave - 1);
+            const ec = document.getElementById('enemy-battle-canvas');
+            ec.getContext('2d').clearRect(0, 0, 150, 150);
+            drawPetSprite(ec.getContext('2d'), rolled.sprite, 75, 75, 110);
+            updateBattleBars();
+          }
+          bs.locked = false;
+          renderBattleQuestion();
+        }
+    }
+
+    // ====== Co-op Gym Raid ======
+    window.enterGym = async (gymId) => {
+      activeGymId = gymId;
+      document.getElementById('gym-overlay').classList.remove('hidden');
+      await refreshGymState(true);
+      if (gymTimer) clearInterval(gymTimer);
+      gymTimer = setInterval(() => refreshGymState(false), 2000);
+    };
+
+    window.leaveGym = () => {
+      activeGymId = null;
+      if (gymTimer) clearInterval(gymTimer);
+      document.getElementById('gym-overlay').classList.add('hidden');
+    };
+
+    async function refreshGymState(loadQuestion = false) {
+      if (!activeGymId) return;
+      const data = await api(`/api/gym/${activeGymId}/state`);
+      const g = data.gym;
+      document.getElementById('g-title').textContent = `${g.name}（第 ${g.round_no} 輪）`;
+      document.getElementById('g-subtitle').textContent = g.subtitle;
+      document.getElementById('g-boss-name').textContent = `${g.boss_name} Lv.${g.boss_lv}`;
+      document.getElementById('g-boss-hp').textContent = g.current_hp;
+      document.getElementById('g-boss-max').textContent = g.max_hp;
+      document.getElementById('g-boss-bar').style.width = `${Math.round((g.current_hp / g.max_hp) * 100)}%`;
+
+      const gc = document.getElementById('gym-boss-canvas');
+      gc.getContext('2d').clearRect(0, 0, 96, 96);
+      drawPetSprite(gc.getContext('2d'), g.boss_sprite, 48, 48, 84);
+
+      if (g.status === 'defeated') {
+        document.getElementById('g-status-msg').textContent = '🎉 道館首領已被全班擊敗！等待老師重置下一輪。';
+      } else {
+        document.getElementById('g-status-msg').textContent = '🔥 首領討伐中！答對題目即可協力攻擊！';
+      }
+
+      document.getElementById('g-leaderboard').innerHTML = data.leaderboard.length
+        ? data.leaderboard.map((r, i) => `<div>${i + 1}. <b>${r.student_name}</b>（${r.pet_name}）：${r.total_dmg} 傷害</div>`).join('')
+        : '<div style="color:#64748b;">尚無人發動攻擊，搶頭香！</div>';
+
+      document.getElementById('g-logs').innerHTML = data.logs.length
+        ? data.logs.map(l => `<div>⚔️ <b>${l.student_name}</b> 的 ${l.pet_name} 造成 <b style="color:${l.is_crit ? '#facc15' : '#4ade80'}">${l.damage}${l.is_crit ? '暴擊!' : ''}</b> 傷害</div>`).join('')
+        : '<div style="color:#64748b;">等待勇士們攻擊...</div>';
+
+      if (loadQuestion || !currentGymQuestion) {
+        renderGymQuestion(data.question);
+      }
+    }
+
+    function renderGymQuestion(q) {
+      currentGymQuestion = q;
+      document.getElementById('g-q-meta').textContent = `${q.subject}・${q.lesson}`;
+      document.getElementById('g-q-text').textContent = q.q;
+      const opts = document.getElementById('g-q-options');
+      opts.innerHTML = '';
+      ['A', 'B', 'C', 'D'].forEach((lbl, idx) => {
+        const btn = document.createElement('button');
+        btn.className = `ans-btn ans-${idx}`;
+        btn.textContent = `${lbl}. ${q.options[idx]}`;
+        btn.onclick = () => submitGymAttack(idx);
+        opts.appendChild(btn);
+      });
+    }
+
+    async function submitGymAttack(idx) {
+      if (!currentGymQuestion) return;
+      document.querySelectorAll('#g-q-options button').forEach(b => b.disabled = true);
+      const res = await api(`/api/gym/${activeGymId}/attack`, 'POST', {
+        token: STUDENT.token,
+        question_stage_id: currentGymQuestion.stage_id,
+        question_index: currentGymQuestion.question_index,
+        selected_option: idx,
+      });
+      STUDENT = res.student;
+      updateHUD();
+      const fb = document.getElementById('g-q-feedback');
+      if (res.correct) {
+        fb.textContent = `⚔️ 命中！造成 ${res.damage} 點${res.is_crit ? '暴擊' : ''}傷害！(+${res.gained_exp} EXP, +${res.gained_gold} 金幣)`;
+        if (res.defeated_now) {
+          alert(`🎉 全班協力擊敗了道館首領！\n獲得徽章與獎勵道具${res.rewarded_item ? `「${res.rewarded_item.icon} ${res.rewarded_item.name}」` : ''}！`);
+        } else if (res.evolved && res.new_evolution) {
+          alert(`✨ 你的寵物升級並進化成【${res.new_evolution.name}】！`);
+        }
+      } else {
+        fb.textContent = `❌ 答錯了！${res.explanation}`;
+      }
+      await refreshGymState(false);
+      setTimeout(() => {
+        renderGymQuestion(res.next_question);
+      }, 900);
+    }
+
+    // ====== Modals: Pet & Equipment, Shop, Stage Warp ======
+    window.closeModal = (id) => document.getElementById(id).classList.add('hidden');
+
+    window.openPetModal = () => {
+      const p = STUDENT.pet;
+      const petDef = CONFIG.pets[STUDENT.pet_id];
+      const body = document.getElementById('pet-modal-body');
+
+      const evoHtml = petDef.evolutions.map((ev, idx) => {
+        const unlocked = p.level >= ev.min_level;
+        return `
+          <div class="sub-card ${p.evo_stage === ev.stage ? 'active' : ''}" style="opacity:${unlocked ? 1 : 0.45};">
+            <div style="font-size:12px;color:#facc15;">第 ${ev.stage} 階段（Lv.${ev.min_level}+）</div>
+            <canvas id="evo-prev-${idx}" width="64" height="64"></canvas>
+            <div style="font-weight:800;">${ev.name}</div>
+            <div style="font-size:11px;color:#94a3b8;">${ev.title}</div>
+          </div>
+        `;
+      }).join('');
+
+      const invHtml = STUDENT.inventory.length
+        ? STUDENT.inventory.map(itemId => {
+            const it = CONFIG.items[itemId];
+            const isEq = STUDENT.equipped.includes(itemId);
+            return `
+              <div class="sub-card ${isEq ? 'active' : ''}">
+                <div style="font-size:26px;">${it.icon}</div>
+                <div style="font-weight:800;">${it.name} <span class="tag" style="background:#334155;">${it.rarity}</span></div>
+                <div style="font-size:12px;color:#cbd5e1;">${it.desc}</div>
+                <button onclick="toggleEquip('${itemId}', ${isEq})" style="background:${isEq ? '#ef4444' : '#22c55e'};color:#fff;padding:6px 12px;width:100%;margin-top:4px;">
+                  ${isEq ? '卸下裝備' : '裝備到寵物'}
+                </button>
+              </div>
+            `;
+          }).join('')
+        : '<div style="color:#94a3b8;">背包還沒有道具，快去打關卡、開寶箱或到商店購買吧！</div>';
+
+      const ownedPetsHtml = (STUDENT.unlocked_pets || []).map(pid => {
+        const pd = CONFIG.pets[pid];
+        const isCurrent = pid === STUDENT.pet_id;
+        const canSell = (STUDENT.unlocked_pets || []).length > 1;
+        const pExp = (STUDENT.pet_exps && STUDENT.pet_exps[pid]) || 0;
+        let pLv = 1;
+        for (let l = 1; l <= 10; l++) { if (pExp >= CONFIG.level_exp_table[l]) pLv = l; }
+        const pEvo = pd.evolutions.filter(e => pLv >= e.min_level).pop() || pd.evolutions[0];
+        return `
+          <div class="sub-card ${isCurrent ? 'active' : ''}">
+            <div style="font-weight:800;color:${pd.color};">${pEvo.name} <span style="color:#facc15;">Lv.${pLv}</span></div>
+            <div style="font-size:11px;color:#94a3b8;">${pd.element}屬性 ｜ ${pd.skill_icon} ${pd.skill_name}</div>
+            <div style="display:flex;gap:6px;width:100%;margin-top:4px;">
+              <button ${isCurrent ? 'disabled' : ''} onclick="switchToPet('${pid}')" style="flex:1;background:${isCurrent ? '#475569' : '#3b82f6'};color:#fff;padding:6px 8px;font-size:12px;">
+                ${isCurrent ? '⭐ 出戰中' : '切換出戰'}
+              </button>
+              <button ${!canSell ? 'disabled' : ''} onclick="sellPet('${pid}')" style="background:${canSell ? '#ef4444' : '#334155'};color:#fff;padding:6px 8px;font-size:12px;opacity:${canSell ? 1 : 0.45};">
+                💰 出售
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const slotsHtml = [0, 1, 2].map(slotIdx => {
+        const threshold = (CONFIG.pet_slot_thresholds || [0, 45, 95])[slotIdx];
+        const unlockedSlot = (STUDENT.total_correct || 0) >= threshold;
+        const pid = (STUDENT.unlocked_pets || [])[slotIdx];
+        if (!unlockedSlot) {
+          return `
+            <div class="sub-card" style="opacity:0.6;border-style:dashed;">
+              <div style="font-size:26px;">🔒</div>
+              <div style="font-weight:800;">第 ${slotIdx + 1} 隻寵物欄位</div>
+              <div style="font-size:12px;color:#facc15;">累積答對 ${threshold} 題解鎖<br/>（目前 ${STUDENT.total_correct || 0}/${threshold} 題）</div>
+            </div>
+          `;
+        }
+        if (!pid) {
+          return `
+            <div class="sub-card active">
+              <div style="font-size:26px;">🥚</div>
+              <div style="font-weight:800;color:#4ade80;">第 ${slotIdx + 1} 隻已解鎖！</div>
+              <button onclick="closeModal('pet-overlay'); showStarterPicker();" style="background:#22c55e;color:#0f172a;padding:6px 12px;width:100%;">✨ 領養新寵物</button>
+            </div>
+          `;
+        }
+        const pd = CONFIG.pets[pid];
+        const isCurrent = pid === STUDENT.pet_id;
+        return `
+          <div class="sub-card ${isCurrent ? 'active' : ''}">
+            <div style="font-size:12px;color:#38bdf8;">第 ${slotIdx + 1} 隻夥伴</div>
+            <div style="font-weight:800;color:${pd.color};">${pd.evolutions[0].name}（${pd.element}）</div>
+            <button ${isCurrent ? 'disabled' : ''} onclick="switchToPet('${pid}')" style="background:${isCurrent ? '#475569' : '#3b82f6'};color:#fff;padding:6px 12px;width:100%;">
+              ${isCurrent ? '⭐ 出戰中' : '切換出戰'}
+            </button>
+          </div>
+        `;
+      }).join('');
+
+      body.innerHTML = `
+        <div style="display:flex;gap:16px;align-items:center;background:#0f172a;padding:14px;border-radius:14px;margin-bottom:14px;flex-wrap:wrap;">
+          <canvas id="pet-main-canvas" width="96" height="96"></canvas>
+          <div style="flex:1;">
+            <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
+              <div style="font-size:20px;font-weight:800;">${p.name} <span style="color:#facc15;">Lv.${p.level} / 10</span></div>
+            </div>
+            <div style="font-size:13px;color:#94a3b8;">${p.element}屬性 ｜ ${p.title} ｜ 經驗值：${STUDENT.pet_exp} / ${p.level >= 10 ? 'MAX' : p.next_exp}</div>
+            <div style="margin-top:8px;display:flex;gap:12px;flex-wrap:wrap;font-size:14px;">
+              <span>❤️ 生命：<b>${p.max_hp}</b></span>
+              <span>⚔️ 攻擊：<b>${p.atk}</b></span>
+              <span>🛡️ 防禦：<b>${p.def}</b></span>
+              <span>⚡ 暴擊：<b>${p.crit_pct}%</b></span>
+              <span>✨ 經驗加成：<b>+${p.exp_pct}%</b></span>
+            </div>
+            <div style="margin-top:6px;font-size:13px;color:#38bdf8;">
+              ${p.skill_icon} 專屬技能【<b>${p.skill_name}</b>】：${p.skill_desc}
+            </div>
+            <div style="margin-top:6px;font-size:13px;color:#fde047;">
+              目前裝備（最多2件）：${STUDENT.equipped.length ? STUDENT.equipped.map(id => CONFIG.items[id].icon + CONFIG.items[id].name).join('、') : '無'}
+            </div>
+          </div>
+        </div>
+        <h3 style="margin:8px 0;">🐾 我的寶可夢收藏（已擁有 ${STUDENT.unlocked_pets.length} 隻・可切換出戰或出售換 55 金幣）</h3>
+        <div class="grid-4" style="margin-bottom:14px;">${ownedPetsHtml}</div>
+        <h3 style="margin:8px 0;">🔓 免費領養欄位（答對 45 題解鎖第 2 隻、95 題解鎖第 3 隻）</h3>
+        <div class="grid-4" style="grid-template-columns:repeat(3,1fr);margin-bottom:14px;">${slotsHtml}</div>
+        <h3 style="margin:8px 0;">✨ 三階段進化路線</h3>
+        <div class="grid-4" style="grid-template-columns:repeat(3,1fr);margin-bottom:14px;">${evoHtml}</div>
+        <h3 style="margin:8px 0;">🎒 我的道具背包（點選即可裝備）</h3>
+        <div class="grid-2">${invHtml}</div>
+      `;
+
+      document.getElementById('pet-overlay').classList.remove('hidden');
+      setTimeout(() => {
+        const mc = document.getElementById('pet-main-canvas');
+        drawPetSprite(mc.getContext('2d'), p.sprite, 48, 48, 84, false, 0, STUDENT.equipped);
+        petDef.evolutions.forEach((ev, idx) => {
+          const ec = document.getElementById(`evo-prev-${idx}`);
+          drawPetSprite(ec.getContext('2d'), ev.sprite, 32, 32, 54);
+        });
+      }, 0);
+    };
+
+    window.switchToPet = async (petId) => {
+      const res = await api('/api/pet/switch', 'POST', { token: STUDENT.token, pet_id: petId });
+      STUDENT = res.student;
+      updateHUD();
+      openPetModal();
+    };
+
+    window.sellPet = async (petId) => {
+      const name = CONFIG.pets[petId].evolutions[0].name;
+      if (!confirm(`確定要出售「${name}」換取 55 金幣嗎？`)) return;
+      try {
+        const res = await api('/api/pet/sell', 'POST', { token: STUDENT.token, pet_id: petId });
+        STUDENT = res.student;
+        updateHUD();
+        alert(`💰 已出售「${res.pet_name}」，獲得 +${res.sold_gold} 金幣！`);
+        openPetModal();
+      } catch (e) {
+        alert(e.message);
+      }
+    };
+
+    window.toggleEquip = async (itemId, isEquipped) => {
+      const res = await api('/api/pet/equip', 'POST', {
+        token: STUDENT.token,
+        item_id: itemId,
+        action: isEquipped ? 'unequip' : 'equip',
+      });
+      STUDENT = res.student;
+      updateHUD();
+      openPetModal();
+    };
+
+    window.openShopModal = () => {
+      document.getElementById('shop-gold').textContent = STUDENT.gold;
+      const grid = document.getElementById('shop-grid');
+      grid.innerHTML = '';
+      // Pokeballs Section
+      for (const b of Object.values(CONFIG.balls || {})) {
+        const count = (STUDENT.balls && STUDENT.balls[b.id]) || 0;
+        const card = document.createElement('div');
+        card.className = 'sub-card';
+        card.style.borderColor = '#38bdf8';
+        card.innerHTML = `
+          <div style="font-size:28px;">${b.icon}</div>
+          <div style="font-weight:800;">${b.name} <span class="tag" style="background:#0284c7;">目前擁有 ${count} 顆</span></div>
+          <div style="font-size:12px;color:#cbd5e1;">${b.desc}</div>
+          <button style="background:#38bdf8;color:#0f172a;padding:7px 12px;width:100%;margin-top:4px;">
+            💰 ${b.price} 金幣購買 1 顆
+          </button>
+        `;
+        card.querySelector('button').onclick = async () => {
+          try {
+            const res = await api('/api/shop/buy-ball', 'POST', { token: STUDENT.token, ball_id: b.id });
+            STUDENT = res.student;
+            updateHUD();
+            openShopModal();
+          } catch (e) {
+            alert(e.message);
+          }
+        };
+        grid.appendChild(card);
+      }
+      for (const it of Object.values(CONFIG.items)) {
+        const owned = STUDENT.inventory.includes(it.id);
+        const card = document.createElement('div');
+        card.className = 'sub-card';
+        card.innerHTML = `
+          <div style="font-size:28px;">${it.icon}</div>
+          <div style="font-weight:800;">${it.name} <span class="tag" style="background:#334155;">${it.rarity}</span></div>
+          <div style="font-size:12px;color:#cbd5e1;">${it.desc}</div>
+          <button ${owned ? 'disabled' : ''} style="background:${owned ? '#475569' : '#eab308'};color:${owned ? '#cbd5e1' : '#0f172a'};padding:7px 12px;width:100%;margin-top:4px;">
+            ${owned ? '已擁有' : `💰 ${it.price} 金幣購買`}
+          </button>
+        `;
+        if (!owned) {
+          card.querySelector('button').onclick = async () => {
+            try {
+              const res = await api('/api/shop/buy', 'POST', { token: STUDENT.token, item_id: it.id });
+              STUDENT = res.student;
+              updateHUD();
+              openShopModal();
+            } catch (e) {
+              alert(e.message);
+            }
+          };
+        }
+        grid.appendChild(card);
+      }
+      document.getElementById('shop-overlay').classList.remove('hidden');
+    };
+
+    window.openStageListModal = () => {
+      const body = document.getElementById('stages-modal-body');
+      const stagesHtml = CONFIG.stages.map(s => {
+        const cleared = STUDENT.cleared_stages[s.id];
+        return `
+          <div class="sub-card ${cleared ? 'active' : ''}">
+            <div style="font-size:12px;color:${s.subject === '國語' ? '#4ade80' : '#60a5fa'};font-weight:800;">${s.subject}・${s.lesson}</div>
+            <div style="font-weight:800;">${s.title}</div>
+            <div style="font-size:12px;color:#94a3b8;">${cleared ? `⭐ 已通關 (最高 ${cleared}/${s.questions.length} 題)` : '尚未通關'}</div>
+            <button onclick="switchMode('map'); warpTo(${s.map_x}, ${s.map_y}); closeModal('stages-overlay')" style="background:#3b82f6;color:#fff;padding:6px 10px;width:100%;">傳送前往</button>
+          </div>
+        `;
+      }).join('');
+      const gymsHtml = CONFIG.gyms.map(g => `
+        <div class="sub-card" style="border-color:#ef4444;">
+          <div style="font-weight:800;color:#fde047;">${g.name}</div>
+          <div style="font-size:12px;color:#cbd5e1;">${g.subtitle}</div>
+          <button onclick="switchMode('map'); warpTo(${g.map_x}, ${g.map_y}); closeModal('stages-overlay')" style="background:#ef4444;color:#fff;padding:6px 10px;width:100%;">傳送至道館</button>
+        </div>
+      `).join('');
+
+      body.innerHTML = `
+        <h3 style="margin:6px 0;">🏟️ 多人合作道館</h3>
+        <div class="grid-2" style="margin-bottom:14px;">${gymsHtml}</div>
+        <h3 style="margin:6px 0;">📚 一課一關卡（國語＋數學共11課・每課10題）</h3>
+        <div class="grid-4">${stagesHtml}</div>
+      `;
+      document.getElementById('stages-overlay').classList.remove('hidden');
+    };
+
+    window.warpTo = (x, y) => {
+      prevX = x; prevY = Math.min(MAP_H - 2, y + 1);
+      playerX = x; playerY = y;
+      api('/api/player/move', 'POST', { token: STUDENT.token, x, y }).catch(() => {});
+      checkNearbyInteract();
+    };
+
+    init();
+  </script>
+</body>
+</html>

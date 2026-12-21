@@ -1,0 +1,503 @@
+// Pixel-art sprite & tile renderer (Pokémon GBA/DS inspired)
+
+const SPRITE_PALETTES = {
+  // Flame Fox family
+  flame: {
+    1: { main: '#f97316', light: '#fdba74', dark: '#c2410c', accent: '#fde047', eye: '#1e293b' },
+    2: { main: '#ef4444', light: '#fca5a5', dark: '#991b1b', accent: '#facc15', eye: '#1e293b' },
+    3: { main: '#dc2626', light: '#fef08a', dark: '#7f1d1d', accent: '#f59e0b', eye: '#0f172a' },
+  },
+  // Aqua Turtle family
+  aqua: {
+    1: { main: '#38bdf8', light: '#bae6fd', dark: '#0284c7', accent: '#fde68a', eye: '#1e293b' },
+    2: { main: '#2563eb', light: '#93c5fd', dark: '#1e3a8a', accent: '#67e8f9', eye: '#1e293b' },
+    3: { main: '#1d4ed8', light: '#a5f3fc', dark: '#172554', accent: '#facc15', eye: '#0f172a' },
+  },
+  // Leaf Dragon family
+  leaf: {
+    1: { main: '#4ade80', light: '#bbf7d0', dark: '#15803d', accent: '#fde047', eye: '#1e293b' },
+    2: { main: '#22c55e', light: '#86efac', dark: '#166534', accent: '#f97316', eye: '#1e293b' },
+    3: { main: '#10b981', light: '#a7f3d0', dark: '#064e3b', accent: '#fbbf24', eye: '#0f172a' },
+  },
+  // Spark Chu family
+  spark: {
+    1: { main: '#facc15', light: '#fef08a', dark: '#ca8a04', accent: '#ef4444', eye: '#1e293b' },
+    2: { main: '#eab308', light: '#fef9c3', dark: '#a16207', accent: '#38bdf8', eye: '#1e293b' },
+    3: { main: '#f59e0b', light: '#fef08a', dark: '#92400e', accent: '#60a5fa', eye: '#0f172a' },
+  },
+  // Ice Bird (急凍鳥)
+  ice: {
+    1: { main: '#7dd3fc', light: '#e0f2fe', dark: '#0284c7', accent: '#facc15', eye: '#0f172a' },
+    2: { main: '#38bdf8', light: '#bae6fd', dark: '#0369a1', accent: '#fef08a', eye: '#0f172a' },
+    3: { main: '#0ea5e9', light: '#e0f2fe', dark: '#1e3a8a', accent: '#a5f3fc', eye: '#0f172a' },
+  },
+  // Ocean Whale (深海鯨魚)
+  ocean: {
+    1: { main: '#3b82f6', light: '#dbeafe', dark: '#1d4ed8', accent: '#67e8f9', eye: '#0f172a' },
+    2: { main: '#0284c7', light: '#bae6fd', dark: '#1e3a8a', accent: '#f472b6', eye: '#0f172a' },
+    3: { main: '#1e40af', light: '#93c5fd', dark: '#0f172a', accent: '#22d3ee', eye: '#0f172a' },
+  },
+  // Bug Beetle (獨角仙昆蟲)
+  bug: {
+    1: { main: '#84cc16', light: '#d9f99d', dark: '#3f6212', accent: '#facc15', eye: '#0f172a' },
+    2: { main: '#65a30d', light: '#bef264', dark: '#365314', accent: '#38bdf8', eye: '#0f172a' },
+    3: { main: '#eab308', light: '#fef08a', dark: '#713f12', accent: '#ef4444', eye: '#0f172a' },
+  },
+  // Rock Golem (岩石巨像)
+  rock: {
+    1: { main: '#a8a29e', light: '#e7e5e4', dark: '#57534e', accent: '#38bdf8', eye: '#0f172a' },
+    2: { main: '#78716c', light: '#d6d3d1', dark: '#44403c', accent: '#22d3ee', eye: '#ef4444' },
+    3: { main: '#57534e', light: '#a8a29e', dark: '#292524', accent: '#67e8f9', eye: '#facc15' },
+  },
+};
+
+function px(ctx, x, y, w, h, color, scale = 1) {
+  ctx.fillStyle = color;
+  ctx.fillRect(Math.round(x * scale), Math.round(y * scale), Math.round(w * scale), Math.round(h * scale));
+}
+
+export function drawPetSprite(ctx, spriteId, cx, cy, size = 64, flip = false, bob = 0, equipped = []) {
+  ctx.save();
+  ctx.translate(cx, cy + bob);
+  if (flip) ctx.scale(-1, 1);
+  const s = size / 16; // 16x16 pixel grid
+  const ox = -8;
+  const oy = -8;
+
+  const [family, stageStr] = spriteId.split('_');
+  const stage = parseInt(stageStr || '1', 10);
+  const pal = (SPRITE_PALETTES[family] && SPRITE_PALETTES[family][stage]) || {
+    main: '#a855f7', light: '#e9d5ff', dark: '#6b21a8', accent: '#fde047', eye: '#0f172a'
+  };
+
+  // Shadow
+  ctx.fillStyle = 'rgba(0,0,0,0.22)';
+  ctx.beginPath();
+  ctx.ellipse(0, 7 * s, 5.5 * s, 1.8 * s, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  if (family === 'flame') {
+    // Ears
+    px(ctx, ox + 3, oy + 2 - (stage - 1), 2, 3 + (stage - 1), pal.dark, s);
+    px(ctx, ox + 11, oy + 2 - (stage - 1), 2, 3 + (stage - 1), pal.dark, s);
+    px(ctx, ox + 4, oy + 3, 1, 2, pal.accent, s);
+    px(ctx, ox + 11, oy + 3, 1, 2, pal.accent, s);
+    // Tail(s)
+    px(ctx, ox + 1, oy + 8, 3, 4, pal.accent, s);
+    if (stage >= 2) {
+      px(ctx, ox + 0, oy + 6, 3, 3, pal.main, s);
+      px(ctx, ox + 12, oy + 7, 3, 3, pal.accent, s);
+    }
+    if (stage === 3) {
+      // Golden flame crown & wings
+      px(ctx, ox + 5, oy + 0, 6, 2, pal.accent, s);
+      px(ctx, ox + 6, oy - 1, 4, 1, pal.light, s);
+    }
+    // Head & body
+    px(ctx, ox + 4, oy + 4, 8, 6, pal.main, s);
+    px(ctx, ox + 5, oy + 10, 6, 4, pal.main, s);
+    px(ctx, ox + 6, oy + 10, 4, 3, pal.light, s);
+    // Legs
+    px(ctx, ox + 5, oy + 14, 2, 2, pal.dark, s);
+    px(ctx, ox + 9, oy + 14, 2, 2, pal.dark, s);
+    // Eyes
+    px(ctx, ox + 5, oy + 6, 2, 2, pal.eye, s);
+    px(ctx, ox + 9, oy + 6, 2, 2, pal.eye, s);
+    px(ctx, ox + 5, oy + 6, 1, 1, '#fff', s);
+    px(ctx, ox + 9, oy + 6, 1, 1, '#fff', s);
+  } else if (family === 'aqua') {
+    // Shell
+    px(ctx, ox + 3, oy + 7, 10, 6, pal.dark, s);
+    px(ctx, ox + 4, oy + 8, 8, 4, pal.accent, s);
+    if (stage >= 2) {
+      px(ctx, ox + 2, oy + 6, 3, 2, pal.light, s); // cannons / spikes
+      px(ctx, ox + 11, oy + 6, 3, 2, pal.light, s);
+    }
+    if (stage === 3) {
+      px(ctx, ox + 6, oy + 2, 4, 2, pal.accent, s); // sea crown
+    }
+    // Head
+    px(ctx, ox + 5, oy + 3, 6, 5, pal.main, s);
+    px(ctx, ox + 6, oy + 4, 4, 3, pal.light, s);
+    // Feet
+    px(ctx, ox + 4, oy + 13, 3, 2, pal.main, s);
+    px(ctx, ox + 9, oy + 13, 3, 2, pal.main, s);
+    // Eyes
+    px(ctx, ox + 6, oy + 5, 1, 2, pal.eye, s);
+    px(ctx, ox + 9, oy + 5, 1, 2, pal.eye, s);
+  } else if (family === 'leaf') {
+    // Leaf / wings
+    px(ctx, ox + 6, oy + 1, 4, 3, pal.accent, s);
+    if (stage >= 2) {
+      px(ctx, ox + 1, oy + 6, 3, 5, pal.light, s);
+      px(ctx, ox + 12, oy + 6, 3, 5, pal.light, s);
+    }
+    if (stage === 3) {
+      px(ctx, ox + 5, oy + 0, 6, 2, pal.accent, s);
+      px(ctx, ox + 0, oy + 4, 3, 6, pal.main, s);
+      px(ctx, ox + 13, oy + 4, 3, 6, pal.main, s);
+    }
+    // Body
+    px(ctx, ox + 4, oy + 4, 8, 6, pal.main, s);
+    px(ctx, ox + 5, oy + 10, 6, 4, pal.dark, s);
+    px(ctx, ox + 6, oy + 10, 4, 3, pal.light, s);
+    // Legs
+    px(ctx, ox + 5, oy + 14, 2, 2, pal.dark, s);
+    px(ctx, ox + 9, oy + 14, 2, 2, pal.dark, s);
+    // Eyes
+    px(ctx, ox + 5, oy + 6, 2, 2, pal.eye, s);
+    px(ctx, ox + 9, oy + 6, 2, 2, pal.eye, s);
+    px(ctx, ox + 5, oy + 6, 1, 1, '#fff', s);
+    px(ctx, ox + 9, oy + 6, 1, 1, '#fff', s);
+  } else if (family === 'spark') {
+    // Long Pikachu-like ears
+    px(ctx, ox + 3, oy + 1, 2, 4, pal.main, s);
+    px(ctx, ox + 3, oy + 1, 2, 1, pal.eye, s);
+    px(ctx, ox + 11, oy + 1, 2, 4, pal.main, s);
+    px(ctx, ox + 11, oy + 1, 2, 1, pal.eye, s);
+    // Lightning tail
+    px(ctx, ox + 12, oy + 9, 2, 3, pal.dark, s);
+    px(ctx, ox + 13, oy + 7, 2, 3, pal.main, s);
+    if (stage >= 2) {
+      px(ctx, ox + 1, oy + 7, 2, 4, pal.accent, s);
+    }
+    if (stage === 3) {
+      px(ctx, ox + 5, oy + 0, 6, 2, pal.accent, s);
+    }
+    // Head & body
+    px(ctx, ox + 4, oy + 4, 8, 6, pal.main, s);
+    px(ctx, ox + 5, oy + 10, 6, 4, pal.main, s);
+    // Red cheeks
+    px(ctx, ox + 4, oy + 8, 2, 1, pal.accent, s);
+    px(ctx, ox + 10, oy + 8, 2, 1, pal.accent, s);
+    // Eyes
+    px(ctx, ox + 5, oy + 6, 2, 2, pal.eye, s);
+    px(ctx, ox + 9, oy + 6, 2, 2, pal.eye, s);
+    px(ctx, ox + 5, oy + 6, 1, 1, '#fff', s);
+    px(ctx, ox + 9, oy + 6, 1, 1, '#fff', s);
+    // Feet
+    px(ctx, ox + 5, oy + 14, 2, 2, pal.dark, s);
+    px(ctx, ox + 9, oy + 14, 2, 2, pal.dark, s);
+  } else if (family === 'ice') {
+    // Ice crest & majestic wings
+    px(ctx, ox + 6, oy + 1 - (stage - 1), 4, 2 + (stage - 1), pal.light, s);
+    px(ctx, ox + 1, oy + 6, 3, 5 + stage, pal.dark, s);
+    px(ctx, ox + 12, oy + 6, 3, 5 + stage, pal.dark, s);
+    px(ctx, ox + 2, oy + 7, 2, 4, pal.light, s);
+    px(ctx, ox + 12, oy + 7, 2, 4, pal.light, s);
+    if (stage === 3) {
+      px(ctx, ox + 5, oy + 13, 6, 3, pal.accent, s); // icy tail
+    }
+    // Body & head
+    px(ctx, ox + 5, oy + 4, 6, 5, pal.main, s);
+    px(ctx, ox + 4, oy + 8, 8, 5, pal.main, s);
+    px(ctx, ox + 6, oy + 9, 4, 4, pal.light, s);
+    // Beak & eyes
+    px(ctx, ox + 7, oy + 7, 2, 2, pal.accent, s);
+    px(ctx, ox + 5, oy + 5, 2, 2, pal.eye, s);
+    px(ctx, ox + 9, oy + 5, 2, 2, pal.eye, s);
+    px(ctx, ox + 5, oy + 5, 1, 1, '#fff', s);
+    px(ctx, ox + 9, oy + 5, 1, 1, '#fff', s);
+    // Talons
+    px(ctx, ox + 5, oy + 13, 2, 2, pal.accent, s);
+    px(ctx, ox + 9, oy + 13, 2, 2, pal.accent, s);
+  } else if (family === 'ocean') {
+    // Water spout
+    px(ctx, ox + 7, oy + 1, 2, 3, pal.accent, s);
+    if (stage >= 2) {
+      px(ctx, ox + 5, oy + 0, 2, 2, pal.light, s);
+      px(ctx, ox + 9, oy + 0, 2, 2, pal.light, s);
+    }
+    // Fins & tail
+    px(ctx, ox + 1, oy + 8, 3, 4, pal.dark, s);
+    px(ctx, ox + 12, oy + 8, 3, 4, pal.dark, s);
+    px(ctx, ox + 5, oy + 13, 6, 2, pal.dark, s);
+    // Whale body
+    px(ctx, ox + 3, oy + 5, 10, 7, pal.main, s);
+    px(ctx, ox + 4, oy + 9, 8, 4, pal.light, s);
+    // Eyes
+    px(ctx, ox + 5, oy + 7, 2, 2, pal.eye, s);
+    px(ctx, ox + 9, oy + 7, 2, 2, pal.eye, s);
+    px(ctx, ox + 5, oy + 7, 1, 1, '#fff', s);
+    px(ctx, ox + 9, oy + 7, 1, 1, '#fff', s);
+  } else if (family === 'bug') {
+    // Beetle Horn(s)
+    px(ctx, ox + 7, oy + 0, 2, 4, pal.accent, s);
+    if (stage >= 2) {
+      px(ctx, ox + 5, oy + 1, 2, 3, pal.dark, s);
+      px(ctx, ox + 9, oy + 1, 2, 3, pal.dark, s);
+    }
+    if (stage === 3) {
+      px(ctx, ox + 1, oy + 5, 3, 6, pal.light, s); // golden wings
+      px(ctx, ox + 12, oy + 5, 3, 6, pal.light, s);
+    }
+    // Armored shell
+    px(ctx, ox + 4, oy + 4, 8, 5, pal.dark, s);
+    px(ctx, ox + 4, oy + 8, 8, 6, pal.main, s);
+    px(ctx, ox + 7, oy + 8, 2, 6, pal.dark, s);
+    // 6 legs
+    px(ctx, ox + 2, oy + 9, 2, 2, pal.dark, s);
+    px(ctx, ox + 12, oy + 9, 2, 2, pal.dark, s);
+    px(ctx, ox + 2, oy + 12, 2, 2, pal.dark, s);
+    px(ctx, ox + 12, oy + 12, 2, 2, pal.dark, s);
+    // Eyes
+    px(ctx, ox + 5, oy + 6, 2, 2, pal.eye, s);
+    px(ctx, ox + 9, oy + 6, 2, 2, pal.eye, s);
+    px(ctx, ox + 5, oy + 6, 1, 1, '#fff', s);
+    px(ctx, ox + 9, oy + 6, 1, 1, '#fff', s);
+  } else if (family === 'rock') {
+    // Crystal spikes
+    px(ctx, ox + 4, oy + 1, 2, 3, pal.accent, s);
+    px(ctx, ox + 10, oy + 1, 2, 3, pal.accent, s);
+    if (stage >= 2) {
+      px(ctx, ox + 1, oy + 6, 3, 6, pal.dark, s);
+      px(ctx, ox + 12, oy + 6, 3, 6, pal.dark, s);
+    }
+    if (stage === 3) {
+      px(ctx, ox + 7, oy + 0, 2, 4, pal.accent, s);
+    }
+    // Boulder body
+    px(ctx, ox + 3, oy + 4, 10, 9, pal.main, s);
+    px(ctx, ox + 5, oy + 5, 6, 4, pal.light, s);
+    // Eyes
+    px(ctx, ox + 5, oy + 7, 2, 2, pal.eye, s);
+    px(ctx, ox + 9, oy + 7, 2, 2, pal.eye, s);
+    // Feet
+    px(ctx, ox + 4, oy + 13, 3, 2, pal.dark, s);
+    px(ctx, ox + 9, oy + 13, 3, 2, pal.dark, s);
+  } else if (spriteId === 'wind_spirit') {
+    // Floating cloud & wind swirl spirit
+    px(ctx, ox + 5, oy + 2, 6, 3, '#e0f2fe', s);
+    px(ctx, ox + 3, oy + 4, 10, 6, '#7dd3fc', s);
+    px(ctx, ox + 2, oy + 6, 12, 3, '#bae6fd', s);
+    px(ctx, ox + 6, oy + 10, 4, 2, '#38bdf8', s);
+    px(ctx, ox + 7, oy + 12, 2, 2, '#0284c7', s); // swirl tail
+    px(ctx, ox + 5, oy + 6, 2, 2, '#0f172a', s);
+    px(ctx, ox + 9, oy + 6, 2, 2, '#0f172a', s);
+    px(ctx, ox + 5, oy + 6, 1, 1, '#fff', s);
+    px(ctx, ox + 9, oy + 6, 1, 1, '#fff', s);
+  } else if (spriteId === 'crab_mon') {
+    // Hermit Crab with shell & big claws
+    px(ctx, ox + 4, oy + 2, 8, 6, '#f59e0b', s); // spiral shell
+    px(ctx, ox + 6, oy + 1, 4, 2, '#d97706', s);
+    px(ctx, ox + 5, oy + 4, 6, 2, '#fef08a', s);
+    px(ctx, ox + 3, oy + 8, 10, 5, '#fb7185', s); // crab body
+    // Big claws
+    px(ctx, ox + 0, oy + 6, 3, 4, '#e11d48', s);
+    px(ctx, ox + 13, oy + 6, 3, 4, '#e11d48', s);
+    // Legs
+    px(ctx, ox + 2, oy + 13, 2, 2, '#be123c', s);
+    px(ctx, ox + 5, oy + 13, 2, 2, '#be123c', s);
+    px(ctx, ox + 9, oy + 13, 2, 2, '#be123c', s);
+    px(ctx, ox + 12, oy + 13, 2, 2, '#be123c', s);
+    px(ctx, ox + 5, oy + 9, 2, 2, '#0f172a', s);
+    px(ctx, ox + 9, oy + 9, 2, 2, '#0f172a', s);
+  } else if (spriteId === 'stone_golem') {
+    // Wide rocky golem with heavy arms
+    px(ctx, ox + 4, oy + 2, 8, 4, '#94a3b8', s);
+    px(ctx, ox + 3, oy + 5, 10, 7, '#64748b', s);
+    px(ctx, ox + 0, oy + 5, 3, 7, '#475569', s); // left arm
+    px(ctx, ox + 13, oy + 5, 3, 7, '#475569', s); // right arm
+    px(ctx, ox + 5, oy + 7, 6, 3, '#cbd5e1', s);
+    px(ctx, ox + 5, oy + 4, 2, 2, '#ef4444', s); // glowing red eyes
+    px(ctx, ox + 9, oy + 4, 2, 2, '#ef4444', s);
+    px(ctx, ox + 4, oy + 12, 3, 3, '#334155', s);
+    px(ctx, ox + 9, oy + 12, 3, 3, '#334155', s);
+  } else if (spriteId === 'flower_bird') {
+    // Pink bird with flower crown & wide wings
+    px(ctx, ox + 6, oy + 1, 4, 2, '#facc15', s); // flower
+    px(ctx, ox + 5, oy + 2, 2, 2, '#f43f5e', s);
+    px(ctx, ox + 9, oy + 2, 2, 2, '#f43f5e', s);
+    px(ctx, ox + 1, oy + 6, 4, 5, '#ec4899', s); // wings
+    px(ctx, ox + 11, oy + 6, 4, 5, '#ec4899', s);
+    px(ctx, ox + 5, oy + 4, 6, 8, '#f472b6', s);
+    px(ctx, ox + 6, oy + 8, 4, 4, '#fbcfe8', s);
+    px(ctx, ox + 7, oy + 6, 2, 2, '#f59e0b', s); // beak
+    px(ctx, ox + 5, oy + 5, 2, 2, '#0f172a', s);
+    px(ctx, ox + 9, oy + 5, 2, 2, '#0f172a', s);
+    px(ctx, ox + 5, oy + 12, 2, 3, '#d97706', s);
+    px(ctx, ox + 9, oy + 12, 2, 3, '#d97706', s);
+  } else if (spriteId === 'mecha_dog') {
+    // Golden robot dog with antenna & visor
+    px(ctx, ox + 7, oy + 0, 2, 3, '#ef4444', s); // antenna
+    px(ctx, ox + 3, oy + 3, 2, 3, '#d97706', s); // ears
+    px(ctx, ox + 11, oy + 3, 2, 3, '#d97706', s);
+    px(ctx, ox + 4, oy + 4, 8, 6, '#fbbf24', s);
+    px(ctx, ox + 5, oy + 6, 6, 2, '#38bdf8', s); // cyber visor
+    px(ctx, ox + 3, oy + 10, 10, 4, '#f59e0b', s);
+    px(ctx, ox + 13, oy + 8, 2, 3, '#64748b', s); // metal tail
+    px(ctx, ox + 4, oy + 14, 2, 2, '#475569', s);
+    px(ctx, ox + 10, oy + 14, 2, 2, '#475569', s);
+  } else if (spriteId === 'star_cat') {
+    // Purple moon/star cat with pointy ears & curved tail
+    px(ctx, ox + 3, oy + 1, 3, 3, '#7c3aed', s);
+    px(ctx, ox + 10, oy + 1, 3, 3, '#7c3aed', s);
+    px(ctx, ox + 4, oy + 4, 8, 6, '#a78bfa', s);
+    px(ctx, ox + 7, oy + 4, 2, 2, '#fde047', s); // forehead star
+    px(ctx, ox + 5, oy + 10, 6, 4, '#8b5cf6', s);
+    px(ctx, ox + 11, oy + 9, 3, 2, '#a78bfa', s); // tail
+    px(ctx, ox + 13, oy + 7, 2, 3, '#fde047', s);
+    px(ctx, ox + 5, oy + 6, 2, 2, '#fef08a', s);
+    px(ctx, ox + 9, oy + 6, 2, 2, '#fef08a', s);
+    px(ctx, ox + 5, oy + 14, 2, 2, '#5b21b6', s);
+    px(ctx, ox + 9, oy + 14, 2, 2, '#5b21b6', s);
+  } else if (spriteId === 'geo_beetle') {
+    // Geometric triangle/square armored monster
+    px(ctx, ox + 7, oy + 0, 2, 3, '#fde047', s);
+    px(ctx, ox + 5, oy + 3, 6, 3, '#3b82f6', s);
+    px(ctx, ox + 3, oy + 6, 10, 4, '#2563eb', s);
+    px(ctx, ox + 1, oy + 10, 14, 3, '#1d4ed8', s); // pyramid shape
+    px(ctx, ox + 5, oy + 7, 2, 2, '#fef08a', s);
+    px(ctx, ox + 9, oy + 7, 2, 2, '#fef08a', s);
+    px(ctx, ox + 4, oy + 13, 2, 2, '#1e3a8a', s);
+    px(ctx, ox + 10, oy + 13, 2, 2, '#1e3a8a', s);
+  } else if (spriteId === 'div_wizard') {
+    // Wizard with tall pointed hat & magic wand
+    px(ctx, ox + 7, oy + 0, 2, 2, '#fde047', s); // hat tip
+    px(ctx, ox + 5, oy + 2, 6, 3, '#7e22ce', s);
+    px(ctx, ox + 2, oy + 5, 12, 2, '#6b21a8', s); // hat brim
+    px(ctx, ox + 4, oy + 7, 8, 6, '#c084fc', s);
+    px(ctx, ox + 13, oy + 5, 2, 9, '#92400e', s); // staff
+    px(ctx, ox + 12, oy + 3, 4, 3, '#38bdf8', s); // orb
+    px(ctx, ox + 5, oy + 8, 2, 2, '#0f172a', s);
+    px(ctx, ox + 9, oy + 8, 2, 2, '#0f172a', s);
+    px(ctx, ox + 5, oy + 13, 2, 2, '#581c87', s);
+    px(ctx, ox + 9, oy + 13, 2, 2, '#581c87', s);
+  } else if (spriteId === 'water_slime') {
+    // Teardrop water slime with glossy shine
+    px(ctx, ox + 7, oy + 1, 2, 3, '#22d3ee', s);
+    px(ctx, ox + 5, oy + 4, 6, 3, '#06b6d4', s);
+    px(ctx, ox + 3, oy + 7, 10, 6, '#0891b2', s);
+    px(ctx, ox + 2, oy + 10, 12, 4, '#0e7490', s);
+    px(ctx, ox + 4, oy + 6, 2, 3, '#cffafe', s); // shine
+    px(ctx, ox + 5, oy + 9, 2, 2, '#0f172a', s);
+    px(ctx, ox + 9, oy + 9, 2, 2, '#0f172a', s);
+    px(ctx, ox + 5, oy + 9, 1, 1, '#fff', s);
+    px(ctx, ox + 9, oy + 9, 1, 1, '#fff', s);
+  } else if (spriteId === 'pizza_mon') {
+    // Round pizza monster with crust & pepperoni!
+    px(ctx, ox + 3, oy + 2, 10, 10, '#d97706', s); // crust
+    px(ctx, ox + 4, oy + 3, 8, 8, '#facc15', s); // cheese
+    px(ctx, ox + 5, oy + 4, 2, 2, '#ef4444', s); // pepperoni
+    px(ctx, ox + 9, oy + 8, 2, 2, '#ef4444', s);
+    px(ctx, ox + 5, oy + 6, 2, 2, '#0f172a', s);
+    px(ctx, ox + 9, oy + 6, 2, 2, '#0f172a', s);
+    px(ctx, ox + 4, oy + 12, 3, 3, '#b45309', s);
+    px(ctx, ox + 9, oy + 12, 3, 3, '#b45309', s);
+  } else if (spriteId === 'wheel_mech') {
+    // Ferris wheel mecha ring!
+    px(ctx, ox + 4, oy + 1, 8, 2, '#10b981', s);
+    px(ctx, ox + 2, oy + 3, 12, 10, '#059669', s);
+    px(ctx, ox + 4, oy + 5, 8, 6, '#d1fae5', s);
+    px(ctx, ox + 7, oy + 2, 2, 12, '#047857', s); // spokes
+    px(ctx, ox + 2, oy + 7, 12, 2, '#047857', s);
+    px(ctx, ox + 5, oy + 6, 2, 2, '#ef4444', s);
+    px(ctx, ox + 9, oy + 6, 2, 2, '#ef4444', s);
+    px(ctx, ox + 4, oy + 13, 8, 2, '#334155', s); // base
+  } else {
+    // Gym Bosses (Dragon, Titan, Star God)
+    const bossColors = {
+      gym_dragon_chi: ['#10b981', '#a7f3d0', '#064e3b'],
+      gym_titan_math: ['#3b82f6', '#bfdbfe', '#1e3a8a'],
+      gym_boss_star: ['#f59e0b', '#fef08a', '#7c2d12'],
+    };
+    const [m, l, d] = bossColors[spriteId] || ['#ec4899', '#fbcfe8', '#831843'];
+    px(ctx, ox + 4, oy + 0, 8, 2, '#fde047', s);
+    px(ctx, ox + 0, oy + 4, 3, 7, d, s);
+    px(ctx, ox + 13, oy + 4, 3, 7, d, s);
+    px(ctx, ox + 3, oy + 3, 10, 9, m, s);
+    px(ctx, ox + 5, oy + 5, 6, 5, l, s);
+    px(ctx, ox + 4, oy + 12, 3, 3, d, s);
+    px(ctx, ox + 9, oy + 12, 3, 3, d, s);
+    px(ctx, ox + 5, oy + 6, 2, 2, '#0f172a', s);
+    px(ctx, ox + 9, oy + 6, 2, 2, '#0f172a', s);
+    px(ctx, ox + 5, oy + 6, 1, 1, '#fff', s);
+    px(ctx, ox + 9, oy + 6, 1, 1, '#fff', s);
+  }
+
+  // Draw equipped items directly on the pet!
+  if (Array.isArray(equipped) && equipped.length > 0) {
+    if (equipped.includes('wind_boots')) {
+      px(ctx, ox + 4, oy + 14, 3, 2, '#0284c7', s);
+      px(ctx, ox + 9, oy + 14, 3, 2, '#0284c7', s);
+      px(ctx, ox + 3, oy + 14, 1, 1, '#ffffff', s);
+      px(ctx, ox + 12, oy + 14, 1, 1, '#ffffff', s);
+    }
+    if (equipped.includes('power_band')) {
+      px(ctx, ox + 4, oy + 4, 8, 1, '#ef4444', s);
+      px(ctx, ox + 2, oy + 4, 2, 1, '#dc2626', s);
+      px(ctx, ox + 1, oy + 5, 2, 1, '#dc2626', s);
+    }
+    if (equipped.includes('wise_glasses')) {
+      px(ctx, ox + 4, oy + 6, 3, 2, '#0f172a', s);
+      px(ctx, ox + 9, oy + 6, 3, 2, '#0f172a', s);
+      px(ctx, ox + 7, oy + 6, 2, 1, '#38bdf8', s);
+      px(ctx, ox + 5, oy + 6, 1, 1, '#bae6fd', s);
+      px(ctx, ox + 10, oy + 6, 1, 1, '#bae6fd', s);
+    }
+    if (equipped.includes('lucky_clover')) {
+      px(ctx, ox + 11, oy + 2, 2, 2, '#22c55e', s);
+      px(ctx, ox + 12, oy + 1, 2, 2, '#4ade80', s);
+      px(ctx, ox + 12, oy + 4, 1, 1, '#15803d', s);
+    }
+    if (equipped.includes('guardian_charm')) {
+      px(ctx, ox + 10, oy + 10, 3, 3, '#3b82f6', s);
+      px(ctx, ox + 10, oy + 10, 3, 1, '#fde047', s);
+      px(ctx, ox + 11, oy + 11, 1, 2, '#ffffff', s);
+    }
+    if (equipped.includes('literary_pen')) {
+      px(ctx, ox + 12, oy + 8, 1, 4, '#1e293b', s);
+      px(ctx, ox + 12, oy + 7, 1, 1, '#facc15', s);
+      px(ctx, ox + 13, oy + 9, 1, 2, '#facc15', s);
+    }
+    if (equipped.includes('math_compass')) {
+      px(ctx, ox + 2, oy + 9, 1, 3, '#facc15', s);
+      px(ctx, ox + 3, oy + 10, 1, 3, '#eab308', s);
+      px(ctx, ox + 2, oy + 8, 2, 1, '#94a3b8', s);
+    }
+    if (equipped.includes('champion_crown')) {
+      px(ctx, ox + 5, oy + 0, 6, 2, '#facc15', s);
+      px(ctx, ox + 5, oy - 1, 1, 1, '#fde047', s);
+      px(ctx, ox + 7, oy - 1, 2, 1, '#ef4444', s);
+      px(ctx, ox + 10, oy - 1, 1, 1, '#fde047', s);
+    }
+  }
+  ctx.restore();
+}
+
+export function drawPlayerSprite(ctx, cx, cy, size = 36, dir = 'down', frame = 0) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  const s = size / 16;
+  const ox = -8;
+  const oy = -8;
+
+  // Shadow
+  ctx.fillStyle = 'rgba(0,0,0,0.28)';
+  ctx.beginPath();
+  ctx.ellipse(0, 7 * s, 5 * s, 2 * s, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Red Pokemon trainer cap
+  px(ctx, ox + 4, oy + 1, 8, 3, '#ef4444', s);
+  px(ctx, ox + 6, oy + 2, 4, 1, '#ffffff', s);
+  // Hair / face
+  px(ctx, ox + 4, oy + 4, 8, 4, '#fed7aa', s);
+  if (dir === 'up') {
+    px(ctx, ox + 4, oy + 3, 8, 5, '#1e293b', s);
+  } else {
+    px(ctx, ox + 5, oy + 5, 2, 2, '#0f172a', s);
+    px(ctx, ox + 9, oy + 5, 2, 2, '#0f172a', s);
+  }
+  // Jacket (Blue/White)
+  px(ctx, ox + 4, oy + 8, 8, 5, '#2563eb', s);
+  px(ctx, ox + 6, oy + 8, 4, 5, '#f8fafc', s);
+  // Arms
+  const swing = frame % 2 === 0 ? 0 : 1;
+  px(ctx, ox + 2, oy + 8 + swing, 2, 4, '#3b82f6', s);
+  px(ctx, ox + 12, oy + 9 - swing, 2, 4, '#3b82f6', s);
+  // Legs
+  px(ctx, ox + 5, oy + 13 + swing, 2, 3, '#1e293b', s);
+  px(ctx, ox + 9, oy + 13 + (1 - swing), 2, 3, '#1e293b', s);
+  ctx.restore();
+}
