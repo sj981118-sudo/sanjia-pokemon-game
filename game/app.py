@@ -1,0 +1,1354 @@
+import copy
+import io
+import json
+import random
+import re
+import secrets
+import socket
+import sqlite3
+import time
+from pathlib import Path
+from typing import Optional
+
+import qrcode
+import hashlib
+from fastapi import Depends, FastAPI, Header, HTTPException, Request
+from fastapi.responses import FileResponse, StreamingResponse
+from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel
+
+from data.game_data import (
+    BALLS,
+    GYMS,
+    ITEMS,
+    LEVEL_EXP_TABLE,
+    MAP_CHESTS,
+    MAX_LEVEL,
+    PET_SLOT_THRESHOLDS,
+    PETS,
+    RANDOM_QUESTIONS,
+    ROOM_ITEMS,
+    STAGES,
+    compute_level_from_exp,
+    compute_pet_stats,
+    get_pet_evolution,
+)
+
+BASE_DIR = Path(__file__).resolve().parent
+DB_DIR = BASE_DIR / "db"
+DB_DIR.mkdir(parents=True, exist_ok=True)
+DB_PATH = DB_DIR / "game.sqlite3"
+STATIC_DIR = BASE_DIR / "static"
+
+NAMED_STUDENTS = [
+    (1, "廷皓"),
+    (2, "蒔樟"),
+    (3, "世勳"),
+    (4, "宸安"),
+    (5, "堉倫"),
+    (6, "愷妡"),
+    (7, "若語"),
+    (8, "瑞容"),
+    (9, "芷玉"),
+    (10, "恣毓"),
+    (11, "家銘"),
+    (12, "宸熙"),
+    (13, "宛錚"),
+    (14, "僑志"),
+]
+
+app = FastAPI(title="三甲寶可夢學習冒險")
+app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
+
+
+def get_lan_ip() -> str:
+    try:
+        s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+        s.connect(("8.8.8.8", 80))
+        ip = s.getsockname()[0]
+        s.close()
+        return ip
+    except Exception:
+        return "127.0.0.1"
+
+
+def get_conn() -> sqlite3.Connection:
+    conn = sqlite3.connect(str(DB_PATH), check_same_thread=False)
+    conn.row_factory = sqlite3.Row
+    return conn
+
+
+def init_db():
+    conn = get_conn()
+    cur = conn.cursor()
+    cur.execute(
+        """
+        CREATE TABLE IF NOT EXISTS students (
+            id TEXT PRIMARY KEY,
+            seat_no INTEGER NOT NULL,
+            name TEXT NOT NULL,
+            token TEXT UNIQUE NOT NULL,
+            pin TEXT,
+            pet_id TEXT,
+            pet_exp INTEGER NOT NULL DEFAULT 0,
+            pet_exps_json TEXT NOT NULL DEFAULT '{}',
+            total_correct INTEGER NOT NULL DEFAULT 0,
+            unlocked_pets_json TEXT NOT NULL DEFAULT '[]',
+            gold INTEGER NOT NULL DEFAULT 20,
+            inventory_json TEXT NOT NULL DEFAULT '[]',
+            equipped_json TEXT NOT NULL DEFAULT '[]',
+            balls_json TEXT NOT NULL DEFAULT '{"poke_ball": 1, "great_ball": 0, "master_ball": 0}',
+            room_owned_json TEXT NOT NULL DEFAULT '[]',
+            room_placed_json TEXT NOT NULL DEFAULT '[]',
+            cleared_stages_json TEXT NOT NULL DEFAULT '{}',
+            opened_chests_json TEXT NOT NULL DEFAULT '[]',
+            badges_json TEXT NOT NULL DEFAULT '[]',
+            pos_x INTEGER NOT NULL DEFAULT 18,
+            pos_y INTEGER NOT NULL DEFAULT 13
+        )
+        """
+    )
+    # Safe column migrations if DB already existed
+    existing_cols = {r["name"] for r in cur.execute("PRAGMA table_info(students)").fetchall()}
+    if "pin" not in existing_cols:
+        cur.execute("ALTER TABLE students ADD COLUMN pin TEXT")
+    if "room_owned_json" not in existing_cols:
+        cur.execute("ALTER TABLE students ADD COLUMN room_owned_json TEXT NOT NULL DEFAULT '[]'")
+    if "room_placed_json" not in existing_cols:
+        cur.execute("ALTER TABLE students ADD COLUMN room_placed_json TEXT NOT NULL DEFAULT '[]'")
+    if "total_correct" not in existing_cols:
+        cur.execute("ALTER TABLE students ADD COLUMN total_correct INTEGER NOT NULL DEFAULT 0")
+    if "unlocked_pets_json" not in existing_cols:
+        cur.execute("ALTER TABLE students ADD COLUMN unlocked_pets_json TEXT NOT NULL DEFAULT '[]'")
+    if "balls_json" not in existing_cols:
+        cur.execute("ALTER TABLE students ADD COLUMN balls_json TEXT NOT NULL DEFAULT '{\"poke_ball\": 1, \"great_ball\": 0, \"master_ball\": 0}'")
+    if "pet_exps_json" not in existing_cols:
+        cur.execute("ALTER TABLE students ADD COLUMN pet_exps_json TEXT NOT NULL DEFAULT '{}'")
+    # Backfill pet_exps_json for existing active pets
+    cur.execute("UPDATE students SET pet_exps_json = '{\"' || pet_id || '\": ' || pet_exp || '}' WHERE pet_id IS NOT NULL AND pet_exps_json = '{}'")
+    # Backfill unlocked_pets_json for existing players & ensure teacher 15 ho has 100+ total_correct and balls
+    cur.execute("UPDATE students SET unlocked_pets_json = '[\"' || pet_id || '\"]' WHERE pet_id IS NOT NULL AND unlocked_pets_json = '[]'")
+    cur.execute("UPDATE students SET total_correct = 100, balls_json = '{\"poke_ball\": 10, \"great_ball\": 10, \"master_ball\": 10}' WHERE seat_no = 15 AND name = 'ho'")
+
+    cur.execute(
+        """
+        CREATE TABLE IF NOT EXISTS gyms (
+            id TEXT PRIMARY KEY,
+            current_hp INTEGER NOT NULL,
+            max_hp INTEGER NOT NULL,
+            status TEXT NOT NULL DEFAULT 'active',
+            round_no INTEGER NOT NULL DEFAULT 1
+        )
+        """
+    )
+    cur.execute(
+        """
+        CREATE TABLE IF NOT EXISTS gym_logs (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            gym_id TEXT NOT NULL,
+            round_no INTEGER NOT NULL,
+            student_id TEXT NOT NULL,
+            student_name TEXT NOT NULL,
+            pet_name TEXT NOT NULL,
+            damage INTEGER NOT NULL,
+            is_crit INTEGER NOT NULL DEFAULT 0,
+            created_at REAL NOT NULL
+        )
+        """
+    )
+    cur.execute(
+        """
+        CREATE TABLE IF NOT EXISTS answer_logs (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            student_id TEXT NOT NULL,
+            student_name TEXT NOT NULL,
+            stage_id TEXT NOT NULL,
+            stage_title TEXT NOT NULL,
+            question_text TEXT NOT NULL,
+            selected_text TEXT NOT NULL,
+            correct_text TEXT NOT NULL,
+            is_correct INTEGER NOT NULL,
+            created_at REAL NOT NULL
+        )
+        """
+    )
+    cur.execute(
+        """
+        CREATE TABLE IF NOT EXISTS custom_questions (
+            stage_id TEXT NOT NULL,
+            q_index INTEGER NOT NULL,
+            q_json TEXT NOT NULL,
+            PRIMARY KEY (stage_id, q_index)
+        )
+        """
+    )
+    cur.execute(
+        """
+        CREATE TABLE IF NOT EXISTS settings (
+            key TEXT PRIMARY KEY,
+            value TEXT NOT NULL
+        )
+        """
+    )
+    if not cur.execute("SELECT value FROM settings WHERE key = 'teacher_password'").fetchone():
+        cur.execute("INSERT INTO settings (key, value) VALUES ('teacher_password', 'coco1234')")
+    if not cur.execute("SELECT value FROM settings WHERE key = 'teacher_token'").fetchone():
+        cur.execute("INSERT INTO settings (key, value) VALUES ('teacher_token', ?)", (secrets.token_urlsafe(16),))
+    for g in GYMS:
+        if not cur.execute("SELECT id FROM gyms WHERE id = ?", (g["id"],)).fetchone():
+            cur.execute(
+                "INSERT INTO gyms (id, current_hp, max_hp, status, round_no) VALUES (?, ?, ?, 'active', 1)",
+                (g["id"], g["max_hp"], g["max_hp"]),
+            )
+    if cur.execute("SELECT COUNT(*) as c FROM students").fetchone()["c"] == 0:
+        for seat_no, name in NAMED_STUDENTS:
+            sid = f"s{seat_no:02d}"
+            token = secrets.token_urlsafe(8)
+            cur.execute(
+                "INSERT INTO students (id, seat_no, name, token) VALUES (?, ?, ?, ?)",
+                (sid, seat_no, name, token),
+            )
+    conn.commit()
+    conn.close()
+
+
+init_db()
+
+
+def get_merged_stages() -> list[dict]:
+    stages = copy.deepcopy(STAGES)
+    conn = get_conn()
+    rows = conn.execute("SELECT stage_id, q_index, q_json FROM custom_questions").fetchall()
+    conn.close()
+    overrides = {(r["stage_id"], r["q_index"]): json.loads(r["q_json"]) for r in rows}
+    for s in stages:
+        for idx in range(len(s["questions"])):
+            if (s["id"], idx) in overrides:
+                s["questions"][idx] = overrides[(s["id"], idx)]
+    return stages
+
+
+def get_pet_exps(row: sqlite3.Row) -> dict:
+    try:
+        m = json.loads(row["pet_exps_json"]) if row["pet_exps_json"] else {}
+    except Exception:
+        m = {}
+    if row["pet_id"] and row["pet_id"] not in m:
+        m[row["pet_id"]] = row["pet_exp"]
+    return m
+
+
+def serialize_student(row: sqlite3.Row) -> dict:
+    inventory = json.loads(row["inventory_json"])
+    equipped = json.loads(row["equipped_json"])
+    balls = json.loads(row["balls_json"]) if row["balls_json"] else {"poke_ball": 0, "great_ball": 0, "master_ball": 0}
+    room_owned = json.loads(row["room_owned_json"])
+    room_placed = json.loads(row["room_placed_json"])
+    unlocked_pets = json.loads(row["unlocked_pets_json"])
+    if row["pet_id"] and row["pet_id"] not in unlocked_pets:
+        unlocked_pets.append(row["pet_id"])
+    pet_exps = get_pet_exps(row)
+    for pid in unlocked_pets:
+        if pid not in pet_exps:
+            pet_exps[pid] = 0
+    active_exp = pet_exps.get(row["pet_id"], 0) if row["pet_id"] else 0
+    total_correct = row["total_correct"]
+    max_pet_slots = sum(1 for t in PET_SLOT_THRESHOLDS if total_correct >= t)
+    cleared = json.loads(row["cleared_stages_json"])
+    chests = json.loads(row["opened_chests_json"])
+    badges = json.loads(row["badges_json"])
+    pet_stats = None
+    if row["pet_id"] and row["pet_id"] in PETS:
+        lv = compute_level_from_exp(active_exp)
+        pet_stats = compute_pet_stats(row["pet_id"], lv, equipped)
+    return {
+        "id": row["id"],
+        "seat_no": row["seat_no"],
+        "name": row["name"],
+        "token": row["token"],
+        "has_pin": bool(row["pin"]),
+        "pet_id": row["pet_id"],
+        "pet_exp": active_exp,
+        "pet_exps": pet_exps,
+        "total_correct": total_correct,
+        "max_pet_slots": max_pet_slots,
+        "unlocked_pets": unlocked_pets,
+        "pet": pet_stats,
+        "gold": row["gold"],
+        "balls": balls,
+        "inventory": inventory,
+        "equipped": equipped,
+        "room_owned": room_owned,
+        "room_placed": room_placed,
+        "cleared_stages": cleared,
+        "opened_chests": chests,
+        "badges": badges,
+        "pos_x": row["pos_x"],
+        "pos_y": row["pos_y"],
+    }
+
+
+def get_student_by_token(token: str) -> sqlite3.Row:
+    conn = get_conn()
+    row = conn.execute("SELECT * FROM students WHERE token = ?", (token,)).fetchone()
+    conn.close()
+    if not row:
+        raise HTTPException(status_code=404, detail="找不到此學生帳號，請確認 QR Code 或重新登入")
+    return row
+
+
+class PinLoginReq(BaseModel):
+    student_id: str
+    pin: str
+
+
+class SelectPetReq(BaseModel):
+    token: str
+    pet_id: str
+
+
+class EquipReq(BaseModel):
+    token: str
+    item_id: str
+    action: str
+
+
+class BuyReq(BaseModel):
+    token: str
+    item_id: str
+
+
+class RoomActionReq(BaseModel):
+    token: str
+    room_item_id: str
+
+
+class MoveReq(BaseModel):
+    token: str
+    x: int
+    y: int
+
+
+class ChestReq(BaseModel):
+    token: str
+    chest_id: str
+
+
+class AnswerItem(BaseModel):
+    question_index: int
+    selected_option: int
+
+
+class StageCompleteReq(BaseModel):
+    token: str
+    stage_id: str
+    correct_count: int
+    total_count: int
+    won: bool
+    monsters_defeated: int = 0
+    answers: list[AnswerItem] = []
+
+
+class GymAttackReq(BaseModel):
+    token: str
+    question_stage_id: str
+    question_index: int
+    selected_option: int
+
+
+class CreateStudentReq(BaseModel):
+    seat_no: int
+    name: str
+
+
+class EditStudentReq(BaseModel):
+    seat_no: Optional[int] = None
+    name: Optional[str] = None
+    gold: Optional[int] = None
+    pet_exp: Optional[int] = None
+    reset_pin: bool = False
+
+
+class EditQuestionReq(BaseModel):
+    q: str
+    options: list[str]
+    ans: int
+    exp: str
+
+
+@app.get("/")
+async def index_page():
+    return FileResponse(str(STATIC_DIR / "index.html"))
+
+
+@app.get("/teacher")
+async def teacher_page():
+    return FileResponse(str(STATIC_DIR / "teacher.html"))
+
+
+@app.get("/api/game-config")
+async def game_config():
+    return {
+        "max_level": MAX_LEVEL,
+        "pet_slot_thresholds": PET_SLOT_THRESHOLDS,
+        "level_exp_table": LEVEL_EXP_TABLE,
+        "pets": PETS,
+        "balls": BALLS,
+        "items": ITEMS,
+        "room_items": ROOM_ITEMS,
+        "stages": get_merged_stages(),
+        "gyms": GYMS,
+        "chests": MAP_CHESTS,
+    }
+
+
+@app.get("/api/auth/login")
+async def login_by_token(token: str):
+    row = get_student_by_token(token)
+    return {"student": serialize_student(row)}
+
+
+@app.get("/api/auth/quick-list")
+async def quick_student_list():
+    conn = get_conn()
+    rows = conn.execute("SELECT id, seat_no, name, token, pet_id, pin FROM students ORDER BY seat_no ASC").fetchall()
+    conn.close()
+    return {
+        "students": [
+            {
+                "id": r["id"],
+                "seat_no": r["seat_no"],
+                "name": r["name"],
+                "token": r["token"],
+                "pet_id": r["pet_id"],
+                "has_pin": bool(r["pin"]),
+            }
+            for r in rows
+        ]
+    }
+
+
+@app.post("/api/auth/pin-login")
+async def pin_login(req: PinLoginReq):
+    if not re.match(r"^\d{4}$", req.pin):
+        raise HTTPException(status_code=400, detail="密碼必須是 4 位數字喔！")
+    conn = get_conn()
+    row = conn.execute("SELECT * FROM students WHERE id = ?", (req.student_id,)).fetchone()
+    if not row:
+        conn.close()
+        raise HTTPException(status_code=404, detail="找不到這位同學")
+
+    created_new_pin = False
+    if not row["pin"]:
+        conn.execute("UPDATE students SET pin = ? WHERE id = ?", (req.pin, req.student_id))
+        conn.commit()
+        created_new_pin = True
+        row = conn.execute("SELECT * FROM students WHERE id = ?", (req.student_id,)).fetchone()
+    elif row["pin"] != req.pin:
+        conn.close()
+        raise HTTPException(status_code=401, detail="密碼錯誤！請再試一次，或請 coco 老師幫忙重設密碼")
+
+    conn.close()
+    return {"student": serialize_student(row), "created_new_pin": created_new_pin}
+
+
+@app.post("/api/pet/select")
+async def select_starter_pet(req: SelectPetReq):
+    if req.pet_id not in PETS:
+        raise HTTPException(status_code=400, detail="無效的寵物選擇")
+    conn = get_conn()
+    row = conn.execute("SELECT * FROM students WHERE token = ?", (req.token,)).fetchone()
+    if not row:
+        conn.close()
+        raise HTTPException(status_code=404, detail="找不到學生")
+    unlocked = json.loads(row["unlocked_pets_json"])
+    if row["pet_id"] and row["pet_id"] not in unlocked:
+        unlocked.append(row["pet_id"])
+    max_slots = sum(1 for t in PET_SLOT_THRESHOLDS if row["total_correct"] >= t)
+
+    if req.pet_id not in unlocked:
+        if len(unlocked) < max_slots:
+            unlocked.append(req.pet_id)
+        elif unlocked:
+            unlocked[-1] = req.pet_id
+        else:
+            unlocked = [req.pet_id]
+
+    pet_exps = get_pet_exps(row)
+    if req.pet_id not in pet_exps:
+        pet_exps[req.pet_id] = 0
+    new_active_exp = pet_exps[req.pet_id]
+
+    conn.execute(
+        "UPDATE students SET pet_id = ?, pet_exp = ?, pet_exps_json = ?, unlocked_pets_json = ? WHERE token = ?",
+        (req.pet_id, new_active_exp, json.dumps(pet_exps), json.dumps(unlocked), req.token),
+    )
+    conn.commit()
+    updated = conn.execute("SELECT * FROM students WHERE token = ?", (req.token,)).fetchone()
+    conn.close()
+    return {"student": serialize_student(updated)}
+
+
+@app.post("/api/pet/switch")
+async def switch_pet(req: SelectPetReq):
+    if req.pet_id not in PETS:
+        raise HTTPException(status_code=400, detail="無效的寵物")
+    conn = get_conn()
+    row = conn.execute("SELECT * FROM students WHERE token = ?", (req.token,)).fetchone()
+    if not row:
+        conn.close()
+        raise HTTPException(status_code=404, detail="找不到學生")
+    unlocked = json.loads(row["unlocked_pets_json"])
+    if req.pet_id not in unlocked:
+        conn.close()
+        raise HTTPException(status_code=400, detail="尚未解鎖這隻寵物喔！")
+    pet_exps = get_pet_exps(row)
+    new_exp = pet_exps.get(req.pet_id, 0)
+    conn.execute(
+        "UPDATE students SET pet_id = ?, pet_exp = ?, pet_exps_json = ? WHERE token = ?",
+        (req.pet_id, new_exp, json.dumps(pet_exps), req.token),
+    )
+    conn.commit()
+    updated = conn.execute("SELECT * FROM students WHERE token = ?", (req.token,)).fetchone()
+    conn.close()
+    return {"student": serialize_student(updated)}
+
+
+@app.post("/api/pet/equip")
+async def equip_item(req: EquipReq):
+    if req.item_id not in ITEMS:
+        raise HTTPException(status_code=400, detail="無效的道具")
+    conn = get_conn()
+    row = conn.execute("SELECT * FROM students WHERE token = ?", (req.token,)).fetchone()
+    if not row:
+        conn.close()
+        raise HTTPException(status_code=404, detail="找不到學生")
+    inventory = json.loads(row["inventory_json"])
+    equipped = json.loads(row["equipped_json"])
+
+    if req.action == "equip":
+        if req.item_id not in inventory:
+            conn.close()
+            raise HTTPException(status_code=400, detail="你還沒有這個道具")
+        if req.item_id not in equipped:
+            if len(equipped) >= 2:
+                equipped.pop(0)
+            equipped.append(req.item_id)
+    elif req.action == "unequip":
+        equipped = [x for x in equipped if x != req.item_id]
+
+    conn.execute("UPDATE students SET equipped_json = ? WHERE token = ?", (json.dumps(equipped), req.token))
+    conn.commit()
+    updated = conn.execute("SELECT * FROM students WHERE token = ?", (req.token,)).fetchone()
+    conn.close()
+    return {"student": serialize_student(updated)}
+
+
+class BuyBallReq(BaseModel):
+    token: str
+    ball_id: str
+
+
+class CatchPetReq(BaseModel):
+    token: str
+    ball_id: str
+    target_pet_id: str
+
+
+class SellPetReq(BaseModel):
+    token: str
+    pet_id: str
+
+
+@app.post("/api/shop/buy-ball")
+async def buy_ball(req: BuyBallReq):
+    ball = BALLS.get(req.ball_id)
+    if not ball:
+        raise HTTPException(status_code=400, detail="無效的精靈球")
+    conn = get_conn()
+    row = conn.execute("SELECT * FROM students WHERE token = ?", (req.token,)).fetchone()
+    if not row:
+        conn.close()
+        raise HTTPException(status_code=404, detail="找不到學生")
+    if row["gold"] < ball["price"]:
+        conn.close()
+        raise HTTPException(status_code=400, detail="金幣不足！")
+    balls = json.loads(row["balls_json"]) if row["balls_json"] else {"poke_ball": 0, "great_ball": 0, "master_ball": 0}
+    balls[req.ball_id] = balls.get(req.ball_id, 0) + 1
+    conn.execute(
+        "UPDATE students SET gold = ?, balls_json = ? WHERE token = ?",
+        (row["gold"] - ball["price"], json.dumps(balls), req.token),
+    )
+    conn.commit()
+    updated = conn.execute("SELECT * FROM students WHERE token = ?", (req.token,)).fetchone()
+    conn.close()
+    return {"student": serialize_student(updated), "bought": ball}
+
+
+@app.post("/api/pet/catch")
+async def catch_pet(req: CatchPetReq):
+    ball = BALLS.get(req.ball_id)
+    if not ball or req.target_pet_id not in PETS:
+        raise HTTPException(status_code=400, detail="無效的收服請求")
+    conn = get_conn()
+    row = conn.execute("SELECT * FROM students WHERE token = ?", (req.token,)).fetchone()
+    if not row:
+        conn.close()
+        raise HTTPException(status_code=404, detail="找不到學生")
+    balls = json.loads(row["balls_json"]) if row["balls_json"] else {}
+    if balls.get(req.ball_id, 0) <= 0:
+        conn.close()
+        raise HTTPException(status_code=400, detail=f"你的{ball['name']}用完了！請到商店購買")
+
+    balls[req.ball_id] -= 1
+    caught = random.randint(1, 100) <= ball["rate"]
+    unlocked = json.loads(row["unlocked_pets_json"])
+    pet_exps = get_pet_exps(row)
+    already_owned = req.target_pet_id in unlocked
+    bonus_exp = 0
+    bonus_gold = 0
+    new_active_exp = row["pet_exp"]
+    if caught:
+        if not already_owned:
+            unlocked.append(req.target_pet_id)
+            pet_exps[req.target_pet_id] = 0
+        else:
+            bonus_exp = 20
+            bonus_gold = 15
+            new_active_exp = min(LEVEL_EXP_TABLE[MAX_LEVEL] + 200, row["pet_exp"] + bonus_exp)
+            if row["pet_id"]:
+                pet_exps[row["pet_id"]] = new_active_exp
+
+    conn.execute(
+        "UPDATE students SET balls_json = ?, unlocked_pets_json = ?, pet_exps_json = ?, pet_exp = ?, gold = ? WHERE token = ?",
+        (json.dumps(balls), json.dumps(unlocked), json.dumps(pet_exps), new_active_exp, row["gold"] + bonus_gold, req.token),
+    )
+    conn.commit()
+    updated = conn.execute("SELECT * FROM students WHERE token = ?", (req.token,)).fetchone()
+    conn.close()
+    pet_name = PETS[req.target_pet_id]["evolutions"][0]["name"]
+    return {
+        "caught": caught,
+        "already_owned": already_owned,
+        "bonus_exp": bonus_exp,
+        "bonus_gold": bonus_gold,
+        "pet_name": pet_name,
+        "ball_name": ball["name"],
+        "student": serialize_student(updated),
+    }
+
+
+@app.post("/api/pet/sell")
+async def sell_pet(req: SellPetReq):
+    if req.pet_id not in PETS:
+        raise HTTPException(status_code=400, detail="無效的寵物")
+    conn = get_conn()
+    row = conn.execute("SELECT * FROM students WHERE token = ?", (req.token,)).fetchone()
+    if not row:
+        conn.close()
+        raise HTTPException(status_code=404, detail="找不到學生")
+    unlocked = json.loads(row["unlocked_pets_json"])
+    if req.pet_id not in unlocked:
+        conn.close()
+        raise HTTPException(status_code=400, detail="你沒有這隻寵物")
+    if len(unlocked) <= 1:
+        conn.close()
+        raise HTTPException(status_code=400, detail="至少要保留 1 隻夥伴寵物，不能全部賣掉喔！")
+
+    unlocked = [p for p in unlocked if p != req.pet_id]
+    pet_exps = get_pet_exps(row)
+    pet_exps.pop(req.pet_id, None)
+    new_active = row["pet_id"]
+    if new_active == req.pet_id:
+        new_active = unlocked[0]
+    new_active_exp = pet_exps.get(new_active, 0)
+
+    sell_gold = 55
+    conn.execute(
+        "UPDATE students SET unlocked_pets_json = ?, pet_id = ?, pet_exp = ?, pet_exps_json = ?, gold = ? WHERE token = ?",
+        (json.dumps(unlocked), new_active, new_active_exp, json.dumps(pet_exps), row["gold"] + sell_gold, req.token),
+    )
+    conn.commit()
+    updated = conn.execute("SELECT * FROM students WHERE token = ?", (req.token,)).fetchone()
+    conn.close()
+    return {"sold_gold": sell_gold, "pet_name": PETS[req.pet_id]["evolutions"][0]["name"], "student": serialize_student(updated)}
+
+
+@app.post("/api/shop/buy")
+async def buy_item(req: BuyReq):
+    item = ITEMS.get(req.item_id)
+    if not item:
+        raise HTTPException(status_code=400, detail="商品不存在")
+    conn = get_conn()
+    row = conn.execute("SELECT * FROM students WHERE token = ?", (req.token,)).fetchone()
+    if not row:
+        conn.close()
+        raise HTTPException(status_code=404, detail="找不到學生")
+    inventory = json.loads(row["inventory_json"])
+    if req.item_id in inventory:
+        conn.close()
+        raise HTTPException(status_code=400, detail="你已經擁有這個道具了！")
+    if row["gold"] < item["price"]:
+        conn.close()
+        raise HTTPException(status_code=400, detail="金幣不足！")
+    inventory.append(req.item_id)
+    new_gold = row["gold"] - item["price"]
+    conn.execute(
+        "UPDATE students SET gold = ?, inventory_json = ? WHERE token = ?",
+        (new_gold, json.dumps(inventory), req.token),
+    )
+    conn.commit()
+    updated = conn.execute("SELECT * FROM students WHERE token = ?", (req.token,)).fetchone()
+    conn.close()
+    return {"student": serialize_student(updated), "bought": item}
+
+
+# ====== Room Decorations API ======
+@app.post("/api/room/buy")
+async def buy_room_item(req: RoomActionReq):
+    item = ROOM_ITEMS.get(req.room_item_id)
+    if not item:
+        raise HTTPException(status_code=400, detail="房間裝飾品不存在")
+    conn = get_conn()
+    row = conn.execute("SELECT * FROM students WHERE token = ?", (req.token,)).fetchone()
+    if not row:
+        conn.close()
+        raise HTTPException(status_code=404, detail="找不到學生")
+    owned = json.loads(row["room_owned_json"])
+    placed = json.loads(row["room_placed_json"])
+    if req.room_item_id in owned:
+        conn.close()
+        raise HTTPException(status_code=400, detail="你已經買過這個裝飾品了！")
+    if row["gold"] < item["price"]:
+        conn.close()
+        raise HTTPException(status_code=400, detail="金幣不足！多去挑戰關卡賺金幣吧！")
+    owned.append(req.room_item_id)
+    if req.room_item_id not in placed:
+        placed.append(req.room_item_id)
+    conn.execute(
+        "UPDATE students SET gold = ?, room_owned_json = ?, room_placed_json = ? WHERE token = ?",
+        (row["gold"] - item["price"], json.dumps(owned), json.dumps(placed), req.token),
+    )
+    conn.commit()
+    updated = conn.execute("SELECT * FROM students WHERE token = ?", (req.token,)).fetchone()
+    conn.close()
+    return {"student": serialize_student(updated), "bought": item}
+
+
+@app.post("/api/room/toggle")
+async def toggle_room_item(req: RoomActionReq):
+    if req.room_item_id not in ROOM_ITEMS:
+        raise HTTPException(status_code=400, detail="裝飾品不存在")
+    conn = get_conn()
+    row = conn.execute("SELECT * FROM students WHERE token = ?", (req.token,)).fetchone()
+    if not row:
+        conn.close()
+        raise HTTPException(status_code=404, detail="找不到學生")
+    owned = json.loads(row["room_owned_json"])
+    placed = json.loads(row["room_placed_json"])
+    if req.room_item_id not in owned:
+        conn.close()
+        raise HTTPException(status_code=400, detail="尚未購買這個裝飾品")
+    if req.room_item_id in placed:
+        placed = [x for x in placed if x != req.room_item_id]
+    else:
+        placed.append(req.room_item_id)
+    conn.execute("UPDATE students SET room_placed_json = ? WHERE token = ?", (json.dumps(placed), req.token))
+    conn.commit()
+    updated = conn.execute("SELECT * FROM students WHERE token = ?", (req.token,)).fetchone()
+    conn.close()
+    return {"student": serialize_student(updated)}
+
+
+@app.post("/api/player/move")
+async def save_move(req: MoveReq):
+    conn = get_conn()
+    conn.execute("UPDATE students SET pos_x = ?, pos_y = ? WHERE token = ?", (req.x, req.y, req.token))
+    conn.commit()
+    conn.close()
+    return {"ok": True}
+
+
+@app.post("/api/chest/open")
+async def open_chest(req: ChestReq):
+    chest = next((c for c in MAP_CHESTS if c["id"] == req.chest_id), None)
+    if not chest:
+        raise HTTPException(status_code=404, detail="寶箱不存在")
+    conn = get_conn()
+    row = conn.execute("SELECT * FROM students WHERE token = ?", (req.token,)).fetchone()
+    if not row:
+        conn.close()
+        raise HTTPException(status_code=404, detail="找不到學生")
+    opened = json.loads(row["opened_chests_json"])
+    if req.chest_id in opened:
+        conn.close()
+        return {"already_opened": True, "student": serialize_student(row)}
+    opened.append(req.chest_id)
+    inventory = json.loads(row["inventory_json"])
+    got_item = None
+    if chest["item_id"] not in inventory:
+        inventory.append(chest["item_id"])
+        got_item = ITEMS[chest["item_id"]]
+    new_gold = row["gold"] + chest["gold"]
+    conn.execute(
+        "UPDATE students SET gold = ?, inventory_json = ?, opened_chests_json = ? WHERE token = ?",
+        (new_gold, json.dumps(inventory), json.dumps(opened), req.token),
+    )
+    conn.commit()
+    updated = conn.execute("SELECT * FROM students WHERE token = ?", (req.token,)).fetchone()
+    conn.close()
+    return {"already_opened": False, "gold": chest["gold"], "item": got_item, "student": serialize_student(updated)}
+
+
+class EncounterCompleteReq(BaseModel):
+    token: str
+    answers: list[AnswerItem]
+
+
+@app.get("/api/encounter/random")
+async def get_random_encounter():
+    count = random.choice([1, 2])
+    indices = random.sample(range(len(RANDOM_QUESTIONS)), count)
+    questions = []
+    for idx in indices:
+        q = RANDOM_QUESTIONS[idx]
+        questions.append({
+            "q_index": idx,
+            "subject": q["subject"],
+            "q": q["q"],
+            "options": q["options"],
+            "ans": q["ans"],
+            "exp": q["exp"],
+        })
+    return {"questions": questions}
+
+
+@app.post("/api/encounter/complete")
+async def complete_random_encounter(req: EncounterCompleteReq):
+    conn = get_conn()
+    row = conn.execute("SELECT * FROM students WHERE token = ?", (req.token,)).fetchone()
+    if not row:
+        conn.close()
+        raise HTTPException(status_code=404, detail="找不到學生")
+    if not row["pet_id"]:
+        conn.close()
+        raise HTTPException(status_code=400, detail="請先選擇夥伴寵物")
+
+    now_ts = time.time()
+    correct_count = 0
+    for a in req.answers:
+        if 0 <= a.question_index < len(RANDOM_QUESTIONS):
+            q_obj = RANDOM_QUESTIONS[a.question_index]
+            is_cor = 1 if a.selected_option == q_obj["ans"] else 0
+            if is_cor:
+                correct_count += 1
+            sel_txt = q_obj["options"][a.selected_option] if 0 <= a.selected_option < len(q_obj["options"]) else "?"
+            conn.execute(
+                """
+                INSERT INTO answer_logs (student_id, student_name, stage_id, stage_title, question_text, selected_text, correct_text, is_correct, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (row["id"], row["name"], "random", q_obj["subject"], q_obj["q"], sel_txt, q_obj["options"][q_obj["ans"]], is_cor, now_ts),
+            )
+
+    old_lv = compute_level_from_exp(row["pet_exp"])
+    old_evo = get_pet_evolution(row["pet_id"], old_lv)["stage"]
+    equipped = json.loads(row["equipped_json"])
+    stats = compute_pet_stats(row["pet_id"], old_lv, equipped)
+
+    gained_exp = int(round((correct_count * 12) * (1 + stats["exp_pct"] / 100.0)))
+    gained_gold = correct_count * 8
+
+    old_total = row["total_correct"]
+    new_total = old_total + correct_count
+    old_slots = sum(1 for t in PET_SLOT_THRESHOLDS if old_total >= t)
+    new_slots = sum(1 for t in PET_SLOT_THRESHOLDS if new_total >= t)
+    newly_unlocked_slot = new_slots if new_slots > old_slots else None
+
+    new_exp = min(LEVEL_EXP_TABLE[MAX_LEVEL] + 200, row["pet_exp"] + gained_exp)
+    new_lv = compute_level_from_exp(new_exp)
+    new_evo_info = get_pet_evolution(row["pet_id"], new_lv)
+    evolved = new_evo_info["stage"] > old_evo
+    pet_exps = get_pet_exps(row)
+    pet_exps[row["pet_id"]] = new_exp
+
+    conn.execute(
+        "UPDATE students SET pet_exp = ?, pet_exps_json = ?, total_correct = ?, gold = ? WHERE token = ?",
+        (new_exp, json.dumps(pet_exps), new_total, row["gold"] + gained_gold, req.token),
+    )
+    conn.commit()
+    updated = conn.execute("SELECT * FROM students WHERE token = ?", (req.token,)).fetchone()
+    conn.close()
+
+    return {
+        "correct_count": correct_count,
+        "total_count": len(req.answers),
+        "gained_exp": gained_exp,
+        "gained_gold": gained_gold,
+        "old_level": old_lv,
+        "new_level": new_lv,
+        "evolved": evolved,
+        "new_evolution": new_evo_info if evolved else None,
+        "newly_unlocked_slot": newly_unlocked_slot,
+        "student": serialize_student(updated),
+    }
+
+
+@app.post("/api/stage/complete")
+async def complete_stage(req: StageCompleteReq):
+    stages = get_merged_stages()
+    stage = next((s for s in stages if s["id"] == req.stage_id), None)
+    if not stage:
+        raise HTTPException(status_code=404, detail="關卡不存在")
+    conn = get_conn()
+    row = conn.execute("SELECT * FROM students WHERE token = ?", (req.token,)).fetchone()
+    if not row:
+        conn.close()
+        raise HTTPException(status_code=404, detail="找不到學生")
+    if not row["pet_id"]:
+        conn.close()
+        raise HTTPException(status_code=400, detail="請先選擇夥伴寵物")
+
+    # Log each answered question for teacher coco!
+    now_ts = time.time()
+    for ans_item in req.answers:
+        if 0 <= ans_item.question_index < len(stage["questions"]):
+            q_obj = stage["questions"][ans_item.question_index]
+            sel_txt = q_obj["options"][ans_item.selected_option] if 0 <= ans_item.selected_option < len(q_obj["options"]) else "?"
+            cor_txt = q_obj["options"][q_obj["ans"]]
+            is_cor = 1 if ans_item.selected_option == q_obj["ans"] else 0
+            conn.execute(
+                """
+                INSERT INTO answer_logs (student_id, student_name, stage_id, stage_title, question_text, selected_text, correct_text, is_correct, created_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                """,
+                (row["id"], row["name"], stage["id"], f"{stage['subject']} {stage['lesson']}", q_obj["q"], sel_txt, cor_txt, is_cor, now_ts),
+            )
+
+    old_lv = compute_level_from_exp(row["pet_exp"])
+    old_evo = get_pet_evolution(row["pet_id"], old_lv)["stage"]
+    equipped = json.loads(row["equipped_json"])
+    stats = compute_pet_stats(row["pet_id"], old_lv, equipped)
+
+    old_total_correct = row["total_correct"]
+    new_total_correct = old_total_correct + max(0, req.correct_count)
+    old_slots = sum(1 for t in PET_SLOT_THRESHOLDS if old_total_correct >= t)
+    new_slots = sum(1 for t in PET_SLOT_THRESHOLDS if new_total_correct >= t)
+    newly_unlocked_slot = new_slots if new_slots > old_slots else None
+
+    ratio = req.correct_count / max(1, req.total_count)
+    base_exp = (stage["reward_exp"] + req.monsters_defeated * 6) if req.won else int(stage["reward_exp"] * 0.25 * ratio)
+    gained_exp = int(round(base_exp * (1 + stats["exp_pct"] / 100.0)))
+    # Gold is awarded based on how many monsters were defeated!
+    gained_gold = req.monsters_defeated * stage["reward_gold"]
+    if gained_gold == 0 and req.correct_count > 0:
+        gained_gold = 4
+    total_score = req.correct_count * 100 + req.monsters_defeated * 250
+
+    new_exp = min(LEVEL_EXP_TABLE[MAX_LEVEL] + 200, row["pet_exp"] + gained_exp)
+    new_lv = compute_level_from_exp(new_exp)
+    new_evo_info = get_pet_evolution(row["pet_id"], new_lv)
+    evolved = new_evo_info["stage"] > old_evo
+    pet_exps = get_pet_exps(row)
+    pet_exps[row["pet_id"]] = new_exp
+
+    inventory = json.loads(row["inventory_json"])
+    cleared = json.loads(row["cleared_stages_json"])
+    dropped_item = None
+
+    if req.won:
+        prev_best = cleared.get(req.stage_id, 0)
+        cleared[req.stage_id] = max(prev_best, req.correct_count)
+        drop_id = stage.get("drop_item")
+        if drop_id and drop_id not in inventory:
+            inventory.append(drop_id)
+            dropped_item = ITEMS[drop_id]
+
+    conn.execute(
+        """
+        UPDATE students
+        SET pet_exp = ?, pet_exps_json = ?, total_correct = ?, gold = ?, inventory_json = ?, cleared_stages_json = ?
+        WHERE token = ?
+        """,
+        (new_exp, json.dumps(pet_exps), new_total_correct, row["gold"] + gained_gold, json.dumps(inventory), json.dumps(cleared), req.token),
+    )
+    conn.commit()
+    updated = conn.execute("SELECT * FROM students WHERE token = ?", (req.token,)).fetchone()
+    conn.close()
+
+    return {
+        "gained_exp": gained_exp,
+        "gained_gold": gained_gold,
+        "total_score": total_score,
+        "monsters_defeated": req.monsters_defeated,
+        "newly_unlocked_slot": newly_unlocked_slot,
+        "old_level": old_lv,
+        "new_level": new_lv,
+        "evolved": evolved,
+        "new_evolution": new_evo_info if evolved else None,
+        "dropped_item": dropped_item,
+        "student": serialize_student(updated),
+    }
+
+
+def pick_gym_question(gym_def: dict) -> dict:
+    pool = []
+    for s in get_merged_stages():
+        if s["subject"] in gym_def["subjects"]:
+            for idx, q in enumerate(s["questions"]):
+                pool.append({
+                    "stage_id": s["id"],
+                    "subject": s["subject"],
+                    "lesson": s["lesson"],
+                    "question_index": idx,
+                    "q": q["q"],
+                    "options": q["options"],
+                })
+    return random.choice(pool)
+
+
+@app.get("/api/gym/{gym_id}/state")
+async def get_gym_state(gym_id: str):
+    gym_def = next((g for g in GYMS if g["id"] == gym_id), None)
+    if not gym_def:
+        raise HTTPException(status_code=404, detail="道館不存在")
+    conn = get_conn()
+    gym_row = conn.execute("SELECT * FROM gyms WHERE id = ?", (gym_id,)).fetchone()
+    logs = conn.execute(
+        "SELECT student_id, student_name, pet_name, damage, is_crit, created_at FROM gym_logs WHERE gym_id = ? AND round_no = ? ORDER BY id DESC LIMIT 15",
+        (gym_id, gym_row["round_no"]),
+    ).fetchall()
+    leaders = conn.execute(
+        """
+        SELECT student_id, student_name, pet_name, SUM(damage) as total_dmg, COUNT(*) as hits
+        FROM gym_logs
+        WHERE gym_id = ? AND round_no = ?
+        GROUP BY student_id
+        ORDER BY total_dmg DESC
+        LIMIT 10
+        """,
+        (gym_id, gym_row["round_no"]),
+    ).fetchall()
+    conn.close()
+    return {
+        "gym": {
+            **gym_def,
+            "current_hp": gym_row["current_hp"],
+            "status": gym_row["status"],
+            "round_no": gym_row["round_no"],
+        },
+        "logs": [dict(l) for l in logs],
+        "leaderboard": [dict(r) for r in leaders],
+        "question": pick_gym_question(gym_def),
+    }
+
+
+@app.post("/api/gym/{gym_id}/attack")
+async def attack_gym(gym_id: str, req: GymAttackReq):
+    gym_def = next((g for g in GYMS if g["id"] == gym_id), None)
+    if not gym_def:
+        raise HTTPException(status_code=404, detail="道館不存在")
+    stages = get_merged_stages()
+    stage = next((s for s in stages if s["id"] == req.question_stage_id), None)
+    if not stage or req.question_index >= len(stage["questions"]):
+        raise HTTPException(status_code=400, detail="題目無效")
+
+    q_obj = stage["questions"][req.question_index]
+    is_correct = req.selected_option == q_obj["ans"]
+
+    conn = get_conn()
+    row = conn.execute("SELECT * FROM students WHERE token = ?", (req.token,)).fetchone()
+    if not row:
+        conn.close()
+        raise HTTPException(status_code=404, detail="找不到學生")
+    if not row["pet_id"]:
+        conn.close()
+        raise HTTPException(status_code=400, detail="請先選擇夥伴寵物")
+
+    # Log answer for teacher coco
+    sel_txt = q_obj["options"][req.selected_option] if 0 <= req.selected_option < len(q_obj["options"]) else "?"
+    conn.execute(
+        """
+        INSERT INTO answer_logs (student_id, student_name, stage_id, stage_title, question_text, selected_text, correct_text, is_correct, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+        """,
+        (row["id"], row["name"], stage["id"], f"道館:{stage['lesson']}", q_obj["q"], sel_txt, q_obj["options"][q_obj["ans"]], 1 if is_correct else 0, time.time()),
+    )
+
+    gym_row = conn.execute("SELECT * FROM gyms WHERE id = ?", (gym_id,)).fetchone()
+    lv = compute_level_from_exp(row["pet_exp"])
+    equipped = json.loads(row["equipped_json"])
+    stats = compute_pet_stats(row["pet_id"], lv, equipped)
+
+    damage = 0
+    is_crit = False
+    defeated_now = False
+    gained_exp = 0
+    gained_gold = 0
+    rewarded_item = None
+    evolved = False
+    new_evo_info = None
+
+    if is_correct and gym_row["status"] == "active":
+        is_crit = random.randint(1, 100) <= stats["crit_pct"]
+        damage = int(stats["atk"] * (1.8 if is_crit else 1.0) + random.randint(4, 10))
+        new_hp = max(0, gym_row["current_hp"] - damage)
+        new_status = "defeated" if new_hp == 0 else "active"
+        defeated_now = new_hp == 0
+
+        conn.execute("UPDATE gyms SET current_hp = ?, status = ? WHERE id = ?", (new_hp, new_status, gym_id))
+        conn.execute(
+            """
+            INSERT INTO gym_logs (gym_id, round_no, student_id, student_name, pet_name, damage, is_crit, created_at)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (gym_id, gym_row["round_no"], row["id"], row["name"], stats["name"], damage, 1 if is_crit else 0, time.time()),
+        )
+
+        gained_exp = int(round(8 * (1 + stats["exp_pct"] / 100.0)))
+        gained_gold = 5
+        if defeated_now:
+            participants = conn.execute(
+                "SELECT DISTINCT student_id FROM gym_logs WHERE gym_id = ? AND round_no = ?",
+                (gym_id, gym_row["round_no"]),
+            ).fetchall()
+            for p in participants:
+                p_row = conn.execute("SELECT * FROM students WHERE id = ?", (p["student_id"],)).fetchone()
+                if not p_row:
+                    continue
+                p_inv = json.loads(p_row["inventory_json"])
+                p_badges = json.loads(p_row["badges_json"])
+                if gym_def["badge_name"] not in p_badges:
+                    p_badges.append(gym_def["badge_name"])
+                if gym_def["reward_item"] not in p_inv:
+                    p_inv.append(gym_def["reward_item"])
+                p_exp = min(LEVEL_EXP_TABLE[MAX_LEVEL] + 200, p_row["pet_exp"] + gym_def["reward_exp"])
+                p_gold = p_row["gold"] + gym_def["reward_gold"]
+                conn.execute(
+                    "UPDATE students SET pet_exp = ?, gold = ?, inventory_json = ?, badges_json = ? WHERE id = ?",
+                    (p_exp, p_gold, json.dumps(p_inv), json.dumps(p_badges), p["student_id"]),
+                )
+            rewarded_item = ITEMS.get(gym_def["reward_item"])
+            gained_exp += gym_def["reward_exp"]
+            gained_gold += gym_def["reward_gold"]
+        else:
+            new_exp = min(LEVEL_EXP_TABLE[MAX_LEVEL] + 200, row["pet_exp"] + gained_exp)
+            conn.execute(
+                "UPDATE students SET pet_exp = ?, gold = ?, total_correct = total_correct + 1 WHERE id = ?",
+                (new_exp, row["gold"] + gained_gold, row["token"]),
+            )
+        if defeated_now:
+            conn.execute("UPDATE students SET total_correct = total_correct + 1 WHERE token = ?", (req.token,))
+
+    conn.commit()
+    updated_student = conn.execute("SELECT * FROM students WHERE token = ?", (req.token,)).fetchone()
+    new_lv = compute_level_from_exp(updated_student["pet_exp"])
+    if new_lv > lv:
+        old_evo = get_pet_evolution(row["pet_id"], lv)["stage"]
+        evo_now = get_pet_evolution(row["pet_id"], new_lv)
+        if evo_now["stage"] > old_evo:
+            evolved = True
+            new_evo_info = evo_now
+
+    gym_row_after = conn.execute("SELECT * FROM gyms WHERE id = ?", (gym_id,)).fetchone()
+    conn.close()
+
+    return {
+        "correct": is_correct,
+        "explanation": q_obj["exp"],
+        "damage": damage,
+        "is_crit": is_crit,
+        "defeated_now": defeated_now,
+        "gained_exp": gained_exp,
+        "gained_gold": gained_gold,
+        "rewarded_item": rewarded_item,
+        "evolved": evolved,
+        "new_evolution": new_evo_info,
+        "gym_current_hp": gym_row_after["current_hp"],
+        "gym_status": gym_row_after["status"],
+        "next_question": pick_gym_question(gym_def),
+        "student": serialize_student(updated_student),
+    }
+
+
+# ====== Teacher coco Endpoints ======
+def verify_teacher(x_teacher_token: Optional[str] = Header(default=None)):
+    conn = get_conn()
+    row = conn.execute("SELECT value FROM settings WHERE key = 'teacher_token'").fetchone()
+    conn.close()
+    if not row or not x_teacher_token or x_teacher_token != row["value"]:
+        raise HTTPException(status_code=401, detail="請先輸入 coco 老師後台密碼")
+
+
+class TeacherLoginReq(BaseModel):
+    password: str
+
+
+class ChangeTeacherPwReq(BaseModel):
+    new_password: str
+
+
+@app.post("/api/teacher/login")
+async def teacher_login(req: TeacherLoginReq):
+    conn = get_conn()
+    pw_row = conn.execute("SELECT value FROM settings WHERE key = 'teacher_password'").fetchone()
+    tok_row = conn.execute("SELECT value FROM settings WHERE key = 'teacher_token'").fetchone()
+    conn.close()
+    if not pw_row or req.password != pw_row["value"]:
+        raise HTTPException(status_code=401, detail="老師後台密碼錯誤！")
+    return {"teacher_token": tok_row["value"]}
+
+
+@app.post("/api/teacher/change-password", dependencies=[Depends(verify_teacher)])
+async def change_teacher_password(req: ChangeTeacherPwReq):
+    if len(req.new_password.strip()) < 4:
+        raise HTTPException(status_code=400, detail="新密碼至少需要 4 個字元")
+    conn = get_conn()
+    conn.execute("UPDATE settings SET value = ? WHERE key = 'teacher_password'", (req.new_password.strip(),))
+    conn.commit()
+    conn.close()
+    return {"ok": True}
+
+
+@app.get("/api/teacher/overview", dependencies=[Depends(verify_teacher)])
+async def teacher_overview(request: Request):
+    conn = get_conn()
+    students = conn.execute("SELECT * FROM students ORDER BY seat_no ASC").fetchall()
+    gyms = conn.execute("SELECT * FROM gyms").fetchall()
+    ans_stats = conn.execute(
+        """
+        SELECT student_id, COUNT(*) as total_q, SUM(is_correct) as correct_q
+        FROM answer_logs
+        GROUP BY student_id
+        """
+    ).fetchall()
+    recent_logs = conn.execute(
+        "SELECT * FROM answer_logs ORDER BY id DESC LIMIT 40"
+    ).fetchall()
+    conn.close()
+
+    stat_map = {r["student_id"]: {"total_q": r["total_q"], "correct_q": r["correct_q"] or 0} for r in ans_stats}
+    lan_ip = get_lan_ip()
+    port = request.url.port or 8000
+    base_url = f"http://{lan_ip}:{port}"
+
+    student_list = []
+    for s in students:
+        sd = serialize_student(s)
+        sd["answer_stats"] = stat_map.get(s["id"], {"total_q": 0, "correct_q": 0})
+        student_list.append(sd)
+
+    return {
+        "teacher": "coco",
+        "lan_url": base_url,
+        "students": student_list,
+        "gyms": [dict(g) for g in gyms],
+        "recent_answers": [dict(r) for r in recent_logs],
+    }
+
+
+@app.get("/api/teacher/student/{student_id}/answers", dependencies=[Depends(verify_teacher)])
+async def teacher_student_answers(student_id: str):
+    conn = get_conn()
+    rows = conn.execute(
+        "SELECT * FROM answer_logs WHERE student_id = ? ORDER BY id DESC LIMIT 100",
+        (student_id,),
+    ).fetchall()
+    conn.close()
+    return {"logs": [dict(r) for r in rows]}
+
+
+@app.post("/api/teacher/students", dependencies=[Depends(verify_teacher)])
+async def create_student(req: CreateStudentReq):
+    conn = get_conn()
+    sid = f"s{req.seat_no:02d}_{secrets.token_hex(2)}"
+    token = secrets.token_urlsafe(8)
+    conn.execute(
+        "INSERT INTO students (id, seat_no, name, token) VALUES (?, ?, ?, ?)",
+        (sid, req.seat_no, req.name.strip() or f"{req.seat_no}號學生", token),
+    )
+    conn.commit()
+    conn.close()
+    return {"ok": True}
+
+
+@app.post("/api/teacher/student/{student_id}/edit", dependencies=[Depends(verify_teacher)])
+async def edit_student(student_id: str, req: EditStudentReq):
+    conn = get_conn()
+    row = conn.execute("SELECT * FROM students WHERE id = ?", (student_id,)).fetchone()
+    if not row:
+        conn.close()
+        raise HTTPException(status_code=404, detail="找不到學生")
+    new_seat = req.seat_no if req.seat_no is not None else row["seat_no"]
+    new_name = req.name.strip() if (req.name is not None and req.name.strip()) else row["name"]
+    new_gold = max(0, req.gold) if req.gold is not None else row["gold"]
+    new_exp = max(0, req.pet_exp) if req.pet_exp is not None else row["pet_exp"]
+    new_pin = None if req.reset_pin else row["pin"]
+
+    conn.execute(
+        "UPDATE students SET seat_no = ?, name = ?, gold = ?, pet_exp = ?, pin = ? WHERE id = ?",
+        (new_seat, new_name, new_gold, new_exp, new_pin, student_id),
+    )
+    conn.commit()
+    conn.close()
+    return {"ok": True}
+
+
+@app.delete("/api/teacher/student/{student_id}", dependencies=[Depends(verify_teacher)])
+async def delete_student(student_id: str):
+    conn = get_conn()
+    conn.execute("DELETE FROM students WHERE id = ?", (student_id,))
+    conn.commit()
+    conn.close()
+    return {"ok": True}
+
+
+@app.post("/api/teacher/stage/{stage_id}/question/{q_index}", dependencies=[Depends(verify_teacher)])
+async def edit_question(stage_id: str, q_index: int, req: EditQuestionReq):
+    if len(req.options) != 4 or not (0 <= req.ans <= 3):
+        raise HTTPException(status_code=400, detail="必須有 4 個選項且正確答案為 0~3")
+    q_data = {"q": req.q, "options": req.options, "ans": req.ans, "exp": req.exp}
+    conn = get_conn()
+    conn.execute(
+        "INSERT OR REPLACE INTO custom_questions (stage_id, q_index, q_json) VALUES (?, ?, ?)",
+        (stage_id, q_index, json.dumps(q_data, ensure_ascii=False)),
+    )
+    conn.commit()
+    conn.close()
+    return {"ok": True}
+
+
+@app.post("/api/teacher/gym/{gym_id}/reset", dependencies=[Depends(verify_teacher)])
+async def reset_gym(gym_id: str):
+    gym_def = next((g for g in GYMS if g["id"] == gym_id), None)
+    if not gym_def:
+        raise HTTPException(status_code=404, detail="道館不存在")
+    conn = get_conn()
+    conn.execute(
+        "UPDATE gyms SET current_hp = ?, status = 'active', round_no = round_no + 1 WHERE id = ?",
+        (gym_def["max_hp"], gym_id),
+    )
+    conn.commit()
+    conn.close()
+    return {"ok": True}
+
+
+@app.get("/api/qr/{token}")
+async def get_qr_code(token: str, request: Request):
+    lan_ip = get_lan_ip()
+    port = request.url.port or 8000
+    host = request.headers.get("host", f"{lan_ip}:{port}")
+    if host.startswith("127.0.0.1") or host.startswith("localhost"):
+        target_url = f"http://{lan_ip}:{port}/?token={token}"
+    else:
+        scheme = request.headers.get("x-forwarded-proto", request.url.scheme or "http")
+        target_url = f"{scheme}://{host}/?token={token}"
+
+    qr = qrcode.QRCode(version=1, box_size=8, border=2)
+    qr.add_data(target_url)
+    qr.make(fit=True)
+    img = qr.make_image(fill_color="black", back_color="white")
+    buf = io.BytesIO()
+    img.save(buf, format="PNG")
+    buf.seek(0)
+    return StreamingResponse(buf, media_type="image/png")
