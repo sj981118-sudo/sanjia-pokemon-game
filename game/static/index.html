@@ -1315,7 +1315,7 @@
         const btn = document.getElementById('interact-btn');
         if (currentInteract.type === 'stage') {
           const s = currentInteract.data;
-          txt.textContent = `⚔️ ${s.subject} ${s.lesson}《${s.title}》（${s.questions.length} 題）`;
+          txt.textContent = `⚔️ ${s.subject} ${s.lesson}《${s.title}》（每次抽 10 題）`;
           btn.textContent = '挑戰關卡！';
         } else if (currentInteract.type === 'gym') {
           const g = currentInteract.data;
@@ -1522,8 +1522,17 @@
     function startStageBattle(stage, isRandomEncounter = false) {
       const p = STUDENT.pet;
       const rolled = isRandomEncounter ? { catchablePetId: null, name: stage.enemy_name, sprite: stage.enemy_sprite } : rollCatchableEnemy(stage);
+      let battleQuestions = stage.questions.map((q, idx) => ({ ...q, origIndex: isRandomEncounter ? q.q_index : idx }));
+      if (!isRandomEncounter && battleQuestions.length > 10) {
+        for (let i = battleQuestions.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [battleQuestions[i], battleQuestions[j]] = [battleQuestions[j], battleQuestions[i]];
+        }
+        battleQuestions = battleQuestions.slice(0, 10);
+      }
       battleState = {
         stage,
+        questions: battleQuestions,
         isRandomEncounter,
         qIndex: 0,
         correctCount: 0,
@@ -1575,9 +1584,9 @@
 
     function renderBattleQuestion() {
       const bs = battleState;
-      const q = bs.stage.questions[bs.qIndex];
+      const q = bs.questions[bs.qIndex];
       document.getElementById('b-question-meta').textContent =
-        `${bs.stage.subject} ${bs.stage.lesson}《${bs.stage.title}》 — 第 ${bs.qIndex + 1} / ${bs.stage.questions.length} 題 ｜ 🏆 已擊敗 ${bs.monstersDefeated} 隻怪獸`;
+        `${bs.stage.subject} ${bs.stage.lesson}《${bs.stage.title}》 — 第 ${bs.qIndex + 1} / ${bs.questions.length} 題 ｜ 🏆 已擊敗 ${bs.monstersDefeated} 隻怪獸`;
       document.getElementById('b-question-text').textContent = q.q;
       document.getElementById('b-feedback').textContent = '';
 
@@ -1599,8 +1608,8 @@
       document.querySelectorAll('#b-options button').forEach(b => b.disabled = true);
 
       const bs = battleState;
-      const q = bs.stage.questions[bs.qIndex];
-      bs.answers.push({ question_index: bs.isRandomEncounter ? q.q_index : bs.qIndex, selected_option: selectedIdx });
+      const q = bs.questions[bs.qIndex];
+      bs.answers.push({ question_index: q.origIndex, selected_option: selectedIdx });
       const correct = selectedIdx === q.ans;
       const p = STUDENT.pet;
 
@@ -1853,8 +1862,8 @@
                 updateBattleBars();
                 const extraTxt = res.already_owned
                   ? `（已擁有此品種，額外獲得 +${res.bonus_exp} EXP、+${res.bonus_gold} 金幣！）`
-                  : '已加入你的寵物收藏！（Lv.1 起步）';
-                alert(`🎉 太棒了！用【${res.ball_name}】成功收服了「${res.pet_name}」！\n${extraTxt}`);
+                  : `已加入你的寵物收藏！（初始 Lv.${res.caught_level}）`;
+                alert(`🎉 太棒了！用【${res.ball_name}】成功收服了「Lv.${res.caught_level} ${res.pet_name}」！\n${extraTxt}`);
               } else {
                 alert(`💨 哎呀！【${res.ball_name}】沒有關住「${res.pet_name}」，它掙脫了！繼續戰鬥！`);
               }
@@ -1877,7 +1886,7 @@
     async function advanceBattleStep() {
       const bs = battleState;
       bs.qIndex++;
-      if (bs.playerHp <= 0 || bs.qIndex >= bs.stage.questions.length) {
+      if (bs.playerHp <= 0 || bs.qIndex >= bs.questions.length) {
           if (bs.isRandomEncounter) {
             const res = await api('/api/encounter/complete', 'POST', {
               token: STUDENT.token,
@@ -1895,12 +1904,12 @@
             checkNearbyInteract();
             return;
           }
-          const won = bs.playerHp > 0 && (bs.monstersDefeated > 0 || bs.correctCount >= Math.ceil(bs.stage.questions.length * 0.6));
+          const won = bs.playerHp > 0 && (bs.monstersDefeated > 0 || bs.correctCount >= Math.ceil(bs.questions.length * 0.6));
           const res = await api('/api/stage/complete', 'POST', {
             token: STUDENT.token,
             stage_id: bs.stage.id,
             correct_count: bs.correctCount,
-            total_count: bs.stage.questions.length,
+            total_count: bs.questions.length,
             won,
             monsters_defeated: bs.monstersDefeated,
             answers: bs.answers,
@@ -1908,7 +1917,7 @@
           STUDENT = res.student;
           updateHUD();
           document.getElementById('battle-overlay').classList.add('hidden');
-          let msg = `${won ? '🏆 挑戰成功！' : '💪 再接再厲！'}\n⭐ 本關總分：${res.total_score} 分\n👾 擊敗怪獸數：${res.monsters_defeated} 隻\n✅ 答對題數：${bs.correctCount}/${bs.stage.questions.length} 題（累積答對 ${STUDENT.total_correct} 題）\n🎁 獲得 ${res.gained_exp} 經驗值、${res.gained_gold} 金幣！`;
+          let msg = `${won ? '🏆 挑戰成功！' : '💪 再接再厲！'}\n⭐ 本關總分：${res.total_score} 分\n👾 擊敗怪獸數：${res.monsters_defeated} 隻\n✅ 答對題數：${bs.correctCount}/${bs.questions.length} 題（累積答對 ${STUDENT.total_correct} 題）\n🎁 獲得 ${res.gained_exp} 經驗值、${res.gained_gold} 金幣！`;
           if (res.newly_unlocked_slot) {
             msg += `\n\n🔓 恭喜解鎖第 ${res.newly_unlocked_slot} 隻寵物欄位！快去「🐾 寵物裝備」挑選新夥伴！`;
           }
@@ -2085,6 +2094,7 @@
         let pLv = 1;
         for (let l = 1; l <= 10; l++) { if (pExp >= CONFIG.level_exp_table[l]) pLv = l; }
         const pEvo = pd.evolutions.filter(e => pLv >= e.min_level).pop() || pd.evolutions[0];
+        const sellGold = Math.min(120, 50 + Math.round((pLv - 1) * 70 / 9));
         return `
           <div class="sub-card ${isCurrent ? 'active' : ''}">
             <div style="font-weight:800;color:${pd.color};">${pEvo.name} <span style="color:#facc15;">Lv.${pLv}</span></div>
@@ -2093,8 +2103,8 @@
               <button ${isCurrent ? 'disabled' : ''} onclick="switchToPet('${pid}')" style="flex:1;background:${isCurrent ? '#475569' : '#3b82f6'};color:#fff;padding:6px 8px;font-size:12px;">
                 ${isCurrent ? '⭐ 出戰中' : '切換出戰'}
               </button>
-              <button ${!canSell ? 'disabled' : ''} onclick="sellPet('${pid}')" style="background:${canSell ? '#ef4444' : '#334155'};color:#fff;padding:6px 8px;font-size:12px;opacity:${canSell ? 1 : 0.45};">
-                💰 出售
+              <button ${!canSell ? 'disabled' : ''} onclick="sellPet('${pid}', ${sellGold})" style="background:${canSell ? '#ef4444' : '#334155'};color:#fff;padding:6px 8px;font-size:12px;opacity:${canSell ? 1 : 0.45};">
+                💰 賣 +${sellGold}
               </button>
             </div>
           </div>
@@ -2159,7 +2169,7 @@
             </div>
           </div>
         </div>
-        <h3 style="margin:8px 0;">🐾 我的寶可夢收藏（已擁有 ${STUDENT.unlocked_pets.length} 隻・可切換出戰或出售換 55 金幣）</h3>
+        <h3 style="margin:8px 0;">🐾 我的寶可夢收藏（已擁有 ${STUDENT.unlocked_pets.length} 隻・可切換出戰或依等級出售 50～120 金幣）</h3>
         <div class="grid-4" style="margin-bottom:14px;">${ownedPetsHtml}</div>
         <h3 style="margin:8px 0;">🔓 免費領養欄位（答對 45 題解鎖第 2 隻、95 題解鎖第 3 隻）</h3>
         <div class="grid-4" style="grid-template-columns:repeat(3,1fr);margin-bottom:14px;">${slotsHtml}</div>
@@ -2187,9 +2197,9 @@
       openPetModal();
     };
 
-    window.sellPet = async (petId) => {
+    window.sellPet = async (petId, sellGold = 50) => {
       const name = CONFIG.pets[petId].evolutions[0].name;
-      if (!confirm(`確定要出售「${name}」換取 55 金幣嗎？`)) return;
+      if (!confirm(`確定要出售「${name}」換取 ${sellGold} 金幣嗎？`)) return;
       try {
         const res = await api('/api/pet/sell', 'POST', { token: STUDENT.token, pet_id: petId });
         STUDENT = res.student;
