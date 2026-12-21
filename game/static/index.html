@@ -368,13 +368,17 @@
         </div>
       </div>
 
-      <!-- Catch Pokemon Decision Panel (full-screen centered overlay so it never clips) -->
-      <div id="catch-panel" class="hidden" style="position:fixed;inset:0;background:rgba(15,23,42,0.88);z-index:75;display:flex;align-items:center;justify-content:center;padding:16px;">
-        <div style="background:#1e293b;border:3px solid #facc15;border-radius:16px;padding:18px;max-width:480px;width:100%;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,0.6);">
-          <h3 style="margin:0 0 6px;color:#facc15;">🎯 野生寶可夢快沒體力了！要收服嗎？</h3>
-          <p id="catch-target-desc" style="margin:0 0 12px;font-size:13px;color:#cbd5e1;"></p>
-          <div id="catch-ball-btns" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px;"></div>
-          <button onclick="skipCatch()" style="background:#475569;color:#fff;padding:8px 16px;width:100%;">放棄收服・繼續戰鬥</button>
+      <!-- Pixel-Art Capture Screen (inspired by Pokemon GO capture ring + pixel art) -->
+      <div id="catch-panel" class="hidden" style="position:fixed;inset:0;background:rgba(2,6,23,0.9);z-index:75;display:flex;align-items:center;justify-content:center;padding:12px;">
+        <div style="background:#1e293b;border:4px solid #facc15;border-radius:18px;padding:14px;max-width:480px;width:100%;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,0.75);">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+            <span style="font-weight:900;color:#facc15;font-size:17px;">🎯 野生寶可夢收服模式</span>
+            <span id="catch-target-desc" style="font-size:12px;color:#93c5fd;font-weight:700;"></span>
+          </div>
+          <canvas id="capture-canvas" width="440" height="310" style="width:100%;border-radius:12px;border:3px solid #334155;image-rendering:pixelated;background:#16a34a;"></canvas>
+          <div id="catch-status-txt" style="font-size:13px;color:#fef08a;font-weight:700;margin:8px 0;min-height:18px;">抓準光圈縮小的時機，點擊下方精靈球丟出收服！</div>
+          <div id="catch-ball-btns" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px;"></div>
+          <button id="catch-skip-btn" onclick="skipCatch()" style="background:#475569;color:#fff;padding:8px 16px;width:100%;">放棄收服・繼續戰鬥</button>
         </div>
       </div>
     </div>
@@ -457,7 +461,7 @@
   </div>
 
   <script type="module">
-    import { drawPetSprite, drawPlayerSprite } from '/static/sprites.js';
+    import { drawPetSprite, drawPlayerSprite, drawPixelBall } from '/static/sprites.js';
 
     const TILE = 32;
     const MAP_W = 36;
@@ -1177,9 +1181,9 @@
       api('/api/player/move', 'POST', { token: STUDENT.token, x: playerX, y: playerY }).catch(() => {});
       checkNearbyInteract();
 
-      // Random Wild Encounter check (only if not standing on a stage/gym/chest portal)
-      if (!currentInteract && stepsSinceEncounter >= 6) {
-        const chance = tile === 6 ? 0.16 : 0.05;
+      // Random Wild Encounter check (lowered frequency so it feels like a pleasant surprise)
+      if (!currentInteract && stepsSinceEncounter >= 14) {
+        const chance = tile === 6 ? 0.07 : 0.02;
         if (Math.random() < chance) {
           stepsSinceEncounter = 0;
           triggerRandomEncounter(tile);
@@ -1686,27 +1690,145 @@
       }, 1450);
     }
 
+    let captureAnimId = null;
+    let captureAnimState = null;
+
+    function drawCaptureScene(ts) {
+      const c = document.getElementById('capture-canvas');
+      if (!c || !battleState || !battleState.catchablePetId) return;
+      const ctx = c.getContext('2d');
+      const W = c.width, H = c.height;
+      const t = ts / 1000;
+      const petDef = CONFIG.pets[battleState.catchablePetId];
+
+      // 1. Pixel-art sky, distant forest treeline & lush green grass (matches 收服畫面/images.jpeg)
+      const sky = ctx.createLinearGradient(0, 0, 0, 95);
+      sky.addColorStop(0, '#38bdf8'); sky.addColorStop(1, '#bae6fd');
+      ctx.fillStyle = sky; ctx.fillRect(0, 0, W, 95);
+
+      // Pixel forest horizon
+      for (let x = 0; x < W; x += 24) {
+        const h = 28 + ((x * 7) % 22);
+        ctx.fillStyle = (x % 48 === 0) ? '#15803d' : '#166534';
+        ctx.fillRect(x, 95 - h, 26, h);
+        ctx.fillStyle = '#22c55e';
+        ctx.fillRect(x + 4, 95 - h + 4, 16, 10);
+      }
+
+      // Bright pixel grass meadow
+      const grass = ctx.createLinearGradient(0, 95, 0, H);
+      grass.addColorStop(0, '#4ade80'); grass.addColorStop(0.5, '#22c55e'); grass.addColorStop(1, '#15803d');
+      ctx.fillStyle = grass; ctx.fillRect(0, 95, W, H - 95);
+      // Pixel grass blades
+      ctx.fillStyle = '#16a34a';
+      for (let i = 0; i < 24; i++) {
+        const gx = (i * 53 + 12) % (W - 10);
+        const gy = 110 + ((i * 37) % (H - 125));
+        ctx.fillRect(gx, gy, 4, 6);
+        ctx.fillRect(gx + 5, gy + 2, 4, 4);
+      }
+
+      const st = captureAnimState;
+      const monX = W / 2, monY = 152;
+      const bob = Math.sin(t * 4) * 3;
+
+      // 2. Wild Pokemon + Pokemon GO style target ring (unless already inside ball!)
+      if (!st || st.phase === 'aim' || st.phase === 'throw') {
+        drawPetSprite(ctx, petDef.evolutions[0].sprite, monX, monY + bob, 92);
+
+        // Outer white ring
+        ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+        ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.arc(monX, monY, 54, 0, Math.PI * 2); ctx.stroke();
+
+        // Shrinking colored target ring (green = 55%, yellow-green = 35%, orange = 15%)
+        const shrink = 18 + ((1 - (t * 0.85) % 1) * 36);
+        ctx.strokeStyle = '#22c55e';
+        ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.arc(monX, monY, shrink, 0, Math.PI * 2); ctx.stroke();
+
+        // Sparkling yellow light orbs
+        ctx.fillStyle = 'rgba(254, 240, 138, 0.85)';
+        for (let i = 0; i < 5; i++) {
+          const ox = monX + Math.sin(t * 2 + i * 1.4) * 58;
+          const oy = monY + Math.cos(t * 1.7 + i * 2.1) * 42;
+          ctx.fillRect(ox, oy, 5, 5);
+        }
+      }
+
+      // 3. Ball rendering (resting at bottom in aim, or flying/shaking)
+      if (!st || st.phase === 'aim') {
+        drawPixelBall(ctx, 'poke_ball', W / 2, H - 36, 44, 0);
+      } else if (st.phase === 'throw') {
+        st.frame++;
+        const p = Math.min(1, st.frame / 22);
+        const bx = W / 2;
+        const by = (H - 36) + (monY - (H - 36)) * p - Math.sin(p * Math.PI) * 70;
+        const sz = 46 - p * 12;
+        // Motion trail
+        ctx.strokeStyle = 'rgba(255,255,255,0.7)';
+        ctx.lineWidth = 3;
+        ctx.beginPath(); ctx.moveTo(bx - 16, by + 18); ctx.lineTo(bx - 8, by + 32); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(bx + 16, by + 18); ctx.lineTo(bx + 8, by + 32); ctx.stroke();
+        drawPixelBall(ctx, st.ballId, bx, by, sz, p * Math.PI * 3);
+        if (p >= 1) {
+          st.phase = 'shake';
+          st.frame = 0;
+        }
+      } else if (st.phase === 'shake') {
+        st.frame++;
+        const wobble = Math.sin(st.frame * 0.45) * 0.35;
+        drawPixelBall(ctx, st.ballId, monX, monY + 18, 42, wobble);
+        if (st.frame >= 48) {
+          st.phase = 'done';
+          if (st.onDone) st.onDone();
+        }
+      } else if (st.phase === 'done') {
+        drawPixelBall(ctx, st.ballId, monX, monY + 18, 42, 0);
+        if (st.caught) {
+          ctx.fillStyle = '#fde047';
+          for (let i = 0; i < 8; i++) {
+            const a = (Math.PI * 2 * i) / 8;
+            ctx.fillRect(monX + Math.cos(a) * 40, monY + 18 + Math.sin(a) * 40, 8, 8);
+          }
+        }
+      }
+
+      if (!document.getElementById('catch-panel').classList.contains('hidden')) {
+        captureAnimId = requestAnimationFrame(drawCaptureScene);
+      }
+    }
+
     function openCatchPanel() {
       const bs = battleState;
       const petDef = CONFIG.pets[bs.catchablePetId];
-      document.getElementById('catch-target-desc').textContent = `目標：${petDef.evolutions[0].name}（${petDef.element}屬性）— 選擇你要丟出的精靈球：`;
+      document.getElementById('catch-target-desc').textContent = `${petDef.evolutions[0].name}（${petDef.element}屬性）`;
+      document.getElementById('catch-status-txt').textContent = '抓準光圈縮小的時機，點擊下方精靈球丟出收服！';
+      document.getElementById('catch-skip-btn').disabled = false;
+      captureAnimState = { phase: 'aim' };
+
       const ballsDiv = document.getElementById('catch-ball-btns');
       ballsDiv.innerHTML = '';
       for (const b of Object.values(CONFIG.balls)) {
         const count = (STUDENT.balls && STUDENT.balls[b.id]) || 0;
         const btn = document.createElement('button');
         btn.disabled = count <= 0;
-        btn.style.cssText = `background:${count > 0 ? '#0f172a' : '#334155'};border:2px solid #facc15;color:#fff;padding:10px 6px;opacity:${count > 0 ? 1 : 0.5};`;
-        btn.innerHTML = `<div style="font-size:24px;">${b.icon}</div><div style="font-size:13px;">${b.name}</div><div style="font-size:11px;color:#4ade80;">成功率 ${b.rate}%</div><div style="font-size:11px;color:#facc15;">剩餘：${count} 顆</div>`;
+        btn.style.cssText = `background:${count > 0 ? '#0f172a' : '#334155'};border:2px solid #facc15;color:#fff;padding:8px 6px;opacity:${count > 0 ? 1 : 0.5};`;
+        btn.innerHTML = `<div style="font-size:20px;">${b.icon} ${b.name}</div><div style="font-size:11px;color:#4ade80;">成功率 ${b.rate}%</div><div style="font-size:11px;color:#facc15;">剩餘：${count} 顆</div>`;
         btn.onclick = () => throwBall(b.id);
         ballsDiv.appendChild(btn);
       }
       document.getElementById('catch-panel').classList.remove('hidden');
+      if (captureAnimId) cancelAnimationFrame(captureAnimId);
+      captureAnimId = requestAnimationFrame(drawCaptureScene);
     }
 
     window.throwBall = async (ballId) => {
       const bs = battleState;
       document.querySelectorAll('#catch-ball-btns button').forEach(b => b.disabled = true);
+      document.getElementById('catch-skip-btn').disabled = true;
+      document.getElementById('catch-status-txt').textContent = '🌀 丟出精靈球中……！';
+
       try {
         const res = await api('/api/pet/catch', 'POST', {
           token: STUDENT.token,
@@ -1715,19 +1837,31 @@
         });
         STUDENT = res.student;
         updateHUD();
-        document.getElementById('catch-panel').classList.add('hidden');
-        if (res.caught) {
-          bs.monstersDefeated++;
-          bs.enemyHp = 0;
-          updateBattleBars();
-          const extraTxt = res.already_owned
-            ? `（已擁有此品種，額外獲得 +${res.bonus_exp} EXP、+${res.bonus_gold} 金幣！）`
-            : '已加入你的寵物收藏！（Lv.1 起步）';
-          alert(`🎉 太棒了！用【${res.ball_name}】成功收服了「${res.pet_name}」！\n${extraTxt}`);
-        } else {
-          alert(`💨 哎呀！【${res.ball_name}】沒有關住「${res.pet_name}」，它掙脫了！繼續戰鬥！`);
-        }
-        advanceBattleStep();
+
+        captureAnimState = {
+          phase: 'throw',
+          ballId,
+          frame: 0,
+          caught: res.caught,
+          onDone: () => {
+            setTimeout(() => {
+              if (captureAnimId) cancelAnimationFrame(captureAnimId);
+              document.getElementById('catch-panel').classList.add('hidden');
+              if (res.caught) {
+                bs.monstersDefeated++;
+                bs.enemyHp = 0;
+                updateBattleBars();
+                const extraTxt = res.already_owned
+                  ? `（已擁有此品種，額外獲得 +${res.bonus_exp} EXP、+${res.bonus_gold} 金幣！）`
+                  : '已加入你的寵物收藏！（Lv.1 起步）';
+                alert(`🎉 太棒了！用【${res.ball_name}】成功收服了「${res.pet_name}」！\n${extraTxt}`);
+              } else {
+                alert(`💨 哎呀！【${res.ball_name}】沒有關住「${res.pet_name}」，它掙脫了！繼續戰鬥！`);
+              }
+              advanceBattleStep();
+            }, 450);
+          },
+        };
       } catch (e) {
         alert(e.message);
         openCatchPanel();
@@ -1735,6 +1869,7 @@
     };
 
     window.skipCatch = () => {
+      if (captureAnimId) cancelAnimationFrame(captureAnimId);
       document.getElementById('catch-panel').classList.add('hidden');
       advanceBattleStep();
     };

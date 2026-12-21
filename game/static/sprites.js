@@ -56,6 +56,12 @@ function px(ctx, x, y, w, h, color, scale = 1) {
   ctx.fillRect(Math.round(x * scale), Math.round(y * scale), Math.round(w * scale), Math.round(h * scale));
 }
 
+// Crisp 16-bit pixel outline helper (inspired by Gen-1 pixel sprite sheet)
+function pxBox(ctx, x, y, w, h, fill, outline = '#0f172a', s = 1) {
+  px(ctx, x - 0.5, y - 0.5, w + 1, h + 1, outline, s);
+  px(ctx, x, y, w, h, fill, s);
+}
+
 export function drawPetSprite(ctx, spriteId, cx, cy, size = 64, flip = false, bob = 0, equipped = []) {
   ctx.save();
   ctx.translate(cx, cy + bob);
@@ -465,39 +471,113 @@ export function drawPetSprite(ctx, spriteId, cx, cy, size = 64, flip = false, bo
   ctx.restore();
 }
 
+export function drawPixelBall(ctx, ballId, cx, cy, size = 48, angle = 0) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(angle);
+  const r = size / 2;
+  const topColor = ballId === 'master_ball' ? '#9333ea' : (ballId === 'great_ball' ? '#2563eb' : '#ef4444');
+  const hiColor = ballId === 'master_ball' ? '#c084fc' : (ballId === 'great_ball' ? '#60a5fa' : '#f87171');
+
+  // Outer pixel-art black outline
+  ctx.fillStyle = '#0f172a';
+  ctx.beginPath(); ctx.arc(0, 0, r + 3, 0, Math.PI * 2); ctx.fill();
+
+  // Top hemisphere
+  ctx.fillStyle = topColor;
+  ctx.beginPath(); ctx.arc(0, 0, r, Math.PI, 0); ctx.fill();
+  // Bottom white hemisphere
+  ctx.fillStyle = '#f8fafc';
+  ctx.beginPath(); ctx.arc(0, 0, r, 0, Math.PI); ctx.fill();
+  // Pixel highlight
+  ctx.fillStyle = hiColor;
+  ctx.fillRect(-r * 0.45, -r * 0.65, r * 0.35, r * 0.25);
+
+  if (ballId === 'great_ball') {
+    ctx.fillStyle = '#ef4444';
+    ctx.fillRect(-r * 0.65, -r * 0.45, r * 0.3, r * 0.2);
+    ctx.fillRect(r * 0.35, -r * 0.45, r * 0.3, r * 0.2);
+  } else if (ballId === 'master_ball') {
+    ctx.fillStyle = '#f472b6';
+    ctx.fillRect(-r * 0.65, -r * 0.5, r * 0.3, r * 0.22);
+    ctx.fillRect(r * 0.35, -r * 0.5, r * 0.3, r * 0.22);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = `bold ${Math.round(r * 0.55)}px monospace`;
+    ctx.textAlign = 'center';
+    ctx.fillText('M', 0, -r * 0.32);
+  }
+
+  // Center black band & button
+  ctx.fillStyle = '#0f172a';
+  ctx.fillRect(-r, -r * 0.14, r * 2, r * 0.28);
+  ctx.beginPath(); ctx.arc(0, 0, r * 0.32, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#ffffff';
+  ctx.beginPath(); ctx.arc(0, 0, r * 0.18, 0, Math.PI * 2); ctx.fill();
+  ctx.restore();
+}
+
 export function drawPlayerSprite(ctx, cx, cy, size = 36, dir = 'down', frame = 0) {
   ctx.save();
   ctx.translate(cx, cy);
   const s = size / 16;
   const ox = -8;
   const oy = -8;
+  const step = frame % 2;
 
-  // Shadow
-  ctx.fillStyle = 'rgba(0,0,0,0.28)';
+  // Ground shadow
+  ctx.fillStyle = 'rgba(0,0,0,0.32)';
   ctx.beginPath();
-  ctx.ellipse(0, 7 * s, 5 * s, 2 * s, 0, 0, Math.PI * 2);
+  ctx.ellipse(0, 7.2 * s, 5.2 * s, 2.1 * s, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  // Red Pokemon trainer cap
-  px(ctx, ox + 4, oy + 1, 8, 3, '#ef4444', s);
-  px(ctx, ox + 6, oy + 2, 4, 1, '#ffffff', s);
-  // Hair / face
-  px(ctx, ox + 4, oy + 4, 8, 4, '#fed7aa', s);
-  if (dir === 'up') {
-    px(ctx, ox + 4, oy + 3, 8, 5, '#1e293b', s);
-  } else {
-    px(ctx, ox + 5, oy + 5, 2, 2, '#0f172a', s);
-    px(ctx, ox + 9, oy + 5, 2, 2, '#0f172a', s);
+  // Trainer Cap (Pokemon Red/Emerald style with white front emblem & visor)
+  pxBox(ctx, ox + 3, oy + 0.5, 10, 3.5, '#ef4444', '#0f172a', s);
+  px(ctx, ox + 5, oy + 1.5, 6, 1.5, '#ffffff', s); // white cap band
+  if (dir !== 'up') {
+    px(ctx, ox + 3, oy + 3.2, 10, 1.2, '#b91c1c', s); // cap visor
   }
-  // Jacket (Blue/White)
-  px(ctx, ox + 4, oy + 8, 8, 5, '#2563eb', s);
-  px(ctx, ox + 6, oy + 8, 4, 5, '#f8fafc', s);
-  // Arms
-  const swing = frame % 2 === 0 ? 0 : 1;
-  px(ctx, ox + 2, oy + 8 + swing, 2, 4, '#3b82f6', s);
-  px(ctx, ox + 12, oy + 9 - swing, 2, 4, '#3b82f6', s);
-  // Legs
-  px(ctx, ox + 5, oy + 13 + swing, 2, 3, '#1e293b', s);
-  px(ctx, ox + 9, oy + 13 + (1 - swing), 2, 3, '#1e293b', s);
+
+  // Hair & Face
+  if (dir === 'up') {
+    pxBox(ctx, ox + 3.5, oy + 4, 9, 4.5, '#1e293b', '#0f172a', s);
+  } else if (dir === 'left') {
+    pxBox(ctx, ox + 4, oy + 4, 8, 4.5, '#fed7aa', '#0f172a', s);
+    px(ctx, ox + 8, oy + 4, 4, 4, '#1e293b', s); // back hair
+    px(ctx, ox + 5, oy + 5.5, 1.5, 2, '#0f172a', s); // eye
+  } else if (dir === 'right') {
+    pxBox(ctx, ox + 4, oy + 4, 8, 4.5, '#fed7aa', '#0f172a', s);
+    px(ctx, ox + 4, oy + 4, 4, 4, '#1e293b', s); // back hair
+    px(ctx, ox + 9.5, oy + 5.5, 1.5, 2, '#0f172a', s); // eye
+  } else {
+    // Down-facing hair tufts + face
+    pxBox(ctx, ox + 3.5, oy + 4, 9, 4.5, '#fed7aa', '#0f172a', s);
+    px(ctx, ox + 3.5, oy + 4, 1.8, 2.5, '#1e293b', s);
+    px(ctx, ox + 10.7, oy + 4, 1.8, 2.5, '#1e293b', s);
+    px(ctx, ox + 5.2, oy + 5.5, 1.6, 2, '#0f172a', s);
+    px(ctx, ox + 9.2, oy + 5.5, 1.6, 2, '#0f172a', s);
+    px(ctx, ox + 4.8, oy + 7.2, 1.2, 0.8, '#fb7185', s); // rosy cheek
+    px(ctx, ox + 10, oy + 7.2, 1.2, 0.8, '#fb7185', s);
+  }
+
+  // Backpack (visible on up/left/right) & Trainer Vest
+  if (dir === 'up') {
+    pxBox(ctx, ox + 4, oy + 8.5, 8, 5, '#16a34a', '#0f172a', s); // green adventurer backpack
+    px(ctx, ox + 5, oy + 9.5, 6, 1.5, '#fde047', s);
+  } else {
+    pxBox(ctx, ox + 4, oy + 8.5, 8, 4.8, '#2563eb', '#0f172a', s); // blue jacket
+    px(ctx, ox + 6.5, oy + 8.5, 3, 4.8, '#f8fafc', s); // white tee
+    px(ctx, ox + 5, oy + 8.5, 1, 4.5, '#16a34a', s); // backpack strap
+    px(ctx, ox + 10, oy + 8.5, 1, 4.5, '#16a34a', s);
+  }
+
+  // Animated Arms
+  pxBox(ctx, ox + 2, oy + 8.5 + step * 0.6, 2, 3.8, '#3b82f6', '#0f172a', s);
+  pxBox(ctx, ox + 12, oy + 8.5 + (1 - step) * 0.6, 2, 3.8, '#3b82f6', '#0f172a', s);
+
+  // Jeans & Shoes (walking stride)
+  pxBox(ctx, ox + 4.5, oy + 13 + step * 0.8, 2.8, 2.8, '#1e293b', '#0f172a', s);
+  pxBox(ctx, ox + 8.7, oy + 13 + (1 - step) * 0.8, 2.8, 2.8, '#1e293b', '#0f172a', s);
+  px(ctx, ox + 4.5, oy + 15 + step * 0.8, 2.8, 1, '#ef4444', s); // red sneakers
+  px(ctx, ox + 8.7, oy + 15 + (1 - step) * 0.8, 2.8, 1, '#ef4444', s);
   ctx.restore();
 }
