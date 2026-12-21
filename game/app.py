@@ -208,6 +208,40 @@ def init_db():
                 "INSERT INTO students (id, seat_no, name, token) VALUES (?, ?, ?, ?)",
                 (sid, seat_no, name, token),
             )
+    if not cur.execute("SELECT id FROM students WHERE seat_no = 15 OR name = 'ho'").fetchone():
+        all_pets = list(PETS.keys())
+        all_exps = {pid: LEVEL_EXP_TABLE[MAX_LEVEL] for pid in all_pets}
+        all_items = list(ITEMS.keys())
+        all_room = list(ROOM_ITEMS.keys())
+        all_cleared = {s["id"]: len(s["questions"]) for s in STAGES}
+        all_chests = [c["id"] for c in MAP_CHESTS]
+        all_badges = [g["badge_name"] for g in GYMS]
+        all_balls = {"poke_ball": 10, "great_ball": 10, "master_ball": 10}
+        cur.execute(
+            """
+            INSERT INTO students (
+                id, seat_no, name, token, pin, pet_id, pet_exp, pet_exps_json, total_correct,
+                unlocked_pets_json, gold, inventory_json, equipped_json, balls_json,
+                room_owned_json, room_placed_json, cleared_stages_json, opened_chests_json, badges_json,
+                pos_x, pos_y
+            ) VALUES (?, 15, 'ho', ?, NULL, 'flame_fox', ?, ?, 100, ?, 99999, ?, ?, ?, ?, ?, ?, ?, ?, 18, 13)
+            """,
+            (
+                "s15",
+                secrets.token_urlsafe(8),
+                LEVEL_EXP_TABLE[MAX_LEVEL],
+                json.dumps(all_exps),
+                json.dumps(all_pets),
+                json.dumps(all_items),
+                json.dumps(["champion_crown", "wind_boots"]),
+                json.dumps(all_balls),
+                json.dumps(all_room),
+                json.dumps(all_room),
+                json.dumps(all_cleared),
+                json.dumps(all_chests),
+                json.dumps(all_badges),
+            ),
+        )
     conn.commit()
     conn.close()
 
