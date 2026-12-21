@@ -1315,7 +1315,7 @@
         const btn = document.getElementById('interact-btn');
         if (currentInteract.type === 'stage') {
           const s = currentInteract.data;
-          txt.textContent = `⚔️ ${s.subject} ${s.lesson}《${s.title}》（每次抽 10 題）`;
+          txt.textContent = `⚔️ ${s.subject} ${s.lesson}《${s.title}》（${s.questions.length} 題隨機抽 8 或 10 題）`;
           btn.textContent = '挑戰關卡！';
         } else if (currentInteract.type === 'gym') {
           const g = currentInteract.data;
@@ -1523,12 +1523,13 @@
       const p = STUDENT.pet;
       const rolled = isRandomEncounter ? { catchablePetId: null, name: stage.enemy_name, sprite: stage.enemy_sprite } : rollCatchableEnemy(stage);
       let battleQuestions = stage.questions.map((q, idx) => ({ ...q, origIndex: isRandomEncounter ? q.q_index : idx }));
-      if (!isRandomEncounter && battleQuestions.length > 10) {
+      if (!isRandomEncounter && battleQuestions.length > 8) {
         for (let i = battleQuestions.length - 1; i > 0; i--) {
           const j = Math.floor(Math.random() * (i + 1));
           [battleQuestions[i], battleQuestions[j]] = [battleQuestions[j], battleQuestions[i]];
         }
-        battleQuestions = battleQuestions.slice(0, 10);
+        const pickCount = Math.random() < 0.5 ? 8 : 10;
+        battleQuestions = battleQuestions.slice(0, Math.min(pickCount, battleQuestions.length));
       }
       battleState = {
         stage,
