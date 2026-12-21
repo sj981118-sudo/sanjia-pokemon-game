@@ -641,14 +641,17 @@ async def catch_pet(req: CatchPetReq):
     already_owned = req.target_pet_id in unlocked
     bonus_exp = 0
     bonus_gold = 0
+    caught_level = 1
     new_active_exp = row["pet_exp"]
     if caught:
+        # 75% chance for wild Pokemon to be Lv.2~5, 25% chance Lv.1
+        caught_level = random.choice([1, 2, 2, 3, 3, 4, 4, 5])
         if not already_owned:
             unlocked.append(req.target_pet_id)
-            pet_exps[req.target_pet_id] = 0
+            pet_exps[req.target_pet_id] = LEVEL_EXP_TABLE[caught_level]
         else:
-            bonus_exp = 20
-            bonus_gold = 15
+            bonus_exp = 20 + (caught_level - 1) * 5
+            bonus_gold = 15 + (caught_level - 1) * 3
             new_active_exp = min(LEVEL_EXP_TABLE[MAX_LEVEL] + 200, row["pet_exp"] + bonus_exp)
             if row["pet_id"]:
                 pet_exps[row["pet_id"]] = new_active_exp
@@ -663,6 +666,7 @@ async def catch_pet(req: CatchPetReq):
     pet_name = PETS[req.target_pet_id]["evolutions"][0]["name"]
     return {
         "caught": caught,
+        "caught_level": caught_level,
         "already_owned": already_owned,
         "bonus_exp": bonus_exp,
         "bonus_gold": bonus_gold,
@@ -670,6 +674,12 @@ async def catch_pet(req: CatchPetReq):
         "ball_name": ball["name"],
         "student": serialize_student(updated),
     }
+
+
+def compute_pet_sell_price(exp: int) -> int:
+    lv = compute_level_from_exp(exp)
+    # Lv.1 = 50 gold, Lv.10 = 120 gold, linear increase capped at 120
+    return min(120, 50 + round((lv - 1) * 70 / 9))
 
 
 @app.post("/api/pet/sell")
@@ -689,15 +699,15 @@ async def sell_pet(req: SellPetReq):
         conn.close()
         raise HTTPException(status_code=400, detail="至少要保留 1 隻夥伴寵物，不能全部賣掉喔！")
 
-    unlocked = [p for p in unlocked if p != req.pet_id]
     pet_exps = get_pet_exps(row)
+    sell_gold = compute_pet_sell_price(pet_exps.get(req.pet_id, 0))
+    unlocked = [p for p in unlocked if p != req.pet_id]
     pet_exps.pop(req.pet_id, None)
     new_active = row["pet_id"]
     if new_active == req.pet_id:
         new_active = unlocked[0]
     new_active_exp = pet_exps.get(new_active, 0)
 
-    sell_gold = 55
     conn.execute(
         "UPDATE students SET unlocked_pets_json = ?, pet_id = ?, pet_exp = ?, pet_exps_json = ?, gold = ? WHERE token = ?",
         (json.dumps(unlocked), new_active, new_active_exp, json.dumps(pet_exps), row["gold"] + sell_gold, req.token),
