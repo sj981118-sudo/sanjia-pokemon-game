@@ -350,7 +350,7 @@ ITEMS = {
         "hp_bonus": 0,
         "exp_pct": 0,
         "crit_pct": 5,
-        "price": 60,
+        "price": 105,
     },
     "wise_glasses": {
         "id": "wise_glasses",
@@ -362,7 +362,7 @@ ITEMS = {
         "hp_bonus": 10,
         "exp_pct": 25,
         "crit_pct": 0,
-        "price": 80,
+        "price": 140,
     },
     "guardian_charm": {
         "id": "guardian_charm",
@@ -374,7 +374,7 @@ ITEMS = {
         "hp_bonus": 40,
         "exp_pct": 0,
         "crit_pct": 0,
-        "price": 70,
+        "price": 120,
     },
     "lucky_clover": {
         "id": "lucky_clover",
@@ -386,7 +386,7 @@ ITEMS = {
         "hp_bonus": 15,
         "exp_pct": 10,
         "crit_pct": 25,
-        "price": 120,
+        "price": 205,
     },
     "literary_pen": {
         "id": "literary_pen",
@@ -398,7 +398,7 @@ ITEMS = {
         "hp_bonus": 15,
         "exp_pct": 15,
         "crit_pct": 10,
-        "price": 140,
+        "price": 240,
     },
     "math_compass": {
         "id": "math_compass",
@@ -410,7 +410,7 @@ ITEMS = {
         "hp_bonus": 10,
         "exp_pct": 10,
         "crit_pct": 15,
-        "price": 150,
+        "price": 260,
     },
     "wind_boots": {
         "id": "wind_boots",
@@ -422,7 +422,7 @@ ITEMS = {
         "hp_bonus": 35,
         "exp_pct": 15,
         "crit_pct": 20,
-        "price": 200,
+        "price": 345,
     },
     "champion_crown": {
         "id": "champion_crown",
@@ -434,7 +434,7 @@ ITEMS = {
         "hp_bonus": 60,
         "exp_pct": 30,
         "crit_pct": 20,
-        "price": 320,
+        "price": 550,
     },
 }
 
