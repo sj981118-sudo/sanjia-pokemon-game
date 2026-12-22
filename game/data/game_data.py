@@ -199,7 +199,7 @@ PETS = {
         "skill_icon": "☄️",
         "skill_desc": "【稀有】每次攻擊 40% 機率觸發雙倍鋼鐵彗星重拳！",
         "evolutions": [
-            {"stage": 1, "min_level": 6, "name": "巨金怪", "title": "稀有準神・鋼鐵巨獸", "hp_bonus": 40, "atk_bonus": 18, "sprite": "metagross_1"},
+            {"stage": 1, "min_level": 6, "name": "星鋼巨蟹", "title": "稀有準神・鋼鐵巨獸", "hp_bonus": 40, "atk_bonus": 18, "sprite": "metagross_1"},
         ],
     },
     "tyranitar": {
@@ -216,7 +216,7 @@ PETS = {
         "skill_icon": "🌪️",
         "skill_desc": "【稀有】攻擊提升 25%，答錯時沙暴抵擋 35% 傷害！",
         "evolutions": [
-            {"stage": 1, "min_level": 6, "name": "班吉拉", "title": "稀有準神・砂漠霸主", "hp_bonus": 55, "atk_bonus": 16, "sprite": "tyranitar_1"},
+            {"stage": 1, "min_level": 6, "name": "岩鎧恐龍王", "title": "稀有準神・砂漠霸主", "hp_bonus": 55, "atk_bonus": 16, "sprite": "tyranitar_1"},
         ],
     },
     "dragonite": {
@@ -233,7 +233,7 @@ PETS = {
         "skill_icon": "🐉",
         "skill_desc": "【稀有】每次答對額外造成 15 點真實傷害並回復 8 HP！",
         "evolutions": [
-            {"stage": 1, "min_level": 6, "name": "快龍", "title": "稀有準神・天空使者", "hp_bonus": 45, "atk_bonus": 17, "sprite": "dragonite_1"},
+            {"stage": 1, "min_level": 6, "name": "疾風胖胖龍", "title": "稀有準神・天空使者", "hp_bonus": 45, "atk_bonus": 17, "sprite": "dragonite_1"},
         ],
     },
     "salamence": {
@@ -250,7 +250,7 @@ PETS = {
         "skill_icon": "🦇",
         "skill_desc": "【稀有】越戰越勇，每連續答對 2 題傷害提升 60%！",
         "evolutions": [
-            {"stage": 1, "min_level": 6, "name": "暴飛龍", "title": "稀有準神・蒼穹飛龍", "hp_bonus": 35, "atk_bonus": 22, "sprite": "salamence_1"},
+            {"stage": 1, "min_level": 6, "name": "赤翼蒼龍", "title": "稀有準神・蒼穹飛龍", "hp_bonus": 35, "atk_bonus": 22, "sprite": "salamence_1"},
         ],
     },
     "machamp": {
@@ -267,7 +267,7 @@ PETS = {
         "skill_icon": "💪",
         "skill_desc": "【稀有】四隻手臂同時出拳，固定造成 1.4 倍格鬥傷害！",
         "evolutions": [
-            {"stage": 1, "min_level": 6, "name": "怪力", "title": "稀有格鬥・武道宗師", "hp_bonus": 40, "atk_bonus": 20, "sprite": "machamp_1"},
+            {"stage": 1, "min_level": 6, "name": "四臂拳皇", "title": "稀有格鬥・武道宗師", "hp_bonus": 40, "atk_bonus": 20, "sprite": "machamp_1"},
         ],
     },
     # ====== 3 隻傳說寶可夢（Lv.6 起步，上限 Lv.12，高難度目標解鎖或道館 3% 出現） ======
@@ -286,7 +286,7 @@ PETS = {
         "skill_desc": "【傳說】每次攻擊造成 1.5 倍海嘯傷害，並回復 15 HP！",
         "unlock_goal": "累積答對 150 題 ＋ 集滿 3 座道館徽章",
         "evolutions": [
-            {"stage": 1, "min_level": 6, "name": "蓋歐卡", "title": "傳說寶可夢・海洋之神", "hp_bonus": 70, "atk_bonus": 24, "sprite": "kyogre_1"},
+            {"stage": 1, "min_level": 6, "name": "深海滄鯨王", "title": "傳說寶可夢・海洋之神", "hp_bonus": 70, "atk_bonus": 24, "sprite": "kyogre_1"},
         ],
     },
     "groudon": {
@@ -304,7 +304,7 @@ PETS = {
         "skill_desc": "【傳說】每次攻擊造成 1.6 倍大地重擊，答錯減傷 50%！",
         "unlock_goal": "通關全部 11 課關卡 ＋ 累積答對 180 題",
         "evolutions": [
-            {"stage": 1, "min_level": 6, "name": "固拉多", "title": "傳說寶可夢・大地之神", "hp_bonus": 80, "atk_bonus": 26, "sprite": "groudon_1"},
+            {"stage": 1, "min_level": 6, "name": "赤焰地神龍", "title": "傳說寶可夢・大地之神", "hp_bonus": 80, "atk_bonus": 26, "sprite": "groudon_1"},
         ],
     },
     "lugia": {
@@ -322,7 +322,7 @@ PETS = {
         "skill_desc": "【傳說】暴擊率額外 +25%，每連續答對 2 題冰凍敵人並大爆發！",
         "unlock_goal": "累積答對 220 題 ＋ 收集至少 6 隻不同寶可夢",
         "evolutions": [
-            {"stage": 1, "min_level": 6, "name": "洛奇亞", "title": "傳說寶可夢・海神守護者", "hp_bonus": 75, "atk_bonus": 25, "sprite": "lugia_1"},
+            {"stage": 1, "min_level": 6, "name": "銀翼海神鳥", "title": "傳說寶可夢・海神守護者", "hp_bonus": 75, "atk_bonus": 25, "sprite": "lugia_1"},
         ],
     },
 }
