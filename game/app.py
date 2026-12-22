@@ -96,7 +96,7 @@ def init_db():
             pet_exps_json TEXT NOT NULL DEFAULT '{}',
             total_correct INTEGER NOT NULL DEFAULT 0,
             unlocked_pets_json TEXT NOT NULL DEFAULT '[]',
-            gold INTEGER NOT NULL DEFAULT 60,
+            gold INTEGER NOT NULL DEFAULT 35,
             inventory_json TEXT NOT NULL DEFAULT '[]',
             equipped_json TEXT NOT NULL DEFAULT '[]',
             balls_json TEXT NOT NULL DEFAULT '{"poke_ball": 1, "great_ball": 0, "master_ball": 0}',
@@ -216,7 +216,7 @@ def init_db():
             sid = f"s{seat_no:02d}"
             token = secrets.token_urlsafe(8)
             cur.execute(
-                "INSERT INTO students (id, seat_no, name, token, gold) VALUES (?, ?, ?, ?, 60)",
+                "INSERT INTO students (id, seat_no, name, token, gold) VALUES (?, ?, ?, ?, 35)",
                 (sid, seat_no, name, token),
             )
     all_pets = list(PETS.keys())
@@ -260,6 +260,22 @@ def init_db():
             "UPDATE students SET unlocked_pets_json = ?, pet_exps_json = ?, pet_exp = ?, gold = 99999 WHERE id = ?",
             (json.dumps(all_pets), json.dumps(all_exps), all_exps.get(cur_pet, LEVEL_EXP_TABLE[MAX_LEVEL]), ho_row["id"]),
         )
+    # One-time student inventory/gold/chest reset (for seats 1-14)
+    if not cur.execute("SELECT value FROM settings WHERE key = 'reset_20261222_35gold'").fetchone():
+        cur.execute(
+            """
+            UPDATE students
+            SET gold = 35,
+                inventory_json = '[]',
+                equipped_json = '[]',
+                room_owned_json = '[]',
+                room_placed_json = '[]',
+                opened_chests_json = '[]',
+                balls_json = '{"poke_ball": 1, "great_ball": 0, "master_ball": 0}'
+            WHERE seat_no <= 14
+            """
+        )
+        cur.execute("INSERT INTO settings (key, value) VALUES ('reset_20261222_35gold', '1')")
     conn.commit()
     conn.close()
 
@@ -796,7 +812,7 @@ class SaveSyncReq(BaseModel):
     pet_exps: dict = {}
     total_correct: int = 0
     unlocked_pets: list[str] = []
-    gold: int = 60
+    gold: int = 35
     balls: dict = {"poke_ball": 1, "great_ball": 0, "master_ball": 0}
     inventory: list[str] = []
     equipped: list[str] = []
