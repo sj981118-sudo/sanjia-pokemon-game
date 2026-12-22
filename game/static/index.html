@@ -1365,7 +1365,7 @@
       ctx.fillText(h.label, hx + hw / 2 - tw / 2, drawY - 7);
     }
 
-    const MAP_ZOOM = 3.0;
+    const MAP_ZOOM = 2.5;
     let camX = 0, camY = 0;
 
     function drawMap(ts) {
@@ -1470,7 +1470,7 @@
               mctx.fillStyle = 'rgba(0,0,0,0.16)'; mctx.fillRect(px + 9, py + 24, 14, 4);
               mctx.fillStyle = '#78350f'; mctx.fillRect(px + 9, py + 15, 14, 10);
               mctx.fillStyle = '#b45309'; mctx.fillRect(px + 10, py + 14, 12, 9);
-              mctx.fillStyle = '#d97706'; ctx.fillStyle = '#d97706'; mctx.fillRect(px + 11, py + 14, 9, 5);
+              mctx.fillStyle = '#d97706'; mctx.fillRect(px + 11, py + 14, 9, 5);
               mctx.fillStyle = '#fde68a'; mctx.fillRect(px + 12, py + 15, 5, 2);
             }
           } else if (t === 5) {
