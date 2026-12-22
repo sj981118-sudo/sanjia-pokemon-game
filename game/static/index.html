@@ -426,21 +426,17 @@
         <button class="close-btn" onclick="leaveGym()">離開道館</button>
       </div>
 
-      <div style="display:grid;grid-template-columns:1.2fr 1fr;gap:14px;">
-        <div style="background:#0f172a;border:2px solid #334155;border-radius:14px;padding:14px;">
-          <div style="display:flex;align-items:center;gap:14px;">
-            <canvas id="gym-boss-canvas" width="96" height="96"></canvas>
-            <div style="flex:1;">
-              <div style="display:flex;justify-content:space-between;font-weight:800;font-size:18px;">
-                <span id="g-boss-name">Boss</span>
-                <span style="color:#facc15;">HP <span id="g-boss-hp">0</span> / <span id="g-boss-max">0</span></span>
-              </div>
-              <div class="hp-track" style="height:16px;margin-top:6px;"><div class="hp-fill" id="g-boss-bar" style="width:100%;background:#ef4444;"></div></div>
-              <div id="g-status-msg" style="margin-top:6px;font-size:13px;color:#4ade80;">答對題目即可對道館首領發動攻擊！</div>
-            </div>
+      <div style="display:grid;grid-template-columns:1.25fr 1fr;gap:14px;">
+        <div style="background:#0f172a;border:2px solid #334155;border-radius:14px;padding:12px;">
+          <canvas id="gym-arena-canvas" width="520" height="220" style="width:100%;height:auto;border-radius:12px;border:2px solid #facc15;display:block;margin-bottom:10px;background:#0f172a;"></canvas>
+          <div style="display:flex;justify-content:space-between;font-weight:800;font-size:15px;">
+            <span id="g-boss-name">Boss</span>
+            <span style="color:#facc15;">HP <span id="g-boss-hp">0</span> / <span id="g-boss-max">0</span></span>
           </div>
+          <div class="hp-track" style="height:14px;margin-top:5px;"><div class="hp-fill" id="g-boss-bar" style="width:100%;background:#ef4444;"></div></div>
+          <div id="g-status-msg" style="margin-top:5px;font-size:12px;color:#4ade80;">答對題目即可對道館首領發動攻擊！</div>
 
-          <hr style="border-color:#334155;margin:12px 0;">
+          <hr style="border-color:#334155;margin:10px 0;">
           <div id="g-q-meta" style="font-size:12px;color:#38bdf8;font-weight:700;"></div>
           <div id="g-q-text" style="font-size:16px;font-weight:700;margin:6px 0 12px;"></div>
           <div id="g-q-options" class="answer-grid"></div>
@@ -2589,11 +2585,170 @@
         }
     }
 
-    // ====== Co-op Gym Raid ======
+    // ====== Co-op Gym Raid (Pokemon GO Dome Arena) ======
+    let gymLastState = null;
+    let gymAnimId = null;
+    let gymHitEffect = null;
+
+    function drawGymHeart(ctx, cx, cy, size, fillRatio) {
+      ctx.save();
+      ctx.translate(cx, cy);
+      const s = size / 2;
+      ctx.beginPath();
+      ctx.moveTo(0, s * 0.85);
+      ctx.bezierCurveTo(-s * 1.3, s * 0.1, -s * 1.1, -s * 0.9, 0, -s * 0.3);
+      ctx.bezierCurveTo(s * 1.1, -s * 0.9, s * 1.3, s * 0.1, 0, s * 0.85);
+      ctx.closePath();
+      ctx.fillStyle = '#1e293b';
+      ctx.fill();
+      ctx.save();
+      ctx.clip();
+      const fillH = s * 1.75 * Math.max(0, Math.min(1, fillRatio));
+      ctx.fillStyle = fillRatio > 0.4 ? '#fb7185' : '#ef4444';
+      ctx.fillRect(-s * 1.4, s * 0.85 - fillH, s * 2.8, fillH);
+      ctx.restore();
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawGymArena(ts) {
+      const c = document.getElementById('gym-arena-canvas');
+      if (!c || !activeGymId) return;
+      const ctx = c.getContext('2d');
+      const W = c.width, H = c.height;
+      const t = ts / 1000;
+
+      // 1. Twilight sky background
+      const sky = ctx.createLinearGradient(0, 0, 0, H);
+      sky.addColorStop(0, '#1e293b');
+      sky.addColorStop(0.55, '#334155');
+      sky.addColorStop(1, '#0f172a');
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, W, H);
+
+      // Subtle twilight stars
+      ctx.fillStyle = 'rgba(255,255,255,0.45)';
+      for (let i = 0; i < 16; i++) {
+        ctx.fillRect((i * 67 + 19) % W, (i * 29 + 11) % 85, 2, 2);
+      }
+
+      const g = gymLastState && gymLastState.gym;
+      const teamColor = !g ? '#facc15' : (g.id === 'gym_chinese' ? '#10b981' : (g.id === 'gym_math' ? '#38bdf8' : '#facc15'));
+
+      // 2. Translucent Gym Dome + Cyan/Gold Light Beams from top ring
+      ctx.save();
+      const domeGrad = ctx.createRadialGradient(W / 2, 34, 24, W / 2, H * 0.65, 260);
+      domeGrad.addColorStop(0, 'rgba(103, 232, 249, 0.34)');
+      domeGrad.addColorStop(0.65, 'rgba(56, 189, 248, 0.14)');
+      domeGrad.addColorStop(1, 'rgba(15, 23, 42, 0.05)');
+      ctx.fillStyle = domeGrad;
+      ctx.beginPath();
+      ctx.ellipse(W / 2, H * 0.78, 245, 165, 0, Math.PI, 0);
+      ctx.fill();
+
+      // Team Emblem Banner in back pillar
+      ctx.fillStyle = 'rgba(255,255,255,0.16)';
+      ctx.fillRect(W / 2 - 22, 34, 44, 128);
+      ctx.fillStyle = teamColor;
+      ctx.globalAlpha = 0.45;
+      ctx.fillRect(W / 2 - 14, 42, 28, 108);
+      ctx.restore();
+
+      // 3. Top Yellow Circular Gym Halo Ring
+      ctx.save();
+      ctx.fillStyle = '#eab308';
+      ctx.beginPath(); ctx.ellipse(W / 2, 26, 98, 18, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fef08a';
+      ctx.beginPath(); ctx.ellipse(W / 2, 22, 92, 14, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#475569';
+      ctx.beginPath(); ctx.ellipse(W / 2, 24, 66, 9, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+
+      // 4. Bottom Circular Arena Platform with Yellow Outer Rim
+      ctx.save();
+      ctx.fillStyle = '#eab308';
+      ctx.beginPath(); ctx.ellipse(W / 2, H - 30, 235, 36, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#e2e8f0';
+      ctx.beginPath(); ctx.ellipse(W / 2, H - 33, 224, 30, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = 'rgba(100, 116, 139, 0.35)';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.ellipse(W / 2, H - 33, 150, 20, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(W / 2, H - 33, 62, 9, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+
+      // 5. Boss + CP & Heart Gauge on Center Arena
+      if (g) {
+        const hpRatio = g.max_hp > 0 ? g.current_hp / g.max_hp : 0;
+        const bossShake = (gymHitEffect && gymHitEffect.frames > 0) ? Math.sin(gymHitEffect.frames * 2.2) * 5 : 0;
+        const bossBob = Math.sin(t * 3.5) * 3;
+        const bossX = W / 2 + bossShake;
+        const bossY = H - 72 + bossBob;
+        drawPetSprite(ctx, g.boss_sprite, bossX, bossY, 90);
+
+        // CP & Heart HP floating above Boss (Pokemon GO Gym style)
+        const cp = Math.max(100, g.current_hp + g.boss_lv * 120);
+        ctx.font = 'bold 14px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#0f172a';
+        ctx.fillText(`CP ${cp}`, W / 2 + 1, bossY - 62);
+        ctx.fillStyle = '#ffffff';
+        ctx.fillText(`CP ${cp}`, W / 2, bossY - 63);
+        drawGymHeart(ctx, W / 2, bossY - 46, 22, hpRatio);
+      }
+
+      // 6. Player's Pet (Front-Left) & Top Teammate Pet (Front-Right) on Arena
+      if (STUDENT && STUDENT.pet) {
+        const pBob = Math.sin(t * 5) * 2;
+        const px = 115, py = H - 56 + pBob;
+        drawPetSprite(ctx, STUDENT.pet.sprite, px, py, 64, true, 0, STUDENT.equipped);
+        ctx.font = 'bold 11px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#fde047';
+        ctx.fillText(`${STUDENT.name} (${STUDENT.pet.name})`, px, H - 8);
+      }
+      if (gymLastState && gymLastState.leaderboard && gymLastState.leaderboard.length > 0) {
+        const mate = gymLastState.leaderboard.find(r => !STUDENT || r.student_id !== STUDENT.id);
+        if (mate) {
+          const mx = W - 115, my = H - 56 + Math.sin(t * 4.5 + 1) * 2;
+          drawPetSprite(ctx, 'spark_2', mx, my, 56, false);
+          ctx.font = 'bold 11px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillStyle = '#7dd3fc';
+          ctx.fillText(`隊友 ${mate.student_name}`, mx, H - 8);
+        }
+      }
+
+      // 7. Attack Beam VFX on Hit
+      if (gymHitEffect && gymHitEffect.frames > 0) {
+        ctx.save();
+        ctx.strokeStyle = gymHitEffect.isCrit ? '#facc15' : '#38bdf8';
+        ctx.lineWidth = gymHitEffect.isCrit ? 7 : 4;
+        ctx.beginPath();
+        ctx.moveTo(130, H - 62);
+        ctx.lineTo(W / 2, H - 72);
+        ctx.stroke();
+        ctx.font = 'bold 20px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = gymHitEffect.isCrit ? '#fde047' : '#ffffff';
+        ctx.fillText(`-${gymHitEffect.damage}${gymHitEffect.isCrit ? ' 暴擊!' : ''}`, W / 2 + 44, H - 104 - (20 - gymHitEffect.frames));
+        ctx.restore();
+        gymHitEffect.frames--;
+      }
+
+      ctx.textAlign = 'left';
+      if (activeGymId && !document.getElementById('gym-overlay').classList.contains('hidden')) {
+        gymAnimId = requestAnimationFrame(drawGymArena);
+      }
+    }
+
     window.enterGym = async (gymId) => {
       activeGymId = gymId;
       document.getElementById('gym-overlay').classList.remove('hidden');
       await refreshGymState(true);
+      if (gymAnimId) cancelAnimationFrame(gymAnimId);
+      gymAnimId = requestAnimationFrame(drawGymArena);
       if (gymTimer) clearInterval(gymTimer);
       gymTimer = setInterval(() => refreshGymState(false), 2000);
     };
@@ -2601,12 +2756,14 @@
     window.leaveGym = () => {
       activeGymId = null;
       if (gymTimer) clearInterval(gymTimer);
+      if (gymAnimId) cancelAnimationFrame(gymAnimId);
       document.getElementById('gym-overlay').classList.add('hidden');
     };
 
     async function refreshGymState(loadQuestion = false) {
       if (!activeGymId) return;
       const data = await api(`/api/gym/${activeGymId}/state`);
+      gymLastState = data;
       const g = data.gym;
       document.getElementById('g-title').textContent = `${g.name}（第 ${g.round_no} 輪）`;
       document.getElementById('g-subtitle').textContent = g.subtitle;
@@ -2614,10 +2771,6 @@
       document.getElementById('g-boss-hp').textContent = g.current_hp;
       document.getElementById('g-boss-max').textContent = g.max_hp;
       document.getElementById('g-boss-bar').style.width = `${Math.round((g.current_hp / g.max_hp) * 100)}%`;
-
-      const gc = document.getElementById('gym-boss-canvas');
-      gc.getContext('2d').clearRect(0, 0, 96, 96);
-      drawPetSprite(gc.getContext('2d'), g.boss_sprite, 48, 48, 84);
 
       if (g.status === 'defeated') {
         document.getElementById('g-status-msg').textContent = '🎉 道館首領已被全班擊敗！等待老師重置下一輪。';
@@ -2675,6 +2828,7 @@
       updateHUD();
       const fb = document.getElementById('g-q-feedback');
       if (res.correct) {
+        gymHitEffect = { damage: res.damage, isCrit: res.is_crit, frames: 22 };
         fb.textContent = `⚔️ 命中！造成 ${res.damage} 點${res.is_crit ? '暴擊' : ''}傷害！(+${res.gained_exp} EXP, +${res.gained_gold} 金幣)`;
         if (res.defeated_now) {
           alert(`🎉 全班協力擊敗了道館首領！\n獲得徽章與獎勵道具${res.rewarded_item ? `「${res.rewarded_item.icon} ${res.rewarded_item.name}」` : ''}！`);
