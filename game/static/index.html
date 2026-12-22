@@ -2328,7 +2328,7 @@
           const p = CONFIG.pets[id];
           if (!p) return '';
           const has = owned.includes(id) ? '✅ 已獲得' : '🔒 未解鎖';
-          return `${has} 【${p.evolutions[0].name}】(${p.element}屬性・上限Lv.12)\n   技能：${p.skill_icon} ${p.skill_name} — ${p.skill_desc}\n   目標：${p.unlock_goal}（或在道館 3% 機率野生遇見）`;
+          return `${has} 【${p.evolutions[0].name}】(${p.element}屬性・上限Lv.${p.max_level || 15})\n   技能：${p.skill_icon} ${p.skill_name} — ${p.skill_desc}\n   目標：${p.unlock_goal}（或在道館 3% 機率野生遇見）`;
         }).join('\n\n');
         alert(`🏆 傳說寶可夢展示台 🏆\n目前累積答對：${STUDENT.total_correct} 題｜徽章：${STUDENT.badges.length} 個｜通關：${Object.keys(STUDENT.cleared_stages).length} 關\n\n${lines}`);
       } else if (currentInteract.type === 'house') {
