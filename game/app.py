@@ -958,6 +958,99 @@ async def get_random_encounter():
     return {"questions": questions}
 
 
+class NpcQuestCompleteReq(BaseModel):
+    token: str
+    npc_name: str
+    question_index: int
+    selected_option: int
+
+
+@app.get("/api/npc/quest")
+async def get_npc_quest():
+    idx = random.randrange(len(RANDOM_QUESTIONS))
+    q = RANDOM_QUESTIONS[idx]
+    return {
+        "question": {
+            "q_index": idx,
+            "subject": q["subject"],
+            "q": q["q"],
+            "options": q["options"],
+            "ans": q["ans"],
+            "exp": q["exp"],
+        },
+        "reward_gold": 25,
+        "reward_exp": 35,
+    }
+
+
+@app.post("/api/npc/quest/complete")
+async def complete_npc_quest(req: NpcQuestCompleteReq):
+    if not (0 <= req.question_index < len(RANDOM_QUESTIONS)):
+        raise HTTPException(status_code=400, detail="無效的任務題目")
+    conn = get_conn()
+    row = conn.execute("SELECT * FROM students WHERE token = ?", (req.token,)).fetchone()
+    if not row:
+        conn.close()
+        raise HTTPException(status_code=404, detail="找不到學生")
+    if not row["pet_id"]:
+        conn.close()
+        raise HTTPException(status_code=400, detail="請先選擇夥伴寵物")
+
+    q_obj = RANDOM_QUESTIONS[req.question_index]
+    is_cor = req.selected_option == q_obj["ans"]
+    sel_txt = q_obj["options"][req.selected_option] if 0 <= req.selected_option < len(q_obj["options"]) else "?"
+    conn.execute(
+        """
+        INSERT INTO answer_logs (student_id, student_name, stage_id, stage_title, question_text, selected_text, correct_text, is_correct, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+        """,
+        (row["id"], row["name"], "npc_quest", f"NPC任務:{req.npc_name}", q_obj["q"], sel_txt, q_obj["options"][q_obj["ans"]], 1 if is_cor else 0, time.time()),
+    )
+
+    old_lv = compute_level_from_exp(row["pet_exp"], row["pet_id"])
+    old_evo = get_pet_evolution(row["pet_id"], old_lv)["stage"]
+    equipped = json.loads(row["equipped_json"])
+    stats = compute_pet_stats(row["pet_id"], old_lv, equipped)
+
+    base_exp = 35 if is_cor else 10
+    gained_exp = int(round(base_exp * (1 + stats["exp_pct"] / 100.0)))
+    gained_gold = 25 if is_cor else 6
+
+    new_total = row["total_correct"] + (1 if is_cor else 0)
+    max_lv = get_pet_max_level(row["pet_id"])
+    new_exp = min(LEVEL_EXP_TABLE[max_lv] + 200, row["pet_exp"] + gained_exp)
+    new_lv = compute_level_from_exp(new_exp, row["pet_id"])
+    new_evo_info = get_pet_evolution(row["pet_id"], new_lv)
+    evolved = new_evo_info["stage"] > old_evo
+
+    pet_exps = get_pet_exps(row)
+    pet_exps[row["pet_id"]] = new_exp
+    unlocked = json.loads(row["unlocked_pets_json"])
+    cleared = json.loads(row["cleared_stages_json"])
+    badges = json.loads(row["badges_json"])
+    newly_unlocked_legendaries = check_legendary_unlocks(unlocked, pet_exps, new_total, cleared, badges)
+
+    conn.execute(
+        "UPDATE students SET pet_exp = ?, pet_exps_json = ?, unlocked_pets_json = ?, total_correct = ?, gold = ? WHERE token = ?",
+        (new_exp, json.dumps(pet_exps), json.dumps(unlocked), new_total, row["gold"] + gained_gold, req.token),
+    )
+    conn.commit()
+    updated = conn.execute("SELECT * FROM students WHERE token = ?", (req.token,)).fetchone()
+    conn.close()
+    return {
+        "correct": is_cor,
+        "explanation": q_obj["exp"],
+        "gained_exp": gained_exp,
+        "gained_gold": gained_gold,
+        "old_level": old_lv,
+        "new_level": new_lv,
+        "evolved": evolved,
+        "new_evolution": new_evo_info if evolved else None,
+        "newly_unlocked_legendaries": newly_unlocked_legendaries,
+        "student": serialize_student(updated),
+    }
+
+
 @app.post("/api/encounter/complete")
 async def complete_random_encounter(req: EncounterCompleteReq):
     conn = get_conn()
