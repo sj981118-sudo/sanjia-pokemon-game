@@ -1990,7 +1990,29 @@
       }
     }
 
-    function playAttackVFX(isPlayerAttack, color, dmg, isCrit) {
+    function getSkillVfxTheme(petId, fallbackColor) {
+      const map = {
+        flame_fox:   { type: 'fire',      c1: '#ef4444', c2: '#fde047' },
+        groudon:     { type: 'fire',      c1: '#dc2626', c2: '#facc15' },
+        aqua_turtle: { type: 'water',     c1: '#38bdf8', c2: '#e0f2fe' },
+        ocean_whale: { type: 'water',     c1: '#0284c7', c2: '#bae6fd' },
+        kyogre:      { type: 'water',     c1: '#2563eb', c2: '#67e8f9' },
+        leaf_sprout: { type: 'leaf',      c1: '#22c55e', c2: '#bbf7d0' },
+        bug_beetle:  { type: 'leaf',      c1: '#84cc16', c2: '#fef08a' },
+        spark_chu:   { type: 'lightning', c1: '#facc15', c2: '#ffffff' },
+        ice_bird:    { type: 'ice',       c1: '#67e8f9', c2: '#ffffff' },
+        lugia:       { type: 'ice',       c1: '#cbd5e1', c2: '#38bdf8' },
+        rock_golem:  { type: 'impact',    c1: '#a8a29e', c2: '#fde047' },
+        metagross:   { type: 'impact',    c1: '#38bdf8', c2: '#e2e8f0' },
+        tyranitar:   { type: 'impact',    c1: '#65a30d', c2: '#fde047' },
+        machamp:     { type: 'impact',    c1: '#94a3b8', c2: '#f97316' },
+        dragonite:   { type: 'dragon',    c1: '#f59e0b', c2: '#ef4444' },
+        salamence:   { type: 'dragon',    c1: '#ef4444', c2: '#38bdf8' },
+      };
+      return map[petId] || { type: 'orb', c1: fallbackColor || '#facc15', c2: '#ffffff' };
+    }
+
+    function playAttackVFX(isPlayerAttack, color, dmg, isCrit, petInfo = null) {
       const c = document.getElementById('battle-vfx-canvas');
       if (!c) return;
       const ctx = c.getContext('2d');
@@ -2000,53 +2022,171 @@
       const tx = isPlayerAttack ? W * 0.78 : W * 0.22;
       const ty = isPlayerAttack ? H * 0.34 : H * 0.68;
 
+      const theme = getSkillVfxTheme(petInfo && petInfo.pet_id, color);
+      const skillTitle = (petInfo && petInfo.skill_name) ? `${petInfo.skill_icon || '✨'} ${petInfo.skill_name}` : '奧義大招';
+      if (isCrit) {
+        const arena = document.getElementById('battle-arena');
+        if (arena) {
+          arena.classList.add('shake');
+          setTimeout(() => arena.classList.remove('shake'), 420);
+        }
+      }
+
       const particles = [];
       let frame = 0;
-      const totalFrames = 36;
+      const totalFrames = isCrit ? 48 : 36;
 
       function step() {
         frame++;
         ctx.clearRect(0, 0, W, H);
         const prog = Math.min(1, frame / 16);
 
+        // Critical Ultimate Cut-in Backdrop + Speed Lines
+        if (isCrit && frame <= 32) {
+          ctx.save();
+          ctx.fillStyle = `rgba(15, 23, 42, ${frame < 20 ? 0.42 : 0.42 * (1 - (frame - 20) / 12)})`;
+          ctx.fillRect(0, 0, W, H);
+          ctx.strokeStyle = theme.c2;
+          ctx.globalAlpha = 0.45;
+          ctx.lineWidth = 2;
+          for (let i = 0; i < 14; i++) {
+            const ang = (Math.PI * 2 * i) / 14 + frame * 0.04;
+            ctx.beginPath();
+            ctx.moveTo(tx + Math.cos(ang) * 45, ty + Math.sin(ang) * 45);
+            ctx.lineTo(tx + Math.cos(ang) * 320, ty + Math.sin(ang) * 220);
+            ctx.stroke();
+          }
+          ctx.restore();
+        }
+
         if (frame <= 16) {
-          // Flying elemental energy orb + trail
           const cx = sx + (tx - sx) * prog;
-          const cy = sy + (ty - sy) * prog - Math.sin(prog * Math.PI) * 40;
-          ctx.fillStyle = color;
-          ctx.beginPath(); ctx.arc(cx, cy, isCrit ? 22 : 16, 0, Math.PI * 2); ctx.fill();
-          ctx.fillStyle = '#ffffff';
-          ctx.beginPath(); ctx.arc(cx, cy, isCrit ? 11 : 8, 0, Math.PI * 2); ctx.fill();
-          particles.push({ x: cx, y: cy, vx: (Math.random() - 0.5) * 4, vy: (Math.random() - 0.5) * 4, life: 14, r: 6 });
+          const cy = sy + (ty - sy) * prog - Math.sin(prog * Math.PI) * 36;
+
+          if (theme.type === 'lightning') {
+            ctx.save();
+            ctx.strokeStyle = theme.c1;
+            ctx.lineWidth = isCrit ? 8 : 5;
+            ctx.beginPath();
+            ctx.moveTo(sx, sy);
+            for (let k = 1; k <= 5; k++) {
+              const kp = (k / 5) * prog;
+              const jx = sx + (tx - sx) * kp + (k % 2 === 0 ? 18 : -18);
+              const jy = sy + (ty - sy) * kp + (k % 2 === 0 ? -14 : 14);
+              ctx.lineTo(jx, jy);
+            }
+            ctx.stroke();
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            ctx.restore();
+          } else if (theme.type === 'leaf') {
+            for (let k = 0; k < 3; k++) {
+              ctx.save();
+              ctx.translate(cx - k * 14, cy + (k - 1) * 10);
+              ctx.rotate(frame * 0.5 + k);
+              ctx.fillStyle = k % 2 === 0 ? theme.c1 : theme.c2;
+              ctx.beginPath(); ctx.ellipse(0, 0, 14, 6, 0, 0, Math.PI * 2); ctx.fill();
+              ctx.restore();
+            }
+          } else if (theme.type === 'ice') {
+            ctx.save();
+            ctx.translate(cx, cy);
+            ctx.rotate(frame * 0.35);
+            ctx.strokeStyle = theme.c2;
+            ctx.lineWidth = isCrit ? 5 : 3;
+            for (let k = 0; k < 3; k++) {
+              ctx.rotate(Math.PI / 3);
+              ctx.beginPath(); ctx.moveTo(-18, 0); ctx.lineTo(18, 0); ctx.stroke();
+            }
+            ctx.fillStyle = theme.c1;
+            ctx.beginPath(); ctx.arc(0, 0, 10, 0, Math.PI * 2); ctx.fill();
+            ctx.restore();
+          } else if (theme.type === 'dragon') {
+            ctx.save();
+            ctx.strokeStyle = theme.c1;
+            ctx.lineWidth = isCrit ? 18 : 11;
+            ctx.lineCap = 'round';
+            ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(cx, cy); ctx.stroke();
+            ctx.strokeStyle = theme.c2;
+            ctx.lineWidth = isCrit ? 7 : 4;
+            ctx.stroke();
+            ctx.restore();
+          } else if (theme.type === 'water') {
+            ctx.fillStyle = theme.c1;
+            ctx.beginPath(); ctx.arc(cx, cy, isCrit ? 24 : 17, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = theme.c2;
+            ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.arc(cx, cy, isCrit ? 30 : 21, 0, Math.PI * 2); ctx.stroke();
+          } else {
+            ctx.fillStyle = theme.c1;
+            ctx.beginPath(); ctx.arc(cx, cy, isCrit ? 24 : 16, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = theme.c2;
+            ctx.beginPath(); ctx.arc(cx, cy, isCrit ? 12 : 8, 0, Math.PI * 2); ctx.fill();
+          }
+          particles.push({ x: cx, y: cy, vx: (Math.random() - 0.5) * 4, vy: (Math.random() - 0.5) * 4, life: 16, r: 6 });
         }
 
         if (frame === 16) {
-          // Impact burst!
-          for (let i = 0; i < (isCrit ? 24 : 14); i++) {
-            const ang = (Math.PI * 2 * i) / (isCrit ? 24 : 14);
-            const spd = 3 + Math.random() * 5;
-            particles.push({ x: tx, y: ty, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, life: 20, r: isCrit ? 9 : 6 });
+          const burstCount = isCrit ? 34 : 14;
+          for (let i = 0; i < burstCount; i++) {
+            const ang = (Math.PI * 2 * i) / burstCount;
+            const spd = (isCrit ? 4 : 3) + Math.random() * (isCrit ? 7 : 4);
+            particles.push({ x: tx, y: ty, vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd, life: isCrit ? 28 : 20, r: isCrit ? 10 : 6 });
           }
+        }
+
+        // Expanding Shockwave Ring on Impact (especially grand on Crit!)
+        if (frame >= 16 && frame <= 32) {
+          const rp = (frame - 16) / 16;
+          ctx.save();
+          ctx.globalAlpha = 1 - rp;
+          ctx.strokeStyle = isCrit ? '#facc15' : theme.c1;
+          ctx.lineWidth = isCrit ? 6 : 3;
+          ctx.beginPath();
+          ctx.arc(tx, ty, 20 + rp * (isCrit ? 120 : 65), 0, Math.PI * 2);
+          ctx.stroke();
+          if (isCrit) {
+            ctx.strokeStyle = theme.c2;
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.arc(tx, ty, 10 + rp * 85, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+          ctx.restore();
         }
 
         for (let i = particles.length - 1; i >= 0; i--) {
           const p = particles[i];
           p.x += p.vx; p.y += p.vy; p.life--;
           if (p.life <= 0) { particles.splice(i, 1); continue; }
-          ctx.globalAlpha = p.life / 20;
-          ctx.fillStyle = i % 2 === 0 ? color : '#fef08a';
+          ctx.globalAlpha = p.life / 24;
+          ctx.fillStyle = i % 2 === 0 ? theme.c1 : theme.c2;
           ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
         }
         ctx.globalAlpha = 1;
 
+        if (isCrit && frame >= 4 && frame <= 38) {
+          ctx.save();
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.86)';
+          ctx.fillRect(W / 2 - 175, 16, 350, 38);
+          ctx.strokeStyle = '#facc15';
+          ctx.lineWidth = 3;
+          ctx.strokeRect(W / 2 - 175, 16, 350, 38);
+          ctx.font = '900 20px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillStyle = '#fde047';
+          ctx.fillText(`⚡ 華麗大招・${skillTitle}！！`, W / 2, 42);
+          ctx.restore();
+        }
+
         if (frame >= 16) {
-          // Floating damage number
-          const floatY = ty - 30 - (frame - 16) * 1.8;
-          ctx.font = `900 ${isCrit ? 34 : 26}px sans-serif`;
+          const floatY = ty - 30 - (frame - 16) * 1.6;
+          ctx.font = `900 ${isCrit ? 36 : 26}px sans-serif`;
           ctx.textAlign = 'center';
           ctx.strokeStyle = '#0f172a';
-          ctx.lineWidth = 5;
-          const label = isCrit ? `💥 暴擊 -${dmg}!` : `-${dmg}`;
+          ctx.lineWidth = 6;
+          const label = isCrit ? `💥 奧義暴擊 -${dmg}!` : `-${dmg}`;
           ctx.strokeText(label, tx, floatY);
           ctx.fillStyle = isCrit ? '#facc15' : (isPlayerAttack ? '#ffffff' : '#f87171');
           ctx.fillText(label, tx, floatY);
@@ -2259,7 +2399,7 @@
         if (bs.catchablePetId && !bs.catchOffered && bs.enemyHp <= 0) {
           bs.enemyHp = 1;
         }
-        playAttackVFX(true, p.color || '#facc15', dmg, isCrit);
+        playAttackVFX(true, p.color || '#facc15', dmg, isCrit, p);
         document.getElementById('enemy-battle-canvas').classList.add('shake');
         setTimeout(() => document.getElementById('enemy-battle-canvas').classList.remove('shake'), 400);
         let extra = '';
@@ -2720,19 +2860,40 @@
         }
       }
 
-      // 7. Attack Beam VFX on Hit
+      // 7. Attack Beam / Ultimate Crit VFX on Hit
       if (gymHitEffect && gymHitEffect.frames > 0) {
+        const theme = getSkillVfxTheme(STUDENT && STUDENT.pet && STUDENT.pet.pet_id, '#38bdf8');
         ctx.save();
-        ctx.strokeStyle = gymHitEffect.isCrit ? '#facc15' : '#38bdf8';
-        ctx.lineWidth = gymHitEffect.isCrit ? 8 : 5;
+        if (gymHitEffect.isCrit) {
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.38)';
+          ctx.fillRect(0, 0, W, H);
+          const rp = 1 - gymHitEffect.frames / 28;
+          ctx.strokeStyle = '#facc15';
+          ctx.lineWidth = 5;
+          ctx.beginPath();
+          ctx.arc(W / 2, H - 102, 24 + rp * 110, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+          ctx.fillRect(W / 2 - 150, 12, 300, 32);
+          ctx.strokeStyle = '#facc15';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(W / 2 - 150, 12, 300, 32);
+          ctx.font = '900 16px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillStyle = '#fde047';
+          const sk = (STUDENT && STUDENT.pet) ? `${STUDENT.pet.skill_icon} ${STUDENT.pet.skill_name}` : '奧義大招';
+          ctx.fillText(`⚡ 華麗大招・${sk}！！`, W / 2, 34);
+        }
+        ctx.strokeStyle = gymHitEffect.isCrit ? theme.c2 : theme.c1;
+        ctx.lineWidth = gymHitEffect.isCrit ? 10 : 5;
         ctx.beginPath();
         ctx.moveTo(160, H - 78);
         ctx.lineTo(W / 2, H - 102);
         ctx.stroke();
-        ctx.font = 'bold 24px sans-serif';
+        ctx.font = `900 ${gymHitEffect.isCrit ? 26 : 22}px sans-serif`;
         ctx.textAlign = 'center';
         ctx.fillStyle = gymHitEffect.isCrit ? '#fde047' : '#ffffff';
-        ctx.fillText(`-${gymHitEffect.damage}${gymHitEffect.isCrit ? ' 暴擊!' : ''}`, W / 2 + 56, H - 135 - (22 - gymHitEffect.frames));
+        ctx.fillText(`${gymHitEffect.isCrit ? '💥 奧義暴擊 ' : ''}-${gymHitEffect.damage}`, W / 2 + 56, H - 135 - (28 - gymHitEffect.frames));
         ctx.restore();
         gymHitEffect.frames--;
       }
@@ -2828,7 +2989,7 @@
       updateHUD();
       const fb = document.getElementById('g-q-feedback');
       if (res.correct) {
-        gymHitEffect = { damage: res.damage, isCrit: res.is_crit, frames: 22 };
+        gymHitEffect = { damage: res.damage, isCrit: res.is_crit, frames: res.is_crit ? 28 : 22 };
         fb.textContent = `⚔️ 命中！造成 ${res.damage} 點${res.is_crit ? '暴擊' : ''}傷害！(+${res.gained_exp} EXP, +${res.gained_gold} 金幣)`;
         if (res.defeated_now) {
           alert(`🎉 全班協力擊敗了道館首領！\n獲得徽章與獎勵道具${res.rewarded_item ? `「${res.rewarded_item.icon} ${res.rewarded_item.name}」` : ''}！`);
