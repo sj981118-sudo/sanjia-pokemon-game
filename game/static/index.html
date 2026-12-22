@@ -242,6 +242,7 @@
       <button class="btn-hud" onclick="openShopModal()">🛒 道具店</button>
       <button class="btn-hud hidden" id="hud-overview-btn" onclick="openWorldMapModal()" style="background:#0284c7;color:#fff;">🗺️ 地圖全景</button>
       <button class="btn-hud" onclick="openStageListModal()">🚀 傳送</button>
+      <button class="btn-hud" id="hud-save-btn" onclick="manualSaveProgress()" style="background:#16a34a;color:#fff;">💾 儲存進度</button>
       <button class="btn-hud" onclick="logout()">🔄 換人</button>
     </div>
   </div>
@@ -696,9 +697,79 @@
       }
     }
 
-    function onLoggedIn(student) {
+    function saveProgressToLocal(st) {
+      if (!st || !st.seat_no) return;
+      try {
+        localStorage.setItem(`sanjia_save_${st.seat_no}`, JSON.stringify({
+          pet_id: st.pet_id,
+          pet_exp: st.pet_exp || 0,
+          pet_exps: st.pet_exps || {},
+          total_correct: st.total_correct || 0,
+          unlocked_pets: st.unlocked_pets || [],
+          gold: st.gold ?? 125,
+          balls: st.balls || { poke_ball: 1, great_ball: 0, master_ball: 0 },
+          inventory: st.inventory || [],
+          equipped: st.equipped || [],
+          room_owned: st.room_owned || [],
+          room_placed: st.room_placed || [],
+          cleared_stages: st.cleared_stages || {},
+          opened_chests: st.opened_chests || [],
+          badges: st.badges || [],
+          pos_x: st.pos_x ?? 18,
+          pos_y: st.pos_y ?? 13,
+          saved_at: Date.now(),
+        }));
+      } catch (e) {}
+    }
+
+    window.manualSaveProgress = async () => {
+      if (!STUDENT) return;
+      saveProgressToLocal(STUDENT);
+      try {
+        const res = await api('/api/save/sync', 'POST', {
+          token: STUDENT.token,
+          pet_id: STUDENT.pet_id,
+          pet_exp: STUDENT.pet_exp || 0,
+          pet_exps: STUDENT.pet_exps || {},
+          total_correct: STUDENT.total_correct || 0,
+          unlocked_pets: STUDENT.unlocked_pets || [],
+          gold: STUDENT.gold ?? 125,
+          balls: STUDENT.balls || { poke_ball: 1, great_ball: 0, master_ball: 0 },
+          inventory: STUDENT.inventory || [],
+          equipped: STUDENT.equipped || [],
+          room_owned: STUDENT.room_owned || [],
+          room_placed: STUDENT.room_placed || [],
+          cleared_stages: STUDENT.cleared_stages || {},
+          opened_chests: STUDENT.opened_chests || [],
+          badges: STUDENT.badges || [],
+          pos_x: playerX,
+          pos_y: playerY,
+        });
+        STUDENT = res.student;
+        saveProgressToLocal(STUDENT);
+        updateHUD();
+        alert('💾 遊戲進度已儲存！（已同步雲端與本機紀錄，重新整理或重開也不會遺失）');
+      } catch (e) {
+        alert('💾 本機進度已備份！');
+      }
+    };
+
+    async function onLoggedIn(student) {
+      // Auto-restore saved progress from localStorage if server DB was freshly reset
+      const rawBackup = student && student.seat_no ? localStorage.getItem(`sanjia_save_${student.seat_no}`) : null;
+      if (rawBackup && !student.pet_id && (student.total_correct || 0) === 0 && (student.unlocked_pets || []).length === 0) {
+        try {
+          const bk = JSON.parse(rawBackup);
+          if (bk && (bk.pet_id || bk.total_correct > 0 || (bk.unlocked_pets || []).length > 0)) {
+            const syncRes = await api('/api/save/sync', 'POST', { token: student.token, ...bk });
+            student = syncRes.student;
+          }
+        } catch (e) {}
+      }
+
       STUDENT = student;
       localStorage.setItem('sanjia_token', student.token);
+      saveProgressToLocal(STUDENT);
       playerX = student.pos_x;
       playerY = student.pos_y;
       prevX = playerX;
@@ -1040,7 +1111,7 @@
       document.getElementById('starter-overlay').classList.remove('hidden');
       const grid = document.getElementById('starter-grid');
       grid.innerHTML = '';
-      for (const pet of Object.values(CONFIG.pets)) {
+      for (const pet of Object.values(CONFIG.pets).filter(p => !p.rarity || p.rarity === 'normal')) {
         const card = document.createElement('div');
         card.className = 'sub-card';
         const cid = `starter-${pet.id}`;
@@ -1083,6 +1154,7 @@
 
     function updateHUD() {
       if (!STUDENT || !STUDENT.pet) return;
+      saveProgressToLocal(STUDENT);
       document.getElementById('hud-student-name').textContent = `${STUDENT.seat_no}號 ${STUDENT.name}`;
       document.getElementById('hud-gold').textContent = STUDENT.gold;
       document.getElementById('hud-badges').textContent = STUDENT.badges.length;
@@ -3757,8 +3829,10 @@
           try {
             const res = await api('/api/shop/buy-ball', 'POST', { token: STUDENT.token, ball_id: b.id });
             STUDENT = res.student;
+            saveProgressToLocal(STUDENT);
             updateHUD();
             openShopModal();
+            alert(`✅ 成功購買 1 顆「${b.icon} ${b.name}」！`);
           } catch (e) {
             alert(e.message);
           }
