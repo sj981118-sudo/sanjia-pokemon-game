@@ -226,6 +226,7 @@
       <button class="btn-hud" id="tab-room-btn" onclick="switchMode('room')">🏠 我的小屋</button>
       <button class="btn-hud" onclick="openPetModal()">🐾 寵物裝備</button>
       <button class="btn-hud" onclick="openShopModal()">🛒 道具店</button>
+      <button class="btn-hud hidden" id="hud-overview-btn" onclick="openWorldMapModal()" style="background:#0284c7;color:#fff;">🗺️ 地圖全景</button>
       <button class="btn-hud" onclick="openStageListModal()">🚀 傳送</button>
       <button class="btn-hud" onclick="logout()">🔄 換人</button>
     </div>
@@ -478,6 +479,25 @@
     </div>
   </div>
 
+  <!-- World Map Overview Modal -->
+  <div id="worldmap-overlay" class="overlay hidden" style="z-index:66;">
+    <div class="modal-card" style="max-width:780px;width:95vw;border-color:#38bdf8;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <h2 style="margin:0;color:#fde047;">🗺️ 三甲冒險世界・地圖全景</h2>
+        <button class="close-btn" onclick="closeModal('worldmap-overlay')">關閉</button>
+      </div>
+      <canvas id="worldmap-canvas" width="720" height="480" style="width:100%;height:auto;border-radius:12px;border:2px solid #475569;display:block;background:#0f172a;"></canvas>
+      <div style="display:flex;gap:14px;flex-wrap:wrap;justify-content:center;margin-top:10px;font-size:12px;color:#cbd5e1;">
+        <span>🔴 <b style="color:#f87171;">你在這裡</b></span>
+        <span>🟢 國語關卡</span>
+        <span>🔵 數學關卡</span>
+        <span>⭐ 協力道館</span>
+        <span>📦 寶箱</span>
+        <span style="color:#38bdf8;">⬜ 目前視野範圍</span>
+      </div>
+    </div>
+  </div>
+
   <script type="module">
     import { drawPetSprite, drawPlayerSprite, drawPixelBall, drawNPCSprite } from '/static/sprites.js';
 
@@ -663,6 +683,9 @@
       tabMap.classList.remove('btn-mode-active');
       tabRoom.classList.remove('btn-mode-active');
 
+      const overviewBtn = document.getElementById('hud-overview-btn');
+      if (overviewBtn) overviewBtn.classList.toggle('hidden', mode !== 'map');
+
       if (mode === 'room') {
         mapWrap.classList.add('hidden');
         roomView.classList.remove('hidden');
@@ -678,6 +701,9 @@
         roomView.classList.add('hidden');
         mapWrap.classList.remove('hidden');
         tabMap.classList.add('btn-mode-active');
+        const vw = mapCanvas.width / MAP_ZOOM, vh = mapCanvas.height / MAP_ZOOM;
+        camX = Math.max(0, Math.min(MAP_W * TILE - vw, playerX * TILE + 16 - vw / 2));
+        camY = Math.max(0, Math.min(MAP_H * TILE - vh, playerY * TILE + 16 - vh / 2));
         checkNearbyInteract();
       }
     };
@@ -1319,10 +1345,24 @@
       ctx.fillText(h.label, hx + hw / 2 - tw / 2, drawY - 6);
     }
 
+    const MAP_ZOOM = 2.0;
+    let camX = 0, camY = 0;
+
     function drawMap(ts) {
       if (!CONFIG) return;
       const tSec = ts / 1000;
+      const viewW = mapCanvas.width / MAP_ZOOM;
+      const viewH = mapCanvas.height / MAP_ZOOM;
+      const targetCamX = Math.max(0, Math.min(MAP_W * TILE - viewW, playerX * TILE + 16 - viewW / 2));
+      const targetCamY = Math.max(0, Math.min(MAP_H * TILE - viewH, playerY * TILE + 16 - viewH / 2));
+      camX += (targetCamX - camX) * 0.22;
+      camY += (targetCamY - camY) * 0.22;
+
       mctx.clearRect(0, 0, mapCanvas.width, mapCanvas.height);
+      mctx.save();
+      mctx.imageSmoothingEnabled = false;
+      mctx.scale(MAP_ZOOM, MAP_ZOOM);
+      mctx.translate(-camX, -camY);
 
       for (let y = 0; y < MAP_H; y++) {
         for (let x = 0; x < MAP_W; x++) {
@@ -1556,7 +1596,96 @@
         drawPetSprite(mctx, STUDENT.pet.sprite, prevX * TILE + 16, prevY * TILE + 16, 28, false, bob, STUDENT.equipped);
       }
       drawPlayerSprite(mctx, playerX * TILE + 16, playerY * TILE + 16, 32, playerDir, walkFrame);
+      mctx.restore();
     }
+
+    window.openWorldMapModal = () => {
+      if (!CONFIG) return;
+      const c = document.getElementById('worldmap-canvas');
+      const ctx = c.getContext('2d');
+      const sx = c.width / (MAP_W * TILE);
+      const sy = c.height / (MAP_H * TILE);
+      ctx.clearRect(0, 0, c.width, c.height);
+
+      // Draw simplified world terrain
+      for (let y = 0; y < MAP_H; y++) {
+        for (let x = 0; x < MAP_W; x++) {
+          const t = TILE_MAP[y][x];
+          let col = (x + y) % 2 === 0 ? '#a3c953' : '#99bf4a';
+          if (t === 1) col = (x <= 7 && y <= 6) ? '#cbd5e1' : '#2f7a3e';
+          else if (t === 2) col = '#f3d997';
+          else if (t === 3) col = (x <= 6 && y <= 5) ? '#7dd3fc' : '#2563eb';
+          else if (t === 4) col = '#edd086';
+          else if (t === 5) col = '#cbd5e1';
+          else if (t === 6) col = '#4d9e44';
+          else if (t === 8) col = '#f8fafc';
+          ctx.fillStyle = col;
+          ctx.fillRect(x * TILE * sx, y * TILE * sy, Math.ceil(TILE * sx), Math.ceil(TILE * sy));
+        }
+      }
+
+      // Draw houses
+      for (const h of MAP_HOUSES) {
+        ctx.fillStyle = h.roof;
+        ctx.fillRect(h.x * TILE * sx, h.y * TILE * sy, h.w * TILE * sx, h.h * TILE * sy);
+        ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 1.5;
+        ctx.strokeRect(h.x * TILE * sx, h.y * TILE * sy, h.w * TILE * sx, h.h * TILE * sy);
+      }
+
+      // Draw unopened chests
+      if (STUDENT) {
+        for (const ch of CONFIG.chests) {
+          if (STUDENT.opened_chests.includes(ch.id)) continue;
+          ctx.fillStyle = '#facc15';
+          ctx.fillRect((ch.map_x * TILE + 8) * sx, (ch.map_y * TILE + 8) * sy, 10, 8);
+        }
+      }
+
+      // Draw stages
+      for (const s of CONFIG.stages) {
+        const px = (s.map_x * TILE + 16) * sx;
+        const py = (s.map_y * TILE + 16) * sy;
+        const cleared = STUDENT && STUDENT.cleared_stages[s.id];
+        ctx.fillStyle = s.subject === '國語' ? '#10b981' : '#3b82f6';
+        ctx.beginPath(); ctx.arc(px, py, 7, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = cleared ? '#facc15' : '#ffffff'; ctx.lineWidth = 2; ctx.stroke();
+      }
+
+      // Draw Gyms
+      for (const g of CONFIG.gyms) {
+        const px = (g.map_x * TILE + 16) * sx;
+        const py = (g.map_y * TILE + 16) * sy;
+        ctx.fillStyle = '#facc15';
+        ctx.beginPath(); ctx.arc(px, py, 10, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 2; ctx.stroke();
+        ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center';
+        ctx.fillStyle = '#0f172a'; ctx.fillText('★', px, py + 3.5);
+      }
+
+      // Draw current camera viewport box
+      const viewW = mapCanvas.width / MAP_ZOOM;
+      const viewH = mapCanvas.height / MAP_ZOOM;
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 2.5;
+      ctx.strokeRect(camX * sx, camY * sy, viewW * sx, viewH * sy);
+
+      // Draw Player marker ("你在這裡")
+      const plX = (playerX * TILE + 16) * sx;
+      const plY = (playerY * TILE + 16) * sy;
+      ctx.fillStyle = 'rgba(239, 68, 68, 0.35)';
+      ctx.beginPath(); ctx.arc(plX, plY, 16, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath(); ctx.arc(plX, plY, 8, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.5; ctx.stroke();
+      ctx.font = 'bold 12px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillStyle = 'rgba(15,23,42,0.88)';
+      ctx.fillRect(plX - 30, plY - 27, 60, 16);
+      ctx.fillStyle = '#fde047';
+      ctx.fillText('你在這裡', plX, plY - 15);
+      ctx.textAlign = 'left';
+
+      document.getElementById('worldmap-overlay').classList.remove('hidden');
+    };
 
     // ====== Map NPCs (2 Walking + 2 Stationary) & Dialogue/Quests ======
     const MAP_NPCS = [
