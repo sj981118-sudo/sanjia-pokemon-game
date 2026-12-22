@@ -708,3 +708,45 @@ export function drawPlayerSprite(ctx, cx, cy, size = 36, dir = 'down', frame = 0
   px(ctx, ox + 8.7, oy + 15 + (1 - step) * 0.8, 2.8, 1, '#ef4444', s);
   ctx.restore();
 }
+
+const npcSheet1 = new Image();
+npcSheet1.src = '/static/OpenmonSpriteSet1.png';
+const npcSheet2 = new Image();
+npcSheet2.src = '/static/OpenmonSpriteSet2.png';
+
+/**
+ * Draw an authentic Pokemon-style human NPC from OpenmonSpriteSet1/2.
+ * sheetIdx: 1 or 2
+ * charIdx: 0..7 (0..3 top row, 4..7 bottom row)
+ * dir: 'down' | 'left' | 'right' | 'up'
+ * frame: 0, 1, 2
+ */
+export function drawNPCSprite(ctx, sheetIdx, charIdx, cx, cy, size = 40, dir = 'down', frame = 0) {
+  const img = sheetIdx === 1 ? npcSheet1 : npcSheet2;
+  if (!img.complete || img.naturalWidth === 0) {
+    drawPlayerSprite(ctx, cx, cy, size, dir, frame);
+    return;
+  }
+  const cellW = 18;
+  const cellH = 26;
+  const colGroup = charIdx % 4;
+  const rowGroup = Math.floor(charIdx / 4);
+  const dirMap = { down: 0, left: 1, right: 2, up: 3 };
+  const dirRow = dirMap[dir] ?? 0;
+  const animCol = frame % 3;
+  const sx = (colGroup * 3 + animCol) * cellW;
+  const sy = (rowGroup * 4 + dirRow) * cellH;
+  const drawH = size * 1.15;
+  const drawW = drawH * (cellW / cellH);
+
+  ctx.save();
+  // Ground shadow
+  ctx.fillStyle = 'rgba(0,0,0,0.28)';
+  ctx.beginPath();
+  ctx.ellipse(cx, cy + drawH * 0.42, drawW * 0.42, drawH * 0.14, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.imageSmoothingEnabled = false;
+  ctx.drawImage(img, sx, sy, cellW, cellH, cx - drawW / 2, cy - drawH / 2, drawW, drawH);
+  ctx.restore();
+}

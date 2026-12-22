@@ -461,8 +461,29 @@
     </div>
   </div>
 
+  <!-- NPC Special Quest Modal -->
+  <div id="npc-quest-overlay" class="overlay hidden" style="z-index:65;">
+    <div class="modal-card" style="max-width:560px;border-color:#38bdf8;">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <h2 id="nq-title" style="margin:0;color:#fde047;">❗ 特別任務</h2>
+        <button class="close-btn" onclick="encounterActive=false;activeNpcQuest=null;closeModal('npc-quest-overlay')">關閉</button>
+      </div>
+      <div style="display:flex;gap:14px;align-items:center;background:#0f172a;padding:12px;border-radius:12px;margin-bottom:12px;">
+        <canvas id="nq-canvas" width="64" height="64"></canvas>
+        <div>
+          <div id="nq-npc-name" style="font-weight:800;font-size:16px;color:#38bdf8;">NPC</div>
+          <div id="nq-reward-hint" style="font-size:12px;color:#4ade80;margin-top:2px;">🎁 完成任務可獲得 +25 金幣、+35 經驗值！</div>
+        </div>
+      </div>
+      <div id="nq-q-meta" style="font-size:12px;color:#facc15;font-weight:700;"></div>
+      <div id="nq-q-text" style="font-size:16px;font-weight:700;margin:6px 0 12px;"></div>
+      <div id="nq-options" class="answer-grid"></div>
+      <div id="nq-feedback" style="margin-top:10px;font-size:14px;font-weight:700;min-height:22px;"></div>
+    </div>
+  </div>
+
   <script type="module">
-    import { drawPetSprite, drawPlayerSprite, drawPixelBall } from '/static/sprites.js';
+    import { drawPetSprite, drawPlayerSprite, drawPixelBall, drawNPCSprite } from '/static/sprites.js';
 
     const TILE = 32;
     const MAP_W = 36;
@@ -1090,10 +1111,8 @@
       mctx.fillRect(7 * LT, 3 * LT + 12, 10 * LT, 8);
       // Center white pad on counter
       mctx.fillStyle = '#ffffff'; mctx.fillRect(11.3 * LT, 4.15 * LT, 1.4 * LT, 0.55 * LT);
-      // Nurse Joy & Chansey behind counter
-      mctx.fillStyle = '#f472b6'; mctx.beginPath(); mctx.arc(11.5 * LT, 3.2 * LT, 16, 0, Math.PI * 2); mctx.fill();
-      mctx.fillStyle = '#fed7aa'; mctx.beginPath(); mctx.arc(11.5 * LT, 3.3 * LT, 10, 0, Math.PI * 2); mctx.fill();
-      mctx.fillStyle = '#ffffff'; mctx.fillRect(11.2 * LT, 2.7 * LT, 16, 8);
+      // Nurse Joy & Chansey behind counter (authentic pixel human sprite!)
+      drawNPCSprite(mctx, 2, 1, 11.5 * LT, 3.25 * LT, 40, 'down', 0);
       mctx.fillStyle = '#fbcfe8'; mctx.beginPath(); mctx.arc(13 * LT, 3.4 * LT, 16, 0, Math.PI * 2); mctx.fill();
       mctx.fillStyle = '#f472b6'; mctx.fillRect(13 * LT - 6, 3.4 * LT + 2, 12, 8);
       // Healing machine with glowing Pokeballs
@@ -1112,18 +1131,15 @@
       });
       // Weekly Supply NPC (🎁 補給員小嵐) at right of counter (x=15.8, y=4.6)
       const npcX = 15.8 * LT, npcY = 4.6 * LT;
-      mctx.fillStyle = 'rgba(0,0,0,0.2)'; mctx.beginPath(); mctx.ellipse(npcX, npcY + 18, 14, 6, 0, 0, Math.PI * 2); mctx.fill();
-      mctx.fillStyle = '#2563eb'; mctx.fillRect(npcX - 10, npcY - 2, 20, 18); // blue uniform
-      mctx.fillStyle = '#fed7aa'; mctx.beginPath(); mctx.arc(npcX, npcY - 10, 10, 0, Math.PI * 2); mctx.fill();
-      mctx.fillStyle = '#facc15'; mctx.fillRect(npcX - 11, npcY - 22, 22, 7); // cap
+      drawNPCSprite(mctx, 1, 2, npcX, npcY, 42, 'down', Math.floor(tSec * 2) % 3);
       mctx.font = 'bold 11px sans-serif'; mctx.textAlign = 'center';
       mctx.fillStyle = '#0f172a';
       mctx.fillText('🎁 補給員', npcX, npcY + 30);
       if (STUDENT && !STUDENT.weekly_claimed) {
         const bounce = Math.sin(tSec * 6) * 3;
-        mctx.fillStyle = '#ef4444'; mctx.fillRect(npcX - 11, npcY - 40 + bounce, 22, 16);
+        mctx.fillStyle = '#ef4444'; mctx.fillRect(npcX - 11, npcY - 42 + bounce, 22, 16);
         mctx.fillStyle = '#fff'; mctx.font = 'bold 11px sans-serif';
-        mctx.fillText('🎁', npcX, npcY - 28 + bounce);
+        mctx.fillText('🎁', npcX, npcY - 30 + bounce);
       }
 
       // Pokemon Showcase Pedestal (🏆 傳說展示台) at center (x=11.0..13.0, y=7.3..8.5)
@@ -1410,11 +1426,52 @@
         mctx.fillText(g.name, gx + 16 - tw / 2, gy - 30);
       }
 
+      // Walking Map NPCs
+      updateMapNPCs(ts);
+      for (const npc of MAP_NPCS) {
+        const nx = npc.x * TILE + 16;
+        const ny = npc.y * TILE + 16;
+        drawNPCSprite(mctx, npc.sheet, npc.char, nx, ny, 34, npc.dir, npc.frame);
+        mctx.font = 'bold 10px sans-serif';
+        mctx.textAlign = 'center';
+        const tw = mctx.measureText(npc.name).width;
+        mctx.fillStyle = 'rgba(15,23,42,0.78)';
+        mctx.fillRect(nx - tw / 2 - 4, ny - 30, tw + 8, 13);
+        mctx.fillStyle = '#fde047';
+        mctx.fillText(npc.name, nx, ny - 20);
+      }
+      mctx.textAlign = 'left';
+
       if (STUDENT && STUDENT.pet) {
         const bob = Math.sin(tSec * 6) * 2;
         drawPetSprite(mctx, STUDENT.pet.sprite, prevX * TILE + 16, prevY * TILE + 16, 28, false, bob, STUDENT.equipped);
       }
       drawPlayerSprite(mctx, playerX * TILE + 16, playerY * TILE + 16, 32, playerDir, walkFrame);
+    }
+
+    // ====== Walking Map NPCs & Special Quests ======
+    const MAP_NPCS = [
+      { id: 'npc_prof',   name: '🔬 助手小楓', sheet: 2, char: 4, x: 25, y: 15, minX: 23, maxX: 28, dx: 1,  dir: 'right', frame: 0, cooldownUntil: 0 },
+      { id: 'npc_ash',    name: '🧢 訓練家阿智', sheet: 2, char: 0, x: 17, y: 14, minX: 15, maxX: 20, dx: -1, dir: 'left',  frame: 0, cooldownUntil: 0 },
+      { id: 'npc_ranger', name: '🧭 森林探險家', sheet: 2, char: 3, x: 6,  y: 15, minX: 5,  maxX: 10, dx: 1,  dir: 'right', frame: 0, cooldownUntil: 0 },
+      { id: 'npc_sailor', name: '⚓ 港口水手', sheet: 1, char: 3, x: 30, y: 15, minX: 29, maxX: 33, dx: 1,  dir: 'right', frame: 0, cooldownUntil: 0 },
+      { id: 'npc_cool',   name: '🕶️ 神秘挑戰者', sheet: 1, char: 1, x: 16, y: 8,  minX: 14, maxX: 20, dx: 1,  dir: 'right', frame: 0, cooldownUntil: 0 },
+    ];
+    let lastNpcMoveTs = 0;
+
+    function updateMapNPCs(ts) {
+      if (ts - lastNpcMoveTs < 700) return;
+      lastNpcMoveTs = ts;
+      for (const npc of MAP_NPCS) {
+        const nextX = npc.x + npc.dx;
+        if (nextX < npc.minX || nextX > npc.maxX) {
+          npc.dx = -npc.dx;
+        } else if (!(nextX === playerX && npc.y === playerY)) {
+          npc.x = nextX;
+        }
+        npc.dir = npc.dx > 0 ? 'right' : 'left';
+        npc.frame = (npc.frame + 1) % 3;
+      }
     }
 
     // ====== Movement & Interaction ======
@@ -1485,6 +1542,14 @@
       api('/api/player/move', 'POST', { token: STUDENT.token, x: playerX, y: playerY }).catch(() => {});
       checkNearbyInteract();
 
+      // Low-chance Special Quest when crossing paths with a walking NPC
+      const hitNpc = MAP_NPCS.find(n => Math.abs(n.x - playerX) + Math.abs(n.y - playerY) <= 1 && Date.now() > n.cooldownUntil);
+      if (hitNpc && Math.random() < 0.20) {
+        hitNpc.cooldownUntil = Date.now() + 25000;
+        startNpcQuest(hitNpc);
+        return;
+      }
+
       // Random Wild Encounter check (lowered frequency so it feels like a pleasant surprise)
       if (!currentInteract && stepsSinceEncounter >= 14) {
         const chance = tile === 6 ? 0.07 : 0.02;
@@ -1494,6 +1559,77 @@
         }
       }
     };
+
+    let activeNpcQuest = null;
+
+    async function startNpcQuest(npc) {
+      encounterActive = true;
+      try {
+        const data = await api('/api/npc/quest');
+        activeNpcQuest = { npc, question: data.question };
+        document.getElementById('nq-title').textContent = `❗ ${npc.name} 的特別任務！`;
+        document.getElementById('nq-npc-name').textContent = `${npc.name}：「答對這題就送你豐厚獎勵！」`;
+        document.getElementById('nq-reward-hint').textContent = `🎁 完成任務可獲得 +${data.reward_gold} 金幣、+${data.reward_exp} 經驗值！`;
+        document.getElementById('nq-q-meta').textContent = `${data.question.subject}・特別委託`;
+        document.getElementById('nq-q-text').textContent = data.question.q;
+        document.getElementById('nq-feedback').textContent = '';
+
+        const opts = document.getElementById('nq-options');
+        opts.innerHTML = '';
+        ['A', 'B', 'C', 'D'].forEach((lbl, idx) => {
+          const btn = document.createElement('button');
+          btn.className = `ans-btn ans-${idx}`;
+          btn.textContent = `${lbl}. ${data.question.options[idx]}`;
+          btn.onclick = () => submitNpcQuestAnswer(idx);
+          opts.appendChild(btn);
+        });
+
+        document.getElementById('npc-quest-overlay').classList.remove('hidden');
+        const nc = document.getElementById('nq-canvas');
+        nc.getContext('2d').clearRect(0, 0, 64, 64);
+        drawNPCSprite(nc.getContext('2d'), npc.sheet, npc.char, 32, 34, 48, 'down', 0);
+      } catch (e) {
+        encounterActive = false;
+      }
+    }
+
+    async function submitNpcQuestAnswer(selectedIdx) {
+      if (!activeNpcQuest) return;
+      document.querySelectorAll('#nq-options button').forEach(b => b.disabled = true);
+      const { npc, question } = activeNpcQuest;
+      try {
+        const res = await api('/api/npc/quest/complete', 'POST', {
+          token: STUDENT.token,
+          npc_name: npc.name,
+          question_index: question.q_index,
+          selected_option: selectedIdx,
+        });
+        STUDENT = res.student;
+        updateHUD();
+        const fb = document.getElementById('nq-feedback');
+        fb.style.color = res.correct ? '#4ade80' : '#f87171';
+        fb.textContent = res.correct
+          ? `✅ 太棒了！獲得 +${res.gained_gold} 金幣、+${res.gained_exp} EXP！${res.explanation}`
+          : `❌ 答錯囉，還是給你鼓勵獎 +${res.gained_gold} 金幣、+${res.gained_exp} EXP！${res.explanation}`;
+        setTimeout(() => {
+          document.getElementById('npc-quest-overlay').classList.add('hidden');
+          activeNpcQuest = null;
+          encounterActive = false;
+          let extra = '';
+          if (res.new_level > res.old_level) extra += `\n⬆️ 寵物升級 Lv.${res.old_level} ➔ Lv.${res.new_level}！`;
+          if (res.evolved && res.new_evolution) extra += `\n✨ 恭喜進化成【${res.new_evolution.name}】！`;
+          if (res.newly_unlocked_legendaries && res.newly_unlocked_legendaries.length > 0) {
+            extra += '\n🌟 達成傳說目標！解鎖：' + res.newly_unlocked_legendaries.map(l => `${l.name} (Lv.6)`).join('、') + '！';
+          }
+          if (extra) alert(extra.trim());
+        }, 1400);
+      } catch (e) {
+        alert(e.message);
+        document.getElementById('npc-quest-overlay').classList.add('hidden');
+        activeNpcQuest = null;
+        encounterActive = false;
+      }
+    }
 
     async function triggerRandomEncounter(tileType = 0) {
       encounterActive = true;
@@ -1652,6 +1788,14 @@
           }
         }
       }
+      if (!currentInteract) {
+        for (const npc of MAP_NPCS) {
+          if (dist(playerX, playerY, npc.x, npc.y) <= 1) {
+            currentInteract = { type: 'npc', data: npc };
+            break;
+          }
+        }
+      }
 
       const banner = document.getElementById('interact-banner');
       if (currentInteract) {
@@ -1672,6 +1816,9 @@
         } else if (currentInteract.type === 'house') {
           txt.textContent = `${currentInteract.data.label}`;
           btn.textContent = currentInteract.data.action === 'lobby' ? '進入遊戲大廳' : '進入商店';
+        } else if (currentInteract.type === 'npc') {
+          txt.textContent = `💬 遇到【${currentInteract.data.name}】！要聊聊嗎？（有機會觸發特別任務！）`;
+          btn.textContent = '💬 對話';
         }
         btn.onclick = triggerInteract;
       } else {
@@ -1705,6 +1852,14 @@
       } else if (currentInteract.type === 'house') {
         if (currentInteract.data.action === 'lobby') switchMode('lobby');
         else if (currentInteract.data.action === 'shop') openShopModal();
+      } else if (currentInteract.type === 'npc') {
+        const npc = currentInteract.data;
+        if (Date.now() > npc.cooldownUntil && Math.random() < 0.45) {
+          npc.cooldownUntil = Date.now() + 25000;
+          startNpcQuest(npc);
+        } else {
+          alert(`💬 ${npc.name}：「嗨 ${STUDENT.name}！在三甲世界冒險加油喔～（走動時偶爾會遇到我發布特別任務！）」`);
+        }
       } else if (currentInteract.type === 'stage') {
         startStageBattle(currentInteract.data);
       } else if (currentInteract.type === 'gym') {
