@@ -417,7 +417,7 @@
 
   <!-- Co-op Gym Raid Overlay -->
   <div id="gym-overlay" class="overlay hidden">
-    <div class="card" style="max-width:920px;">
+    <div class="card" style="max-width:1080px;width:96vw;">
       <div class="card-header">
         <div>
           <h2 style="margin:0;" id="g-title">道館名稱</h2>
@@ -426,9 +426,9 @@
         <button class="close-btn" onclick="leaveGym()">離開道館</button>
       </div>
 
-      <div style="display:grid;grid-template-columns:1.25fr 1fr;gap:14px;">
+      <div style="display:grid;grid-template-columns:1.55fr 1fr;gap:14px;">
         <div style="background:#0f172a;border:2px solid #334155;border-radius:14px;padding:12px;">
-          <canvas id="gym-arena-canvas" width="520" height="220" style="width:100%;height:auto;border-radius:12px;border:2px solid #facc15;display:block;margin-bottom:10px;background:#0f172a;"></canvas>
+          <canvas id="gym-arena-canvas" width="640" height="320" style="width:100%;height:auto;border-radius:12px;border:2px solid #facc15;display:block;margin-bottom:10px;background:#0f172a;"></canvas>
           <div style="display:flex;justify-content:space-between;font-weight:800;font-size:15px;">
             <span id="g-boss-name">Boss</span>
             <span style="color:#facc15;">HP <span id="g-boss-hp">0</span> / <span id="g-boss-max">0</span></span>
@@ -2639,84 +2639,84 @@
 
       // 2. Translucent Gym Dome + Cyan/Gold Light Beams from top ring
       ctx.save();
-      const domeGrad = ctx.createRadialGradient(W / 2, 34, 24, W / 2, H * 0.65, 260);
+      const domeGrad = ctx.createRadialGradient(W / 2, 42, 30, W / 2, H * 0.65, 340);
       domeGrad.addColorStop(0, 'rgba(103, 232, 249, 0.34)');
       domeGrad.addColorStop(0.65, 'rgba(56, 189, 248, 0.14)');
       domeGrad.addColorStop(1, 'rgba(15, 23, 42, 0.05)');
       ctx.fillStyle = domeGrad;
       ctx.beginPath();
-      ctx.ellipse(W / 2, H * 0.78, 245, 165, 0, Math.PI, 0);
+      ctx.ellipse(W / 2, H * 0.80, 300, 240, 0, Math.PI, 0);
       ctx.fill();
 
       // Team Emblem Banner in back pillar
       ctx.fillStyle = 'rgba(255,255,255,0.16)';
-      ctx.fillRect(W / 2 - 22, 34, 44, 128);
+      ctx.fillRect(W / 2 - 30, 44, 60, 195);
       ctx.fillStyle = teamColor;
       ctx.globalAlpha = 0.45;
-      ctx.fillRect(W / 2 - 14, 42, 28, 108);
+      ctx.fillRect(W / 2 - 20, 56, 40, 170);
       ctx.restore();
 
       // 3. Top Yellow Circular Gym Halo Ring
       ctx.save();
       ctx.fillStyle = '#eab308';
-      ctx.beginPath(); ctx.ellipse(W / 2, 26, 98, 18, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(W / 2, 34, 126, 24, 0, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#fef08a';
-      ctx.beginPath(); ctx.ellipse(W / 2, 22, 92, 14, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(W / 2, 28, 118, 19, 0, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#475569';
-      ctx.beginPath(); ctx.ellipse(W / 2, 24, 66, 9, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(W / 2, 30, 84, 12, 0, 0, Math.PI * 2); ctx.fill();
       ctx.restore();
 
       // 4. Bottom Circular Arena Platform with Yellow Outer Rim
       ctx.save();
       ctx.fillStyle = '#eab308';
-      ctx.beginPath(); ctx.ellipse(W / 2, H - 30, 235, 36, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(W / 2, H - 38, 290, 46, 0, 0, Math.PI * 2); ctx.fill();
       ctx.fillStyle = '#e2e8f0';
-      ctx.beginPath(); ctx.ellipse(W / 2, H - 33, 224, 30, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(W / 2, H - 42, 276, 38, 0, 0, Math.PI * 2); ctx.fill();
       ctx.strokeStyle = 'rgba(100, 116, 139, 0.35)';
       ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.ellipse(W / 2, H - 33, 150, 20, 0, 0, Math.PI * 2); ctx.stroke();
-      ctx.beginPath(); ctx.ellipse(W / 2, H - 33, 62, 9, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(W / 2, H - 42, 185, 25, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.beginPath(); ctx.ellipse(W / 2, H - 42, 76, 11, 0, 0, Math.PI * 2); ctx.stroke();
       ctx.restore();
 
       // 5. Boss + CP & Heart Gauge on Center Arena
       if (g) {
         const hpRatio = g.max_hp > 0 ? g.current_hp / g.max_hp : 0;
-        const bossShake = (gymHitEffect && gymHitEffect.frames > 0) ? Math.sin(gymHitEffect.frames * 2.2) * 5 : 0;
+        const bossShake = (gymHitEffect && gymHitEffect.frames > 0) ? Math.sin(gymHitEffect.frames * 2.2) * 6 : 0;
         const bossBob = Math.sin(t * 3.5) * 3;
         const bossX = W / 2 + bossShake;
-        const bossY = H - 72 + bossBob;
-        drawPetSprite(ctx, g.boss_sprite, bossX, bossY, 90);
+        const bossY = H - 102 + bossBob;
+        drawPetSprite(ctx, g.boss_sprite, bossX, bossY, 122);
 
         // CP & Heart HP floating above Boss (Pokemon GO Gym style)
         const cp = Math.max(100, g.current_hp + g.boss_lv * 120);
-        ctx.font = 'bold 14px sans-serif';
+        ctx.font = 'bold 16px sans-serif';
         ctx.textAlign = 'center';
         ctx.fillStyle = '#0f172a';
-        ctx.fillText(`CP ${cp}`, W / 2 + 1, bossY - 62);
+        ctx.fillText(`CP ${cp}`, W / 2 + 1, bossY - 82);
         ctx.fillStyle = '#ffffff';
-        ctx.fillText(`CP ${cp}`, W / 2, bossY - 63);
-        drawGymHeart(ctx, W / 2, bossY - 46, 22, hpRatio);
+        ctx.fillText(`CP ${cp}`, W / 2, bossY - 83);
+        drawGymHeart(ctx, W / 2, bossY - 62, 26, hpRatio);
       }
 
       // 6. Player's Pet (Front-Left) & Top Teammate Pet (Front-Right) on Arena
       if (STUDENT && STUDENT.pet) {
         const pBob = Math.sin(t * 5) * 2;
-        const px = 115, py = H - 56 + pBob;
-        drawPetSprite(ctx, STUDENT.pet.sprite, px, py, 64, true, 0, STUDENT.equipped);
-        ctx.font = 'bold 11px sans-serif';
+        const px = 140, py = H - 72 + pBob;
+        drawPetSprite(ctx, STUDENT.pet.sprite, px, py, 82, true, 0, STUDENT.equipped);
+        ctx.font = 'bold 13px sans-serif';
         ctx.textAlign = 'center';
         ctx.fillStyle = '#fde047';
-        ctx.fillText(`${STUDENT.name} (${STUDENT.pet.name})`, px, H - 8);
+        ctx.fillText(`${STUDENT.name} (${STUDENT.pet.name})`, px, H - 10);
       }
       if (gymLastState && gymLastState.leaderboard && gymLastState.leaderboard.length > 0) {
         const mate = gymLastState.leaderboard.find(r => !STUDENT || r.student_id !== STUDENT.id);
         if (mate) {
-          const mx = W - 115, my = H - 56 + Math.sin(t * 4.5 + 1) * 2;
-          drawPetSprite(ctx, 'spark_2', mx, my, 56, false);
-          ctx.font = 'bold 11px sans-serif';
+          const mx = W - 140, my = H - 72 + Math.sin(t * 4.5 + 1) * 2;
+          drawPetSprite(ctx, 'spark_2', mx, my, 74, false);
+          ctx.font = 'bold 13px sans-serif';
           ctx.textAlign = 'center';
           ctx.fillStyle = '#7dd3fc';
-          ctx.fillText(`隊友 ${mate.student_name}`, mx, H - 8);
+          ctx.fillText(`隊友 ${mate.student_name}`, mx, H - 10);
         }
       }
 
@@ -2724,15 +2724,15 @@
       if (gymHitEffect && gymHitEffect.frames > 0) {
         ctx.save();
         ctx.strokeStyle = gymHitEffect.isCrit ? '#facc15' : '#38bdf8';
-        ctx.lineWidth = gymHitEffect.isCrit ? 7 : 4;
+        ctx.lineWidth = gymHitEffect.isCrit ? 8 : 5;
         ctx.beginPath();
-        ctx.moveTo(130, H - 62);
-        ctx.lineTo(W / 2, H - 72);
+        ctx.moveTo(160, H - 78);
+        ctx.lineTo(W / 2, H - 102);
         ctx.stroke();
-        ctx.font = 'bold 20px sans-serif';
+        ctx.font = 'bold 24px sans-serif';
         ctx.textAlign = 'center';
         ctx.fillStyle = gymHitEffect.isCrit ? '#fde047' : '#ffffff';
-        ctx.fillText(`-${gymHitEffect.damage}${gymHitEffect.isCrit ? ' 暴擊!' : ''}`, W / 2 + 44, H - 104 - (20 - gymHitEffect.frames));
+        ctx.fillText(`-${gymHitEffect.damage}${gymHitEffect.isCrit ? ' 暴擊!' : ''}`, W / 2 + 56, H - 135 - (22 - gymHitEffect.frames));
         ctx.restore();
         gymHitEffect.frames--;
       }
