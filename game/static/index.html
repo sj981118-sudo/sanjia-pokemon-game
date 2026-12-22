@@ -2760,7 +2760,7 @@
       document.getElementById('b-enemy-lv').textContent = stage.enemy_lv;
       document.getElementById('b-player-name').textContent = p.name;
       document.getElementById('b-player-lv').textContent = p.level;
-      document.getElementById('b-player-skill').textContent = `${p.skill_icon} ${p.skill_name}`;
+      document.getElementById('b-player-skill').textContent = p.ult_unlocked ? `${p.ult_icon} ${p.ult_name} (終極)` : `${p.skill_icon} ${p.skill_name}`;
 
       const ec = document.getElementById('enemy-battle-canvas');
       ec.getContext('2d').clearRect(0, 0, 210, 210);
@@ -2881,7 +2881,7 @@
         battleState.playerHp = Math.max(1, Math.round(p.max_hp * hpRatio));
         document.getElementById('b-player-name').textContent = p.name;
         document.getElementById('b-player-lv').textContent = p.level;
-        document.getElementById('b-player-skill').textContent = `${p.skill_icon} ${p.skill_name}`;
+        document.getElementById('b-player-skill').textContent = p.ult_unlocked ? `${p.ult_icon} ${p.ult_name} (終極)` : `${p.skill_icon} ${p.skill_name}`;
         const pc = document.getElementById('player-battle-canvas');
         pc.getContext('2d').clearRect(0, 0, 230, 230);
         drawPetSprite(pc.getContext('2d'), p.sprite, 115, 115, 180, false, 0, STUDENT.equipped);
@@ -2993,16 +2993,33 @@
           dmg = Math.round(dmg * 1.45);
           skillMsg = ' 💪【四臂連擊】四拳連打 +45% 傷害！';
         } else if (p.pet_id === 'kyogre') {
-          dmg = Math.round(dmg * 1.6);
-          bs.playerHp = Math.min(bs.playerMaxHp, bs.playerHp + 18);
-          skillMsg = ' 🌊【根源波動】傳說海嘯 1.6 倍傷害＋回復 18 HP！';
+          if (p.ult_unlocked) {
+            dmg = Math.round(dmg * 2.4);
+            bs.playerHp = Math.min(bs.playerMaxHp, bs.playerHp + 35);
+            skillMsg = ' 🔱【Lv.15 終極大招・太古海嘯】2.4 倍神罰＋回復 35 HP！';
+          } else {
+            dmg = Math.round(dmg * 1.6);
+            bs.playerHp = Math.min(bs.playerMaxHp, bs.playerHp + 18);
+            skillMsg = ' 🌊【根源波動】傳說海嘯 1.6 倍傷害＋回復 18 HP！';
+          }
         } else if (p.pet_id === 'groudon') {
-          dmg = Math.round(dmg * 1.8);
-          skillMsg = ' 🌋【斷崖之劍】傳說岩漿 1.8 倍毀滅一擊！';
+          if (p.ult_unlocked) {
+            dmg = Math.round(dmg * 2.6) + 25;
+            skillMsg = ' ☄️【Lv.15 終極大招・創世熔岩】2.6 倍神罰＋25 真實灼傷！';
+          } else {
+            dmg = Math.round(dmg * 1.8);
+            skillMsg = ' 🌋【斷崖之劍】傳說岩漿 1.8 倍毀滅一擊！';
+          }
         } else if (p.pet_id === 'lugia') {
-          dmg = Math.round(dmg * 1.55);
-          if (Math.random() < 0.30) { bs.enemyFrozen = true; skillMsg = ' 🌪️【空中爆破】1.55 倍風暴＋吹飛對手！'; }
-          else skillMsg = ' 🌪️【空中爆破】1.55 倍銀翼衝擊！';
+          if (p.ult_unlocked) {
+            dmg = Math.round(dmg * 2.4);
+            bs.enemyFrozen = true;
+            skillMsg = ' 🌌【Lv.15 終極大招・蒼穹神翼】2.4 倍星辰風暴＋100% 冰凍！';
+          } else {
+            dmg = Math.round(dmg * 1.55);
+            if (Math.random() < 0.30) { bs.enemyFrozen = true; skillMsg = ' 🌪️【空中爆破】1.55 倍風暴＋吹飛對手！'; }
+            else skillMsg = ' 🌪️【空中爆破】1.55 倍銀翼衝擊！';
+          }
         }
 
         bs.enemyHp = Math.max(0, bs.enemyHp - dmg);
@@ -3010,7 +3027,8 @@
         if (bs.catchablePetId && !bs.catchOffered && bs.enemyHp <= 0) {
           bs.enemyHp = 1;
         }
-        playAttackVFX(true, p.color || '#facc15', dmg, isCrit, p);
+        const vfxPet = p.ult_unlocked ? { ...p, skill_name: p.ult_name, skill_icon: p.ult_icon } : p;
+        playAttackVFX(true, p.color || '#facc15', dmg, isCrit || p.ult_unlocked, vfxPet);
         document.getElementById('enemy-battle-canvas').classList.add('shake');
         setTimeout(() => document.getElementById('enemy-battle-canvas').classList.remove('shake'), 400);
         let extra = '';
@@ -3737,6 +3755,11 @@
             <div style="margin-top:6px;font-size:13px;color:#38bdf8;">
               ${p.skill_icon} 專屬技能【<b>${p.skill_name}</b>】：${p.skill_desc}
             </div>
+            ${p.ult_name ? `
+              <div style="margin-top:4px;font-size:13px;color:${p.ult_unlocked ? '#facc15' : '#94a3b8'};">
+                ${p.ult_unlocked ? '🔓' : '🔒'} Lv.15 終極大招【<b>${p.ult_icon} ${p.ult_name}</b>】：${p.ult_desc}
+              </div>
+            ` : ''}
             <div style="margin-top:6px;font-size:13px;color:#fde047;">
               目前裝備（最多2件）：${STUDENT.equipped.length ? STUDENT.equipped.map(id => CONFIG.items[id].icon + CONFIG.items[id].name).join('、') : '無'}
             </div>
