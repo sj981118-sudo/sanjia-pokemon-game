@@ -436,6 +436,18 @@ ITEMS = {
         "crit_pct": 20,
         "price": 550,
     },
+    "mythic_sword": {
+        "id": "mythic_sword",
+        "name": "三甲究極神劍",
+        "icon": "⚔️",
+        "rarity": "神話",
+        "desc": "終極神話聖劍：生命 +120、攻擊 +40、經驗 +50%、暴擊 +35%！",
+        "atk_bonus": 40,
+        "hp_bonus": 120,
+        "exp_pct": 50,
+        "crit_pct": 35,
+        "price": 1000,
+    },
 }
 
 # Room furniture & decorations (purchased with Gold, placed in "我的小屋")
