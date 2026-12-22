@@ -693,6 +693,13 @@ export function drawPetSprite(ctx, spriteId, cx, cy, size = 64, flip = false, bo
       px(ctx, ox + 7, oy - 1, 2, 1, '#ef4444', s);
       px(ctx, ox + 10, oy - 1, 1, 1, '#fde047', s);
     }
+    if (equipped.includes('mythic_sword')) {
+      // Glowing mythic blade held on the right side
+      px(ctx, ox + 13, oy + 4, 1, 5, '#38bdf8', s);
+      px(ctx, ox + 13, oy + 3, 1, 1, '#e0f2fe', s);
+      px(ctx, ox + 12, oy + 9, 3, 1, '#facc15', s);
+      px(ctx, ox + 13, oy + 10, 1, 2, '#78350f', s);
+    }
   }
   ctx.restore();
 }
