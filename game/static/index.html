@@ -141,8 +141,8 @@
     }
     .enemy-platform { width: 200px; height: 64px; right: 12%; top: 38%; }
     .player-platform { width: 230px; height: 74px; left: 10%; bottom: 14%; }
-    #enemy-battle-canvas { position: absolute; right: 14%; top: 12%; pointer-events: none; transition: transform 0.15s; }
-    #player-battle-canvas { position: absolute; left: 12%; bottom: 18%; pointer-events: none; transition: transform 0.15s; }
+    #enemy-battle-canvas { position: absolute; right: 12%; top: 6%; pointer-events: none; transition: transform 0.15s; }
+    #player-battle-canvas { position: absolute; left: 10%; bottom: 14%; pointer-events: none; transition: transform 0.15s; }
 
     .battle-bottom {
       background: #1e293b; border-top: 5px solid #475569; padding: 14px 18px;
@@ -353,10 +353,10 @@
       </div>
 
       <div class="platform enemy-platform"></div>
-      <canvas id="enemy-battle-canvas" width="150" height="150"></canvas>
+      <canvas id="enemy-battle-canvas" width="210" height="210"></canvas>
 
       <div class="platform player-platform"></div>
-      <canvas id="player-battle-canvas" width="160" height="160"></canvas>
+      <canvas id="player-battle-canvas" width="230" height="230"></canvas>
 
       <div class="battle-hud-box player-hud">
         <div style="display:flex;justify-content:space-between;font-weight:800;">
@@ -2648,12 +2648,12 @@
       document.getElementById('b-player-skill').textContent = `${p.skill_icon} ${p.skill_name}`;
 
       const ec = document.getElementById('enemy-battle-canvas');
-      ec.getContext('2d').clearRect(0, 0, 150, 150);
-      drawPetSprite(ec.getContext('2d'), rolled.sprite, 75, 75, 110);
+      ec.getContext('2d').clearRect(0, 0, 210, 210);
+      drawPetSprite(ec.getContext('2d'), rolled.sprite, 105, 105, 165);
 
       const pc = document.getElementById('player-battle-canvas');
-      pc.getContext('2d').clearRect(0, 0, 160, 160);
-      drawPetSprite(pc.getContext('2d'), p.sprite, 80, 80, 120, false, 0, STUDENT.equipped);
+      pc.getContext('2d').clearRect(0, 0, 230, 230);
+      drawPetSprite(pc.getContext('2d'), p.sprite, 115, 115, 180, false, 0, STUDENT.equipped);
 
       updateBattleBars();
       renderBattleQuestion();
@@ -3085,8 +3085,8 @@
             document.getElementById('b-catch-badge').classList.toggle('hidden', !rolled.catchablePetId);
             document.getElementById('b-enemy-lv').textContent = bs.stage.enemy_lv + (bs.wave - 1);
             const ec = document.getElementById('enemy-battle-canvas');
-            ec.getContext('2d').clearRect(0, 0, 150, 150);
-            drawPetSprite(ec.getContext('2d'), rolled.sprite, 75, 75, 110);
+            ec.getContext('2d').clearRect(0, 0, 210, 210);
+            drawPetSprite(ec.getContext('2d'), rolled.sprite, 105, 105, 165);
             updateBattleBars();
           }
           bs.locked = false;

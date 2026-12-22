@@ -113,44 +113,52 @@ export function drawPetSprite(ctx, spriteId, cx, cy, size = 64, flip = false, bo
     px(ctx, ox + 5, oy + 6, 1, 1, '#fff', s);
     px(ctx, ox + 9, oy + 6, 1, 1, '#fff', s);
   } else if (family === 'aqua') {
-    // Shell
-    px(ctx, ox + 3, oy + 7, 10, 6, pal.dark, s);
+    // Shell with multi-tone ribs & outline
+    pxBox(ctx, ox + 3, oy + 7, 10, 6, pal.dark, '#0f172a', s);
     px(ctx, ox + 4, oy + 8, 8, 4, pal.accent, s);
+    px(ctx, ox + 5, oy + 8, 6, 1.5, '#fef9c3', s); // shell highlight
+    px(ctx, ox + 7.5, oy + 8, 1, 4, pal.dark, s); // shell ridge
     if (stage >= 2) {
-      px(ctx, ox + 2, oy + 6, 3, 2, pal.light, s); // cannons / spikes
-      px(ctx, ox + 11, oy + 6, 3, 2, pal.light, s);
+      pxBox(ctx, ox + 2, oy + 6, 3, 2, pal.light, '#0f172a', s);
+      pxBox(ctx, ox + 11, oy + 6, 3, 2, pal.light, '#0f172a', s);
     }
     if (stage === 3) {
-      px(ctx, ox + 6, oy + 2, 4, 2, pal.accent, s); // sea crown
+      px(ctx, ox + 6, oy + 2, 4, 2, pal.accent, s);
     }
-    // Head
-    px(ctx, ox + 5, oy + 3, 6, 5, pal.main, s);
-    px(ctx, ox + 6, oy + 4, 4, 3, pal.light, s);
+    // Head with cheek & brow highlights
+    pxBox(ctx, ox + 5, oy + 3, 6, 5, pal.main, '#0f172a', s);
+    px(ctx, ox + 6, oy + 3.5, 4, 1.5, pal.light, s);
+    px(ctx, ox + 6, oy + 6.5, 4, 1, pal.dark, s);
     // Feet
-    px(ctx, ox + 4, oy + 13, 3, 2, pal.main, s);
-    px(ctx, ox + 9, oy + 13, 3, 2, pal.main, s);
-    // Eyes
-    px(ctx, ox + 6, oy + 5, 1, 2, pal.eye, s);
-    px(ctx, ox + 9, oy + 5, 1, 2, pal.eye, s);
+    pxBox(ctx, ox + 4, oy + 13, 3, 2, pal.main, '#0f172a', s);
+    pxBox(ctx, ox + 9, oy + 13, 3, 2, pal.main, '#0f172a', s);
+    // Eyes with white glint
+    px(ctx, ox + 6, oy + 5, 1.5, 2, pal.eye, s);
+    px(ctx, ox + 8.5, oy + 5, 1.5, 2, pal.eye, s);
+    px(ctx, ox + 6, oy + 5, 0.8, 0.8, '#fff', s);
+    px(ctx, ox + 8.5, oy + 5, 0.8, 0.8, '#fff', s);
   } else if (family === 'leaf') {
-    // Leaf / wings
-    px(ctx, ox + 6, oy + 1, 4, 3, pal.accent, s);
+    // Leaf / wings with vein highlights
+    pxBox(ctx, ox + 6, oy + 1, 4, 3, pal.accent, '#0f172a', s);
+    px(ctx, ox + 7, oy + 1.5, 2, 2, '#fef9c3', s);
     if (stage >= 2) {
-      px(ctx, ox + 1, oy + 6, 3, 5, pal.light, s);
-      px(ctx, ox + 12, oy + 6, 3, 5, pal.light, s);
+      pxBox(ctx, ox + 1, oy + 6, 3, 5, pal.light, '#0f172a', s);
+      pxBox(ctx, ox + 12, oy + 6, 3, 5, pal.light, '#0f172a', s);
     }
     if (stage === 3) {
       px(ctx, ox + 5, oy + 0, 6, 2, pal.accent, s);
-      px(ctx, ox + 0, oy + 4, 3, 6, pal.main, s);
-      px(ctx, ox + 13, oy + 4, 3, 6, pal.main, s);
+      pxBox(ctx, ox + 0, oy + 4, 3, 6, pal.main, '#0f172a', s);
+      pxBox(ctx, ox + 13, oy + 4, 3, 6, pal.main, '#0f172a', s);
     }
-    // Body
-    px(ctx, ox + 4, oy + 4, 8, 6, pal.main, s);
-    px(ctx, ox + 5, oy + 10, 6, 4, pal.dark, s);
+    // Body with multi-tone shading
+    pxBox(ctx, ox + 4, oy + 4, 8, 6, pal.main, '#0f172a', s);
+    px(ctx, ox + 5, oy + 4.5, 4, 1.5, pal.light, s);
+    pxBox(ctx, ox + 5, oy + 10, 6, 4, pal.dark, '#0f172a', s);
     px(ctx, ox + 6, oy + 10, 4, 3, pal.light, s);
+    px(ctx, ox + 7, oy + 11, 2, 1, '#fff', s);
     // Legs
-    px(ctx, ox + 5, oy + 14, 2, 2, pal.dark, s);
-    px(ctx, ox + 9, oy + 14, 2, 2, pal.dark, s);
+    pxBox(ctx, ox + 5, oy + 14, 2, 2, pal.dark, '#0f172a', s);
+    pxBox(ctx, ox + 9, oy + 14, 2, 2, pal.dark, '#0f172a', s);
     // Eyes
     px(ctx, ox + 5, oy + 6, 2, 2, pal.eye, s);
     px(ctx, ox + 9, oy + 6, 2, 2, pal.eye, s);
@@ -158,33 +166,35 @@ export function drawPetSprite(ctx, spriteId, cx, cy, size = 64, flip = false, bo
     px(ctx, ox + 9, oy + 6, 1, 1, '#fff', s);
   } else if (family === 'spark') {
     // Long Pikachu-like ears
-    px(ctx, ox + 3, oy + 1, 2, 4, pal.main, s);
-    px(ctx, ox + 3, oy + 1, 2, 1, pal.eye, s);
-    px(ctx, ox + 11, oy + 1, 2, 4, pal.main, s);
-    px(ctx, ox + 11, oy + 1, 2, 1, pal.eye, s);
+    pxBox(ctx, ox + 3, oy + 1, 2, 4, pal.main, '#0f172a', s);
+    px(ctx, ox + 3, oy + 1, 2, 1.2, pal.eye, s);
+    pxBox(ctx, ox + 11, oy + 1, 2, 4, pal.main, '#0f172a', s);
+    px(ctx, ox + 11, oy + 1, 2, 1.2, pal.eye, s);
     // Lightning tail
-    px(ctx, ox + 12, oy + 9, 2, 3, pal.dark, s);
-    px(ctx, ox + 13, oy + 7, 2, 3, pal.main, s);
+    pxBox(ctx, ox + 12, oy + 9, 2, 3, pal.dark, '#0f172a', s);
+    pxBox(ctx, ox + 13, oy + 7, 2, 3, pal.main, '#0f172a', s);
     if (stage >= 2) {
       px(ctx, ox + 1, oy + 7, 2, 4, pal.accent, s);
     }
     if (stage === 3) {
       px(ctx, ox + 5, oy + 0, 6, 2, pal.accent, s);
     }
-    // Head & body
-    px(ctx, ox + 4, oy + 4, 8, 6, pal.main, s);
-    px(ctx, ox + 5, oy + 10, 6, 4, pal.main, s);
+    // Head & body with highlight + belly patch
+    pxBox(ctx, ox + 4, oy + 4, 8, 6, pal.main, '#0f172a', s);
+    pxBox(ctx, ox + 5, oy + 10, 6, 4, pal.main, '#0f172a', s);
+    px(ctx, ox + 5, oy + 4.5, 4, 1.5, pal.light, s);
+    px(ctx, ox + 6, oy + 10.5, 4, 3, pal.light, s);
     // Red cheeks
-    px(ctx, ox + 4, oy + 8, 2, 1, pal.accent, s);
-    px(ctx, ox + 10, oy + 8, 2, 1, pal.accent, s);
+    px(ctx, ox + 4, oy + 8, 2, 1.2, pal.accent, s);
+    px(ctx, ox + 10, oy + 8, 2, 1.2, pal.accent, s);
     // Eyes
     px(ctx, ox + 5, oy + 6, 2, 2, pal.eye, s);
     px(ctx, ox + 9, oy + 6, 2, 2, pal.eye, s);
     px(ctx, ox + 5, oy + 6, 1, 1, '#fff', s);
     px(ctx, ox + 9, oy + 6, 1, 1, '#fff', s);
     // Feet
-    px(ctx, ox + 5, oy + 14, 2, 2, pal.dark, s);
-    px(ctx, ox + 9, oy + 14, 2, 2, pal.dark, s);
+    pxBox(ctx, ox + 5, oy + 14, 2, 2, pal.dark, '#0f172a', s);
+    pxBox(ctx, ox + 9, oy + 14, 2, 2, pal.dark, '#0f172a', s);
   } else if (family === 'ice') {
     // Ice crest & majestic wings
     px(ctx, ox + 6, oy + 1 - (stage - 1), 4, 2 + (stage - 1), pal.light, s);
@@ -402,31 +412,38 @@ export function drawPetSprite(ctx, spriteId, cx, cy, size = 64, flip = false, bo
     px(ctx, ox + 9, oy + 6, 2, 2, '#ef4444', s);
     px(ctx, ox + 4, oy + 13, 8, 2, '#334155', s); // base
   } else if (family === 'kyogre') {
-    // 深海滄鯨王 (modeled after 傳奇寶可夢的圖鑑.jpg: deep ocean blue, white belly, glowing red lines, wide fins)
-    pxBox(ctx, ox + 0, oy + 5, 4, 4, '#1e40af', '#0f172a', s); // left fin
-    pxBox(ctx, ox + 12, oy + 5, 4, 4, '#1e40af', '#0f172a', s); // right fin
+    // 深海滄鯨王 (multi-tone blue shading, white belly, glowing red markings & fin stripes)
+    pxBox(ctx, ox + 0, oy + 5, 4, 4, '#1e40af', '#0f172a', s);
+    pxBox(ctx, ox + 12, oy + 5, 4, 4, '#1e40af', '#0f172a', s);
+    px(ctx, ox + 0.5, oy + 5.5, 3, 1, '#3b82f6', s);
+    px(ctx, ox + 12.5, oy + 5.5, 3, 1, '#3b82f6', s);
     pxBox(ctx, ox + 3, oy + 3, 10, 8, '#1d4ed8', '#0f172a', s);
-    px(ctx, ox + 5, oy + 2, 6, 2, '#3b82f6', s);
-    px(ctx, ox + 4, oy + 8, 8, 3, '#f8fafc', s); // crisp white belly
-    px(ctx, ox + 0, oy + 6, 3, 1, '#ef4444', s); // red energy lines on fins
-    px(ctx, ox + 13, oy + 6, 3, 1, '#ef4444', s);
-    px(ctx, ox + 4, oy + 4, 2, 2, '#ef4444', s); // red brow markings
+    px(ctx, ox + 5, oy + 2, 6, 2.5, '#60a5fa', s); // top highlight
+    px(ctx, ox + 4, oy + 5, 8, 2, '#2563eb', s);
+    px(ctx, ox + 4, oy + 8, 8, 3, '#f8fafc', s); // white belly
+    px(ctx, ox + 5, oy + 10, 6, 1, '#cbd5e1', s); // belly shadow
+    px(ctx, ox + 0, oy + 6.5, 3, 1, '#ef4444', s);
+    px(ctx, ox + 13, oy + 6.5, 3, 1, '#ef4444', s);
+    px(ctx, ox + 4, oy + 4, 2, 2, '#ef4444', s);
     px(ctx, ox + 10, oy + 4, 2, 2, '#ef4444', s);
-    pxBox(ctx, ox + 5, oy + 12, 2, 2, '#1e40af', '#0f172a', s); // tail flukes
+    pxBox(ctx, ox + 5, oy + 12, 2, 2, '#1e40af', '#0f172a', s);
     pxBox(ctx, ox + 9, oy + 12, 2, 2, '#1e40af', '#0f172a', s);
-    px(ctx, ox + 5, oy + 6, 2, 1, '#fde047', s);
-    px(ctx, ox + 9, oy + 6, 2, 1, '#fde047', s);
+    px(ctx, ox + 5, oy + 6, 2, 1.2, '#fde047', s);
+    px(ctx, ox + 9, oy + 6, 2, 1.2, '#fde047', s);
   } else if (family === 'groudon') {
-    // 赤焰地神龍 (modeled after 傳奇寶可夢的圖鑑.jpg: crimson armor, dark joints, glowing gold lines, white claws)
+    // 赤焰地神龍 (multi-tone crimson armor, dark joints, glowing gold lines, white claws)
     pxBox(ctx, ox + 5, oy + 1, 2, 2, '#f8fafc', '#0f172a', s);
     pxBox(ctx, ox + 9, oy + 1, 2, 2, '#f8fafc', '#0f172a', s);
     pxBox(ctx, ox + 1, oy + 6, 3, 4, '#dc2626', '#0f172a', s);
     pxBox(ctx, ox + 12, oy + 6, 3, 4, '#dc2626', '#0f172a', s);
+    px(ctx, ox + 1.5, oy + 6.5, 2, 1.5, '#f87171', s);
+    px(ctx, ox + 12.5, oy + 6.5, 2, 1.5, '#f87171', s);
     pxBox(ctx, ox + 3, oy + 6, 10, 6, '#b91c1c', '#0f172a', s);
     pxBox(ctx, ox + 4, oy + 3, 8, 4, '#dc2626', '#0f172a', s);
-    px(ctx, ox + 5, oy + 7, 6, 2, '#1e293b', s); // dark joint
-    px(ctx, ox + 6, oy + 7, 4, 1, '#fde047', s); // magma line
-    px(ctx, ox + 1, oy + 10, 2, 1, '#f8fafc', s); // white claws
+    px(ctx, ox + 5, oy + 3.5, 6, 1.2, '#f87171', s); // crest highlight
+    px(ctx, ox + 5, oy + 7, 6, 2.2, '#1e293b', s);
+    px(ctx, ox + 6, oy + 7.5, 4, 1, '#fde047', s);
+    px(ctx, ox + 1, oy + 10, 2, 1, '#f8fafc', s);
     px(ctx, ox + 13, oy + 10, 2, 1, '#f8fafc', s);
     px(ctx, ox + 5, oy + 11, 6, 2, '#fef3c7', s);
     pxBox(ctx, ox + 4, oy + 12, 3, 3, '#991b1b', '#0f172a', s);
@@ -434,9 +451,11 @@ export function drawPetSprite(ctx, spriteId, cx, cy, size = 64, flip = false, bo
     px(ctx, ox + 5, oy + 4, 2, 2, '#fde047', s);
     px(ctx, ox + 9, oy + 4, 2, 2, '#fde047', s);
   } else if (family === 'lugia') {
-    // 銀翼海神鳥 (modeled after 傳奇寶可夢的圖鑑.jpg: silver-white body, navy eye masks, wide wings)
+    // 銀翼海神鳥 (silver-white body, grey wing shading, navy eye masks, blue belly)
     pxBox(ctx, ox + 0, oy + 4, 5, 4, '#f8fafc', '#0f172a', s);
     pxBox(ctx, ox + 11, oy + 4, 5, 4, '#f8fafc', '#0f172a', s);
+    px(ctx, ox + 0.5, oy + 6.5, 4, 1.5, '#cbd5e1', s);
+    px(ctx, ox + 11.5, oy + 6.5, 4, 1.5, '#cbd5e1', s);
     pxBox(ctx, ox + 5, oy + 7, 6, 6, '#f8fafc', '#0f172a', s);
     pxBox(ctx, ox + 6, oy + 1, 4, 5, '#f8fafc', '#0f172a', s);
     px(ctx, ox + 5, oy + 2, 2, 2, '#1e40af', s);
@@ -444,6 +463,7 @@ export function drawPetSprite(ctx, spriteId, cx, cy, size = 64, flip = false, bo
     px(ctx, ox + 6, oy + 3, 1, 1, '#0f172a', s);
     px(ctx, ox + 9, oy + 3, 1, 1, '#0f172a', s);
     px(ctx, ox + 6, oy + 8, 4, 4, '#3b82f6', s);
+    px(ctx, ox + 7, oy + 8.5, 2, 2, '#60a5fa', s);
     px(ctx, ox + 7, oy + 0, 2, 2, '#1e40af', s);
     pxBox(ctx, ox + 4, oy + 13, 3, 2, '#cbd5e1', '#0f172a', s);
     pxBox(ctx, ox + 9, oy + 13, 3, 2, '#cbd5e1', '#0f172a', s);
