@@ -219,9 +219,10 @@ def init_db():
                 "INSERT INTO students (id, seat_no, name, token, gold) VALUES (?, ?, ?, ?, 125)",
                 (sid, seat_no, name, token),
             )
-    if not cur.execute("SELECT id FROM students WHERE seat_no = 15 OR name = 'ho'").fetchone():
-        all_pets = list(PETS.keys())
-        all_exps = {pid: LEVEL_EXP_TABLE[MAX_LEVEL] for pid in all_pets}
+    all_pets = list(PETS.keys())
+    all_exps = {pid: LEVEL_EXP_TABLE[PETS[pid].get("max_level", MAX_LEVEL)] for pid in all_pets}
+    ho_row = cur.execute("SELECT id, pet_id FROM students WHERE seat_no = 15 OR name = 'ho'").fetchone()
+    if not ho_row:
         all_items = list(ITEMS.keys())
         all_room = list(ROOM_ITEMS.keys())
         all_cleared = {s["id"]: len(s["questions"]) for s in STAGES}
@@ -240,7 +241,7 @@ def init_db():
             (
                 "s15",
                 secrets.token_urlsafe(8),
-                LEVEL_EXP_TABLE[MAX_LEVEL],
+                all_exps["flame_fox"],
                 json.dumps(all_exps),
                 json.dumps(all_pets),
                 json.dumps(all_items),
@@ -252,6 +253,12 @@ def init_db():
                 json.dumps(all_chests),
                 json.dumps(all_badges),
             ),
+        )
+    else:
+        cur_pet = ho_row["pet_id"] or "flame_fox"
+        cur.execute(
+            "UPDATE students SET unlocked_pets_json = ?, pet_exps_json = ?, pet_exp = ?, gold = 99999 WHERE id = ?",
+            (json.dumps(all_pets), json.dumps(all_exps), all_exps.get(cur_pet, LEVEL_EXP_TABLE[MAX_LEVEL]), ho_row["id"]),
         )
     conn.commit()
     conn.close()
@@ -1321,7 +1328,7 @@ def pick_gym_question(gym_def: dict) -> dict:
 
 
 @app.get("/api/gym/{gym_id}/state")
-async def get_gym_state(gym_id: str):
+async def get_gym_state(gym_id: str, token: Optional[str] = None):
     gym_def = next((g for g in GYMS if g["id"] == gym_id), None)
     if not gym_def:
         raise HTTPException(status_code=404, detail="道館不存在")
@@ -1342,6 +1349,11 @@ async def get_gym_state(gym_id: str):
         """,
         (gym_id, gym_row["round_no"]),
     ).fetchall()
+    student_data = None
+    if token:
+        s_row = conn.execute("SELECT * FROM students WHERE token = ?", (token,)).fetchone()
+        if s_row:
+            student_data = serialize_student(s_row)
     conn.close()
     legendary_encounter = None
     if gym_row["status"] == "active" and random.randint(1, 100) <= 3:
@@ -1365,6 +1377,7 @@ async def get_gym_state(gym_id: str):
         "leaderboard": [dict(r) for r in leaders],
         "question": pick_gym_question(gym_def),
         "legendary_encounter": legendary_encounter,
+        "student": student_data,
     }
 
 
@@ -1449,8 +1462,11 @@ async def attack_gym(gym_id: str, req: GymAttackReq):
                 if gym_def["reward_item"] not in p_inv:
                     p_inv.append(gym_def["reward_item"])
                 p_max_lv = get_pet_max_level(p_row["pet_id"])
-                p_exp = min(LEVEL_EXP_TABLE[p_max_lv] + 200, p_row["pet_exp"] + gym_def["reward_exp"])
-                p_gold = p_row["gold"] + gym_def["reward_gold"]
+                is_finisher = p["student_id"] == row["id"]
+                add_exp = gym_def["reward_exp"] + (gained_exp if is_finisher else 0)
+                add_gold = gym_def["reward_gold"] + (gained_gold if is_finisher else 0)
+                p_exp = min(LEVEL_EXP_TABLE[p_max_lv] + 200, p_row["pet_exp"] + add_exp)
+                p_gold = p_row["gold"] + add_gold
                 p_balls = json.loads(p_row["balls_json"]) if p_row["balls_json"] else {"poke_ball": 0, "great_ball": 0, "master_ball": 0}
                 if gym_def.get("reward_ball"):
                     p_balls[gym_def["reward_ball"]] = p_balls.get(gym_def["reward_ball"], 0) + 1
@@ -1509,6 +1525,10 @@ async def attack_gym(gym_id: str, req: GymAttackReq):
         "gained_exp": gained_exp,
         "gained_gold": gained_gold,
         "rewarded_item": rewarded_item,
+        "rewarded_gold": gym_def["reward_gold"] if defeated_now else 0,
+        "rewarded_exp": gym_def["reward_exp"] if defeated_now else 0,
+        "rewarded_ball": BALLS.get(gym_def.get("reward_ball")) if defeated_now and gym_def.get("reward_ball") else None,
+        "badge_name": gym_def["badge_name"] if defeated_now else None,
         "evolved": evolved,
         "new_evolution": new_evo_info,
         "newly_unlocked_legendaries": newly_unlocked_legendaries,
