@@ -700,13 +700,13 @@
     function saveProgressToLocal(st) {
       if (!st || !st.seat_no) return;
       try {
-        localStorage.setItem(`sanjia_save_${st.seat_no}`, JSON.stringify({
+        localStorage.setItem(`sanjia_save_v2_${st.seat_no}`, JSON.stringify({
           pet_id: st.pet_id,
           pet_exp: st.pet_exp || 0,
           pet_exps: st.pet_exps || {},
           total_correct: st.total_correct || 0,
           unlocked_pets: st.unlocked_pets || [],
-          gold: st.gold ?? 60,
+          gold: st.gold ?? 35,
           balls: st.balls || { poke_ball: 1, great_ball: 0, master_ball: 0 },
           inventory: st.inventory || [],
           equipped: st.equipped || [],
@@ -733,7 +733,7 @@
           pet_exps: STUDENT.pet_exps || {},
           total_correct: STUDENT.total_correct || 0,
           unlocked_pets: STUDENT.unlocked_pets || [],
-          gold: STUDENT.gold ?? 125,
+          gold: STUDENT.gold ?? 35,
           balls: STUDENT.balls || { poke_ball: 1, great_ball: 0, master_ball: 0 },
           inventory: STUDENT.inventory || [],
           equipped: STUDENT.equipped || [],
@@ -756,7 +756,7 @@
 
     async function onLoggedIn(student) {
       // Auto-restore saved progress from localStorage if server DB was freshly reset
-      const rawBackup = student && student.seat_no ? localStorage.getItem(`sanjia_save_${student.seat_no}`) : null;
+      const rawBackup = student && student.seat_no ? localStorage.getItem(`sanjia_save_v2_${student.seat_no}`) : null;
       if (rawBackup && !student.pet_id && (student.total_correct || 0) === 0 && (student.unlocked_pets || []).length === 0) {
         try {
           const bk = JSON.parse(rawBackup);
