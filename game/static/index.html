@@ -3534,8 +3534,11 @@
       }
     }
 
+    let gymVictoryNotifiedRound = null;
+
     window.enterGym = async (gymId) => {
       activeGymId = gymId;
+      gymVictoryNotifiedRound = null;
       document.getElementById('gym-overlay').classList.remove('hidden');
       await refreshGymState(true);
       if (gymAnimId) cancelAnimationFrame(gymAnimId);
@@ -3553,7 +3556,12 @@
 
     async function refreshGymState(loadQuestion = false) {
       if (!activeGymId) return;
-      const data = await api(`/api/gym/${activeGymId}/state`);
+      const qToken = STUDENT ? `?token=${encodeURIComponent(STUDENT.token)}` : '';
+      const data = await api(`/api/gym/${activeGymId}/state${qToken}`);
+      if (data.student) {
+        STUDENT = data.student;
+        updateHUD();
+      }
       gymLastState = data;
       const g = data.gym;
       document.getElementById('g-title').textContent = `${g.name}（第 ${g.round_no} 輪）`;
@@ -3563,12 +3571,6 @@
       document.getElementById('g-boss-max').textContent = g.max_hp;
       document.getElementById('g-boss-bar').style.width = `${Math.round((g.current_hp / g.max_hp) * 100)}%`;
 
-      if (g.status === 'defeated') {
-        document.getElementById('g-status-msg').textContent = '🎉 道館首領已被全班擊敗！等待老師重置下一輪。';
-      } else {
-        document.getElementById('g-status-msg').textContent = '🔥 首領討伐中！答對題目即可協力攻擊！';
-      }
-
       document.getElementById('g-leaderboard').innerHTML = data.leaderboard.length
         ? data.leaderboard.map((r, i) => `<div>${i + 1}. <b>${r.student_name}</b>（${r.pet_name}）：${r.total_dmg} 傷害</div>`).join('')
         : '<div style="color:#64748b;">尚無人發動攻擊，搶頭香！</div>';
@@ -3577,6 +3579,20 @@
         ? data.logs.map(l => `<div>⚔️ <b>${l.student_name}</b> 的 ${l.pet_name} 造成 <b style="color:${l.is_crit ? '#facc15' : '#4ade80'}">${l.damage}${l.is_crit ? '暴擊!' : ''}</b> 傷害</div>`).join('')
         : '<div style="color:#64748b;">等待勇士們攻擊...</div>';
 
+      if (g.status === 'defeated') {
+        document.getElementById('g-status-msg').textContent = '🎉 道館首領已被全班擊敗！獎勵已發放，無需繼續作答。';
+        document.getElementById('g-q-meta').textContent = '🏆 討伐勝利！';
+        document.getElementById('g-q-text').textContent = `🎉 已擊敗【${g.boss_name}】！獲得 +${g.reward_gold} 金幣、+${g.reward_exp} EXP 與「${g.badge_name}」！`;
+        document.getElementById('g-q-options').innerHTML = `<button onclick="leaveGym()" style="grid-column:1/-1;background:#22c55e;color:#0f172a;padding:12px;font-size:16px;font-weight:900;border-radius:12px;">🚪 完成討伐・離開道館</button>`;
+        const participated = STUDENT && data.leaderboard.some(r => r.student_id === STUDENT.id);
+        if (participated && gymVictoryNotifiedRound !== g.round_no) {
+          gymVictoryNotifiedRound = g.round_no;
+          alert(`🎉 全班協力擊敗了「${g.name}」首領！\n已獲得獎勵：+${g.reward_gold} 金幣、+${g.reward_exp} EXP、徽章「${g.badge_name}」與獎勵道具精靈球！`);
+        }
+        return;
+      }
+
+      document.getElementById('g-status-msg').textContent = '🔥 首領討伐中！答對題目即可協力攻擊！';
       if (loadQuestion || !currentGymQuestion) {
         renderGymQuestion(data.question);
         if (data.legendary_encounter) {
@@ -3622,7 +3638,8 @@
         gymHitEffect = { damage: res.damage, isCrit: res.is_crit, frames: res.is_crit ? 28 : 22 };
         fb.textContent = `⚔️ 命中！造成 ${res.damage} 點${res.is_crit ? '暴擊' : ''}傷害！(+${res.gained_exp} EXP, +${res.gained_gold} 金幣)`;
         if (res.defeated_now) {
-          alert(`🎉 全班協力擊敗了道館首領！\n獲得徽章與獎勵道具${res.rewarded_item ? `「${res.rewarded_item.icon} ${res.rewarded_item.name}」` : ''}！`);
+          gymVictoryNotifiedRound = gymLastState ? gymLastState.gym.round_no : 1;
+          alert(`🎉 全班協力擊敗了道館首領！\n獲得 +${res.rewarded_gold} 金幣、+${res.rewarded_exp} EXP、徽章「${res.badge_name || ''}」${res.rewarded_item ? `、道具「${res.rewarded_item.icon} ${res.rewarded_item.name}」` : ''}${res.rewarded_ball ? ` 與「${res.rewarded_ball.icon} ${res.rewarded_ball.name}」` : ''}！`);
         } else if (res.evolved && res.new_evolution) {
           alert(`✨ 你的寵物升級並進化成【${res.new_evolution.name}】！`);
         }
@@ -3633,9 +3650,11 @@
         fb.textContent = `❌ 答錯了！${res.explanation}`;
       }
       await refreshGymState(false);
-      setTimeout(() => {
-        renderGymQuestion(res.next_question);
-      }, 900);
+      if (res.gym_status !== 'defeated') {
+        setTimeout(() => {
+          renderGymQuestion(res.next_question);
+        }, 900);
+      }
     }
 
     // ====== Modals: Pet & Equipment, Shop, Stage Warp ======
