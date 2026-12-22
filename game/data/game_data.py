@@ -4,7 +4,7 @@ and 3 Co-op Gyms.
 """
 
 MAX_LEVEL = 10
-LEGENDARY_MAX_LEVEL = 12
+LEGENDARY_MAX_LEVEL = 15
 PET_SLOT_THRESHOLDS = [0, 45, 95]
 
 BALLS = {
@@ -53,6 +53,9 @@ LEVEL_EXP_TABLE = {
     10: 2100,
     11: 2600,
     12: 3200,
+    13: 3900,
+    14: 4700,
+    15: 5600,
 }
 
 PETS = {
@@ -270,12 +273,12 @@ PETS = {
             {"stage": 1, "min_level": 6, "name": "四臂拳皇", "title": "稀有格鬥・武道宗師", "hp_bonus": 40, "atk_bonus": 20, "sprite": "machamp_1"},
         ],
     },
-    # ====== 3 隻傳說寶可夢（Lv.6 起步，上限 Lv.12，高難度目標解鎖或道館 3% 出現） ======
+    # ====== 3 隻傳說寶可夢（Lv.6 起步，上限 Lv.15，高難度目標解鎖或道館 3% 出現） ======
     "kyogre": {
         "id": "kyogre",
         "rarity": "legendary",
         "min_level": 6,
-        "max_level": 12,
+        "max_level": LEGENDARY_MAX_LEVEL,
         "element": "海",
         "color": "#0284c7",
         "base_hp": 165,
@@ -293,7 +296,7 @@ PETS = {
         "id": "groudon",
         "rarity": "legendary",
         "min_level": 6,
-        "max_level": 12,
+        "max_level": LEGENDARY_MAX_LEVEL,
         "element": "地",
         "color": "#dc2626",
         "base_hp": 175,
@@ -311,7 +314,7 @@ PETS = {
         "id": "lugia",
         "rarity": "legendary",
         "min_level": 6,
-        "max_level": 12,
+        "max_level": LEGENDARY_MAX_LEVEL,
         "element": "風",
         "color": "#e2e8f0",
         "base_hp": 160,
