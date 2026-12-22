@@ -1,4 +1,5 @@
 import copy
+import datetime
 import io
 import json
 import random
@@ -32,6 +33,7 @@ from data.game_data import (
     compute_level_from_exp,
     compute_pet_stats,
     get_pet_evolution,
+    get_pet_max_level,
 )
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -104,12 +106,15 @@ def init_db():
             opened_chests_json TEXT NOT NULL DEFAULT '[]',
             badges_json TEXT NOT NULL DEFAULT '[]',
             pos_x INTEGER NOT NULL DEFAULT 18,
-            pos_y INTEGER NOT NULL DEFAULT 13
+            pos_y INTEGER NOT NULL DEFAULT 13,
+            last_weekly_claim TEXT
         )
         """
     )
     # Safe column migrations if DB already existed
     existing_cols = {r["name"] for r in cur.execute("PRAGMA table_info(students)").fetchall()}
+    if "last_weekly_claim" not in existing_cols:
+        cur.execute("ALTER TABLE students ADD COLUMN last_weekly_claim TEXT")
     if "pin" not in existing_cols:
         cur.execute("ALTER TABLE students ADD COLUMN pin TEXT")
     if "room_owned_json" not in existing_cols:
@@ -299,8 +304,11 @@ def serialize_student(row: sqlite3.Row) -> dict:
     badges = json.loads(row["badges_json"])
     pet_stats = None
     if row["pet_id"] and row["pet_id"] in PETS:
-        lv = compute_level_from_exp(active_exp)
+        lv = compute_level_from_exp(active_exp, row["pet_id"])
         pet_stats = compute_pet_stats(row["pet_id"], lv, equipped)
+    today = datetime.date.today()
+    current_week = f"{today.isocalendar()[0]}-W{today.isocalendar()[1]:02d}"
+    last_claim = row["last_weekly_claim"] if "last_weekly_claim" in row.keys() else None
     return {
         "id": row["id"],
         "seat_no": row["seat_no"],
@@ -325,7 +333,34 @@ def serialize_student(row: sqlite3.Row) -> dict:
         "badges": badges,
         "pos_x": row["pos_x"],
         "pos_y": row["pos_y"],
+        "weekly_claimed": last_claim == current_week,
     }
+
+
+def check_legendary_unlocks(
+    unlocked_pets: list[str],
+    pet_exps: dict,
+    total_correct: int,
+    cleared_stages: dict,
+    badges: list[str],
+) -> list[dict]:
+    """Check if player reached any Legendary Pokémon unlock goal; grant at Lv.6."""
+    newly_unlocked = []
+    goals = {
+        "kyogre": total_correct >= 150 and len(badges) >= 3,
+        "groudon": len(cleared_stages) >= 11 and total_correct >= 180,
+        "lugia": total_correct >= 220 and len(unlocked_pets) >= 6,
+    }
+    for pid, met in goals.items():
+        if met and pid not in unlocked_pets and pid in PETS:
+            unlocked_pets.append(pid)
+            pet_exps[pid] = max(pet_exps.get(pid, 0), LEVEL_EXP_TABLE[6])
+            newly_unlocked.append({
+                "pet_id": pid,
+                "name": PETS[pid]["evolutions"][0]["name"],
+                "goal": PETS[pid].get("unlock_goal", ""),
+            })
+    return newly_unlocked
 
 
 def get_student_by_token(token: str) -> sqlite3.Row:
@@ -641,7 +676,15 @@ async def catch_pet(req: CatchPetReq):
         raise HTTPException(status_code=400, detail=f"你的{ball['name']}用完了！請到商店購買")
 
     balls[req.ball_id] -= 1
-    caught = random.randint(1, 100) <= ball["rate"]
+    target_pet = PETS[req.target_pet_id]
+    rarity = target_pet.get("rarity", "normal")
+    if rarity == "legendary":
+        catch_rate = ball.get("legend_rate", ball["rate"])
+    elif rarity == "rare":
+        catch_rate = ball.get("rare_rate", ball["rate"])
+    else:
+        catch_rate = ball["rate"]
+    caught = random.randint(1, 100) <= catch_rate
     unlocked = json.loads(row["unlocked_pets_json"])
     pet_exps = get_pet_exps(row)
     already_owned = req.target_pet_id in unlocked
@@ -649,16 +692,24 @@ async def catch_pet(req: CatchPetReq):
     bonus_gold = 0
     caught_level = 1
     new_active_exp = row["pet_exp"]
+    newly_unlocked_legendaries = []
     if caught:
-        # 75% chance for wild Pokemon to be Lv.2~5, 25% chance Lv.1
-        caught_level = random.choice([1, 2, 2, 3, 3, 4, 4, 5])
+        if target_pet.get("min_level", 1) >= 6:
+            caught_level = 6
+        else:
+            # 75% chance for wild Pokemon to be Lv.2~5, 25% chance Lv.1
+            caught_level = random.choice([1, 2, 2, 3, 3, 4, 4, 5])
         if not already_owned:
             unlocked.append(req.target_pet_id)
             pet_exps[req.target_pet_id] = LEVEL_EXP_TABLE[caught_level]
+            cleared = json.loads(row["cleared_stages_json"])
+            badges = json.loads(row["badges_json"])
+            newly_unlocked_legendaries = check_legendary_unlocks(unlocked, pet_exps, row["total_correct"], cleared, badges)
         else:
             bonus_exp = 20 + (caught_level - 1) * 5
             bonus_gold = 15 + (caught_level - 1) * 3
-            new_active_exp = min(LEVEL_EXP_TABLE[MAX_LEVEL] + 200, row["pet_exp"] + bonus_exp)
+            active_max_lv = get_pet_max_level(row["pet_id"])
+            new_active_exp = min(LEVEL_EXP_TABLE[active_max_lv] + 200, row["pet_exp"] + bonus_exp)
             if row["pet_id"]:
                 pet_exps[row["pet_id"]] = new_active_exp
 
@@ -669,7 +720,7 @@ async def catch_pet(req: CatchPetReq):
     conn.commit()
     updated = conn.execute("SELECT * FROM students WHERE token = ?", (req.token,)).fetchone()
     conn.close()
-    pet_name = PETS[req.target_pet_id]["evolutions"][0]["name"]
+    pet_name = target_pet["evolutions"][0]["name"]
     return {
         "caught": caught,
         "caught_level": caught_level,
@@ -678,12 +729,13 @@ async def catch_pet(req: CatchPetReq):
         "bonus_gold": bonus_gold,
         "pet_name": pet_name,
         "ball_name": ball["name"],
+        "newly_unlocked_legendaries": newly_unlocked_legendaries,
         "student": serialize_student(updated),
     }
 
 
-def compute_pet_sell_price(exp: int) -> int:
-    lv = compute_level_from_exp(exp)
+def compute_pet_sell_price(exp: int, pet_id: str | None = None) -> int:
+    lv = compute_level_from_exp(exp, pet_id)
     # Lv.1 = 50 gold, Lv.10 = 120 gold, linear increase capped at 120
     return min(120, 50 + round((lv - 1) * 70 / 9))
 
@@ -706,7 +758,7 @@ async def sell_pet(req: SellPetReq):
         raise HTTPException(status_code=400, detail="至少要保留 1 隻夥伴寵物，不能全部賣掉喔！")
 
     pet_exps = get_pet_exps(row)
-    sell_gold = compute_pet_sell_price(pet_exps.get(req.pet_id, 0))
+    sell_gold = compute_pet_sell_price(pet_exps.get(req.pet_id, 0), req.pet_id)
     unlocked = [p for p in unlocked if p != req.pet_id]
     pet_exps.pop(req.pet_id, None)
     new_active = row["pet_id"]
@@ -722,6 +774,39 @@ async def sell_pet(req: SellPetReq):
     updated = conn.execute("SELECT * FROM students WHERE token = ?", (req.token,)).fetchone()
     conn.close()
     return {"sold_gold": sell_gold, "pet_name": PETS[req.pet_id]["evolutions"][0]["name"], "student": serialize_student(updated)}
+
+
+class TokenReq(BaseModel):
+    token: str
+
+
+@app.post("/api/lobby/claim-weekly")
+async def claim_weekly_gift(req: TokenReq):
+    conn = get_conn()
+    row = conn.execute("SELECT * FROM students WHERE token = ?", (req.token,)).fetchone()
+    if not row:
+        conn.close()
+        raise HTTPException(status_code=404, detail="找不到學生")
+    today = datetime.date.today()
+    week_key = f"{today.isocalendar()[0]}-W{today.isocalendar()[1]:02d}"
+    if row["last_weekly_claim"] == week_key:
+        conn.close()
+        raise HTTPException(status_code=400, detail="本週的補給球已經領過囉！下週再來找我吧～")
+    balls = json.loads(row["balls_json"]) if row["balls_json"] else {"poke_ball": 0, "great_ball": 0, "master_ball": 0}
+    balls["great_ball"] = balls.get("great_ball", 0) + 1
+    balls["poke_ball"] = balls.get("poke_ball", 0) + 2
+    conn.execute(
+        "UPDATE students SET balls_json = ?, last_weekly_claim = ? WHERE token = ?",
+        (json.dumps(balls), week_key, req.token),
+    )
+    conn.commit()
+    updated = conn.execute("SELECT * FROM students WHERE token = ?", (req.token,)).fetchone()
+    conn.close()
+    return {
+        "week_key": week_key,
+        "gift": "菁英球 ×1 ＋ 一般球 ×2",
+        "student": serialize_student(updated),
+    }
 
 
 @app.post("/api/shop/buy")
@@ -901,7 +986,7 @@ async def complete_random_encounter(req: EncounterCompleteReq):
                 (row["id"], row["name"], "random", q_obj["subject"], q_obj["q"], sel_txt, q_obj["options"][q_obj["ans"]], is_cor, now_ts),
             )
 
-    old_lv = compute_level_from_exp(row["pet_exp"])
+    old_lv = compute_level_from_exp(row["pet_exp"], row["pet_id"])
     old_evo = get_pet_evolution(row["pet_id"], old_lv)["stage"]
     equipped = json.loads(row["equipped_json"])
     stats = compute_pet_stats(row["pet_id"], old_lv, equipped)
@@ -915,16 +1000,22 @@ async def complete_random_encounter(req: EncounterCompleteReq):
     new_slots = sum(1 for t in PET_SLOT_THRESHOLDS if new_total >= t)
     newly_unlocked_slot = new_slots if new_slots > old_slots else None
 
-    new_exp = min(LEVEL_EXP_TABLE[MAX_LEVEL] + 200, row["pet_exp"] + gained_exp)
-    new_lv = compute_level_from_exp(new_exp)
+    max_lv = get_pet_max_level(row["pet_id"])
+    new_exp = min(LEVEL_EXP_TABLE[max_lv] + 200, row["pet_exp"] + gained_exp)
+    new_lv = compute_level_from_exp(new_exp, row["pet_id"])
     new_evo_info = get_pet_evolution(row["pet_id"], new_lv)
     evolved = new_evo_info["stage"] > old_evo
     pet_exps = get_pet_exps(row)
     pet_exps[row["pet_id"]] = new_exp
 
+    unlocked = json.loads(row["unlocked_pets_json"])
+    cleared = json.loads(row["cleared_stages_json"])
+    badges = json.loads(row["badges_json"])
+    newly_unlocked_legendaries = check_legendary_unlocks(unlocked, pet_exps, new_total, cleared, badges)
+
     conn.execute(
-        "UPDATE students SET pet_exp = ?, pet_exps_json = ?, total_correct = ?, gold = ? WHERE token = ?",
-        (new_exp, json.dumps(pet_exps), new_total, row["gold"] + gained_gold, req.token),
+        "UPDATE students SET pet_exp = ?, pet_exps_json = ?, unlocked_pets_json = ?, total_correct = ?, gold = ? WHERE token = ?",
+        (new_exp, json.dumps(pet_exps), json.dumps(unlocked), new_total, row["gold"] + gained_gold, req.token),
     )
     conn.commit()
     updated = conn.execute("SELECT * FROM students WHERE token = ?", (req.token,)).fetchone()
@@ -940,6 +1031,7 @@ async def complete_random_encounter(req: EncounterCompleteReq):
         "evolved": evolved,
         "new_evolution": new_evo_info if evolved else None,
         "newly_unlocked_slot": newly_unlocked_slot,
+        "newly_unlocked_legendaries": newly_unlocked_legendaries,
         "student": serialize_student(updated),
     }
 
@@ -975,7 +1067,7 @@ async def complete_stage(req: StageCompleteReq):
                 (row["id"], row["name"], stage["id"], f"{stage['subject']} {stage['lesson']}", q_obj["q"], sel_txt, cor_txt, is_cor, now_ts),
             )
 
-    old_lv = compute_level_from_exp(row["pet_exp"])
+    old_lv = compute_level_from_exp(row["pet_exp"], row["pet_id"])
     old_evo = get_pet_evolution(row["pet_id"], old_lv)["stage"]
     equipped = json.loads(row["equipped_json"])
     stats = compute_pet_stats(row["pet_id"], old_lv, equipped)
@@ -995,8 +1087,9 @@ async def complete_stage(req: StageCompleteReq):
         gained_gold = 4
     total_score = req.correct_count * 100 + req.monsters_defeated * 250
 
-    new_exp = min(LEVEL_EXP_TABLE[MAX_LEVEL] + 200, row["pet_exp"] + gained_exp)
-    new_lv = compute_level_from_exp(new_exp)
+    max_lv = get_pet_max_level(row["pet_id"])
+    new_exp = min(LEVEL_EXP_TABLE[max_lv] + 200, row["pet_exp"] + gained_exp)
+    new_lv = compute_level_from_exp(new_exp, row["pet_id"])
     new_evo_info = get_pet_evolution(row["pet_id"], new_lv)
     evolved = new_evo_info["stage"] > old_evo
     pet_exps = get_pet_exps(row)
@@ -1014,13 +1107,17 @@ async def complete_stage(req: StageCompleteReq):
             inventory.append(drop_id)
             dropped_item = ITEMS[drop_id]
 
+    unlocked = json.loads(row["unlocked_pets_json"])
+    badges = json.loads(row["badges_json"])
+    newly_unlocked_legendaries = check_legendary_unlocks(unlocked, pet_exps, new_total_correct, cleared, badges)
+
     conn.execute(
         """
         UPDATE students
-        SET pet_exp = ?, pet_exps_json = ?, total_correct = ?, gold = ?, inventory_json = ?, cleared_stages_json = ?
+        SET pet_exp = ?, pet_exps_json = ?, unlocked_pets_json = ?, total_correct = ?, gold = ?, inventory_json = ?, cleared_stages_json = ?
         WHERE token = ?
         """,
-        (new_exp, json.dumps(pet_exps), new_total_correct, row["gold"] + gained_gold, json.dumps(inventory), json.dumps(cleared), req.token),
+        (new_exp, json.dumps(pet_exps), json.dumps(unlocked), new_total_correct, row["gold"] + gained_gold, json.dumps(inventory), json.dumps(cleared), req.token),
     )
     conn.commit()
     updated = conn.execute("SELECT * FROM students WHERE token = ?", (req.token,)).fetchone()
@@ -1032,6 +1129,7 @@ async def complete_stage(req: StageCompleteReq):
         "total_score": total_score,
         "monsters_defeated": req.monsters_defeated,
         "newly_unlocked_slot": newly_unlocked_slot,
+        "newly_unlocked_legendaries": newly_unlocked_legendaries,
         "old_level": old_lv,
         "new_level": new_lv,
         "evolved": evolved,
@@ -1080,6 +1178,17 @@ async def get_gym_state(gym_id: str):
         (gym_id, gym_row["round_no"]),
     ).fetchall()
     conn.close()
+    legendary_encounter = None
+    if gym_row["status"] == "active" and random.randint(1, 100) <= 3:
+        leg_id = random.choice(["kyogre", "groudon", "lugia"])
+        leg = PETS[leg_id]
+        legendary_encounter = {
+            "pet_id": leg_id,
+            "name": leg["evolutions"][0]["name"],
+            "sprite": leg["evolutions"][0]["sprite"],
+            "level": 6,
+            "rarity": "legendary",
+        }
     return {
         "gym": {
             **gym_def,
@@ -1090,6 +1199,7 @@ async def get_gym_state(gym_id: str):
         "logs": [dict(l) for l in logs],
         "leaderboard": [dict(r) for r in leaders],
         "question": pick_gym_question(gym_def),
+        "legendary_encounter": legendary_encounter,
     }
 
 
@@ -1126,7 +1236,7 @@ async def attack_gym(gym_id: str, req: GymAttackReq):
     )
 
     gym_row = conn.execute("SELECT * FROM gyms WHERE id = ?", (gym_id,)).fetchone()
-    lv = compute_level_from_exp(row["pet_exp"])
+    lv = compute_level_from_exp(row["pet_exp"], row["pet_id"])
     equipped = json.loads(row["equipped_json"])
     stats = compute_pet_stats(row["pet_id"], lv, equipped)
 
@@ -1138,6 +1248,7 @@ async def attack_gym(gym_id: str, req: GymAttackReq):
     rewarded_item = None
     evolved = False
     new_evo_info = None
+    newly_unlocked_legendaries = []
 
     if is_correct and gym_row["status"] == "active":
         is_crit = random.randint(1, 100) <= stats["crit_pct"]
@@ -1172,7 +1283,8 @@ async def attack_gym(gym_id: str, req: GymAttackReq):
                     p_badges.append(gym_def["badge_name"])
                 if gym_def["reward_item"] not in p_inv:
                     p_inv.append(gym_def["reward_item"])
-                p_exp = min(LEVEL_EXP_TABLE[MAX_LEVEL] + 200, p_row["pet_exp"] + gym_def["reward_exp"])
+                p_max_lv = get_pet_max_level(p_row["pet_id"])
+                p_exp = min(LEVEL_EXP_TABLE[p_max_lv] + 200, p_row["pet_exp"] + gym_def["reward_exp"])
                 p_gold = p_row["gold"] + gym_def["reward_gold"]
                 p_balls = json.loads(p_row["balls_json"]) if p_row["balls_json"] else {"poke_ball": 0, "great_ball": 0, "master_ball": 0}
                 if gym_def.get("reward_ball"):
@@ -1180,25 +1292,39 @@ async def attack_gym(gym_id: str, req: GymAttackReq):
                 p_exps = get_pet_exps(p_row)
                 if p_row["pet_id"]:
                     p_exps[p_row["pet_id"]] = p_exp
+                p_unlocked = json.loads(p_row["unlocked_pets_json"])
+                p_cleared = json.loads(p_row["cleared_stages_json"])
+                p_total = p_row["total_correct"] + (1 if p["student_id"] == row["id"] else 0)
+                leg_unlocked = check_legendary_unlocks(p_unlocked, p_exps, p_total, p_cleared, p_badges)
+                if p["student_id"] == row["id"]:
+                    newly_unlocked_legendaries = leg_unlocked
                 conn.execute(
-                    "UPDATE students SET pet_exp = ?, pet_exps_json = ?, gold = ?, balls_json = ?, inventory_json = ?, badges_json = ? WHERE id = ?",
-                    (p_exp, json.dumps(p_exps), p_gold, json.dumps(p_balls), json.dumps(p_inv), json.dumps(p_badges), p["student_id"]),
+                    "UPDATE students SET pet_exp = ?, pet_exps_json = ?, unlocked_pets_json = ?, gold = ?, balls_json = ?, inventory_json = ?, badges_json = ? WHERE id = ?",
+                    (p_exp, json.dumps(p_exps), json.dumps(p_unlocked), p_gold, json.dumps(p_balls), json.dumps(p_inv), json.dumps(p_badges), p["student_id"]),
                 )
             rewarded_item = ITEMS.get(gym_def["reward_item"])
             gained_exp += gym_def["reward_exp"]
             gained_gold += gym_def["reward_gold"]
         else:
-            new_exp = min(LEVEL_EXP_TABLE[MAX_LEVEL] + 200, row["pet_exp"] + gained_exp)
+            max_lv = get_pet_max_level(row["pet_id"])
+            new_exp = min(LEVEL_EXP_TABLE[max_lv] + 200, row["pet_exp"] + gained_exp)
+            pet_exps = get_pet_exps(row)
+            if row["pet_id"]:
+                pet_exps[row["pet_id"]] = new_exp
+            p_unlocked = json.loads(row["unlocked_pets_json"])
+            p_cleared = json.loads(row["cleared_stages_json"])
+            p_badges = json.loads(row["badges_json"])
+            newly_unlocked_legendaries = check_legendary_unlocks(p_unlocked, pet_exps, row["total_correct"] + 1, p_cleared, p_badges)
             conn.execute(
-                "UPDATE students SET pet_exp = ?, gold = ?, total_correct = total_correct + 1 WHERE id = ?",
-                (new_exp, row["gold"] + gained_gold, row["token"]),
+                "UPDATE students SET pet_exp = ?, pet_exps_json = ?, unlocked_pets_json = ?, gold = ?, total_correct = total_correct + 1 WHERE token = ?",
+                (new_exp, json.dumps(pet_exps), json.dumps(p_unlocked), row["gold"] + gained_gold, req.token),
             )
         if defeated_now:
             conn.execute("UPDATE students SET total_correct = total_correct + 1 WHERE token = ?", (req.token,))
 
     conn.commit()
     updated_student = conn.execute("SELECT * FROM students WHERE token = ?", (req.token,)).fetchone()
-    new_lv = compute_level_from_exp(updated_student["pet_exp"])
+    new_lv = compute_level_from_exp(updated_student["pet_exp"], row["pet_id"])
     if new_lv > lv:
         old_evo = get_pet_evolution(row["pet_id"], lv)["stage"]
         evo_now = get_pet_evolution(row["pet_id"], new_lv)
@@ -1220,6 +1346,7 @@ async def attack_gym(gym_id: str, req: GymAttackReq):
         "rewarded_item": rewarded_item,
         "evolved": evolved,
         "new_evolution": new_evo_info,
+        "newly_unlocked_legendaries": newly_unlocked_legendaries,
         "gym_current_hp": gym_row_after["current_hp"],
         "gym_status": gym_row_after["status"],
         "next_question": pick_gym_question(gym_def),
