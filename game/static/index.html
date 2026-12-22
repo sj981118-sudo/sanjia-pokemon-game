@@ -647,7 +647,7 @@
       const el = document.getElementById('student-list');
       el.innerHTML = '';
       for (const s of data.students) {
-        const hasLocal = !!(localStorage.getItem(`sanjia_save_v2_${s.seat_no}`) || localStorage.getItem(`sanjia_save_${s.seat_no}`));
+        const hasLocal = !!localStorage.getItem(`sanjia_save_v3_${s.seat_no}`);
         const btn = document.createElement('button');
         btn.className = 'sub-card';
         btn.style.cursor = 'pointer';
@@ -701,7 +701,9 @@
     function saveProgressToLocal(st) {
       if (!st || !st.seat_no) return;
       try {
-        localStorage.setItem(`sanjia_save_v2_${st.seat_no}`, JSON.stringify({
+        localStorage.removeItem(`sanjia_save_${st.seat_no}`);
+        localStorage.removeItem(`sanjia_save_v2_${st.seat_no}`);
+        localStorage.setItem(`sanjia_save_v3_${st.seat_no}`, JSON.stringify({
           pet_id: st.pet_id,
           pet_exp: st.pet_exp || 0,
           pet_exps: st.pet_exps || {},
@@ -756,9 +758,9 @@
     };
 
     async function onLoggedIn(student) {
-      // Auto-restore saved progress from localStorage if server DB was freshly reset or behind local progress
+      // Auto-restore saved progress from clean v3 localStorage baseline
       const rawBackup = student && student.seat_no
-        ? (localStorage.getItem(`sanjia_save_v2_${student.seat_no}`) || localStorage.getItem(`sanjia_save_${student.seat_no}`))
+        ? localStorage.getItem(`sanjia_save_v3_${student.seat_no}`)
         : null;
       let restoredBackup = false;
       if (rawBackup && student.seat_no <= 14) {
