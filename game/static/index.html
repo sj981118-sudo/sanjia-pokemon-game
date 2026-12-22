@@ -546,7 +546,19 @@
         }
         TILE_MAP.push(row);
       }
-      // Place clustered rock outcrops (2-3 tiles per group, away from roads/stages/houses)
+      // Place large 15-20 tile rock cluster formations in off-road highland/canyon zones
+      const largeRockClusters = [
+        // NE Highland Rock Cluster (17 tiles)
+        [24,2],[25,2],[26,2],[27,2],[23,3],[24,3],[25,3],[26,3],[27,3],[28,3],[24,4],[25,4],[26,4],[27,4],[25,5],[26,5],[27,5],
+        // SE Canyon Rock Cluster (17 tiles)
+        [29,18],[30,18],[31,18],[32,18],[29,19],[30,19],[31,19],[32,19],[33,19],[29,20],[30,20],[31,20],[32,20],[33,20],[30,21],[31,21],[32,21],
+        // Mid-South Valley Rock Cluster (16 tiles)
+        [11,19],[12,19],[13,19],[14,19],[11,20],[12,20],[13,20],[14,20],[15,20],[11,21],[12,21],[13,21],[14,21],[15,21],[12,22],[13,22],
+      ];
+      for (const [rx, ry] of largeRockClusters) {
+        if (TILE_MAP[ry] && TILE_MAP[ry][rx] === 0) TILE_MAP[ry][rx] = 9;
+      }
+      // Plus a few smaller 2-3 tile rock outcrops
       for (let y = 2; y < MAP_H - 3; y++) {
         for (let x = 2; x < MAP_W - 3; x++) {
           if (TILE_MAP[y][x] === 0 && (x * 11 + y * 17) % 29 === 0 && ![10, 11, 12, 14, 15, 16, 17].includes(y) && ![18, 19].includes(x)) {
@@ -1786,7 +1798,7 @@
     // ====== Map NPCs (2 Walking + 2 Stationary) & Dialogue/Quests ======
     const MAP_NPCS = [
       {
-        id: 'npc_ash', name: '🧢 訓練家阿智', sheet: 2, char: 0,
+        id: 'npc_ash', name: '🎒 冒險家阿智', sheet: 1, char: 0,
         x: 16, y: 11, minX: 13, maxX: 18, dx: -1, patrol: true, dir: 'left', frame: 0, cooldownUntil: 0,
         lines: [
           '「嗨！聽說累積答對 45 題和 95 題，就能免費解鎖第 2、第 3 隻夥伴欄位喔！」',

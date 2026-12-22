@@ -656,6 +656,11 @@ export function drawPixelBall(ctx, ballId, cx, cy, size = 48, angle = 0) {
 }
 
 export function drawPlayerSprite(ctx, cx, cy, size = 36, dir = 'down', frame = 0) {
+  // Use the exact Red-Cap Trainer sprite sheet from OpenmonSpriteSet2.png (char 0)
+  if (npcSheet2.complete && npcSheet2.naturalWidth > 0) {
+    drawNPCSprite(ctx, 2, 0, cx, cy, size * 1.15, dir, frame);
+    return;
+  }
   ctx.save();
   ctx.translate(cx, cy);
   const s = size / 16;
