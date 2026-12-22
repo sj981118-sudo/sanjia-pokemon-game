@@ -56,6 +56,12 @@ function px(ctx, x, y, w, h, color, scale = 1) {
   ctx.fillRect(Math.round(x * scale), Math.round(y * scale), Math.round(w * scale), Math.round(h * scale));
 }
 
+// 32x32 micro-pixel helper (0.5-unit blocks = 4x finer pixel blocks!)
+function mp(ctx, x, y, w, h, color, s) {
+  ctx.fillStyle = color;
+  ctx.fillRect(Math.round(x * s), Math.round(y * s), Math.max(1, Math.round(w * s)), Math.max(1, Math.round(h * s)));
+}
+
 // Crisp 16-bit pixel outline helper (inspired by Gen-1 pixel sprite sheet)
 function pxBox(ctx, x, y, w, h, fill, outline = '#0f172a', s = 1) {
   px(ctx, x - 0.5, y - 0.5, w + 1, h + 1, outline, s);
@@ -558,6 +564,73 @@ export function drawPetSprite(ctx, spriteId, cx, cy, size = 64, flip = false, bo
     px(ctx, ox + 9, oy + 6, 2, 2, '#0f172a', s);
     px(ctx, ox + 5, oy + 6, 1, 1, '#fff', s);
     px(ctx, ox + 9, oy + 6, 1, 1, '#fff', s);
+  }
+
+  // ====== 32x32 Fine Micro-Pixel Detail Pass (smaller, richer color blocks!) ======
+  const f = (x, y, w, h, col) => mp(ctx, ox + x, oy + y, w, h, col, s);
+  // Subtle universal top-left rim highlight & bottom-right pixel shadow on torso
+  f(5.5, 4.5, 1.5, 0.5, 'rgba(255,255,255,0.45)');
+  f(7.5, 4.5, 1.0, 0.5, 'rgba(255,255,255,0.3)');
+  f(9.5, 11.5, 1.5, 0.5, 'rgba(0,0,0,0.22)');
+  f(9.0, 12.0, 2.0, 0.5, 'rgba(0,0,0,0.22)');
+
+  if (family === 'flame') {
+    f(4.5, 4.5, 1, 0.5, '#fef08a'); f(6, 5, 1.5, 0.5, pal.light);
+    f(4.5, 7.5, 1, 0.5, '#fb7185'); f(10.5, 7.5, 1, 0.5, '#fb7185'); // blush
+    f(6.5, 10.5, 1, 0.5, '#fff'); f(7, 11.5, 2, 0.5, pal.accent); // belly fur
+    f(1.5, 9, 1, 1, '#fef08a'); f(1.5, 10.5, 1, 1, '#ef4444'); // flame tail sparks
+  } else if (family === 'aqua') {
+    f(5.5, 3.5, 2, 0.5, '#e0f2fe'); f(5.5, 7, 1, 0.5, '#fb7185'); f(9.5, 7, 1, 0.5, '#fb7185');
+    f(4.5, 8.5, 2.5, 0.5, '#fef9c3'); f(8.5, 8.5, 2.5, 0.5, '#fef9c3'); // shell tiles
+    f(4.5, 10.5, 2.5, 0.5, pal.dark); f(8.5, 10.5, 2.5, 0.5, pal.dark);
+  } else if (family === 'leaf') {
+    f(6.5, 1.5, 1, 0.5, '#fff'); f(7.5, 2, 0.5, 1.5, pal.dark); // leaf vein
+    f(4.5, 5, 2, 0.5, pal.light); f(6.5, 10.5, 1, 0.5, '#fff');
+    f(5, 12, 1, 0.5, pal.dark); f(9.5, 12, 1, 0.5, pal.dark);
+  } else if (family === 'spark') {
+    f(4.5, 4.5, 2, 0.5, '#fef9c3'); f(7, 5, 1.5, 0.5, '#fef9c3');
+    f(4.5, 8, 0.8, 0.5, '#fca5a5'); f(10.5, 8, 0.8, 0.5, '#fca5a5'); // electric cheek glow
+    f(6, 11, 1.5, 0.5, '#fff'); f(8.5, 11.5, 1.5, 0.5, pal.dark);
+    f(13.5, 7.5, 1, 0.5, '#fef08a');
+  } else if (family === 'kyogre') {
+    f(5, 2.5, 2, 0.5, '#bae6fd'); f(8, 2.5, 1.5, 0.5, '#93c5fd');
+    f(3.5, 4.5, 0.8, 0.5, '#fca5a5'); f(11.5, 4.5, 0.8, 0.5, '#fca5a5'); // red glow
+    f(1, 6, 1.5, 0.5, '#60a5fa'); f(13.5, 6, 1.5, 0.5, '#60a5fa');
+    f(5, 8.5, 2, 0.5, '#fff'); f(8.5, 8.5, 2, 0.5, '#fff');
+    f(4.5, 9.5, 7, 0.5, '#e2e8f0'); f(5.5, 10.5, 5, 0.5, '#94a3b8');
+  } else if (family === 'groudon') {
+    f(4.5, 3.5, 2, 0.5, '#fca5a5'); f(9, 3.5, 1.5, 0.5, '#fca5a5');
+    f(3.5, 6.5, 1.5, 0.5, '#ef4444'); f(11, 6.5, 1.5, 0.5, '#ef4444');
+    f(6.5, 7.5, 3, 0.5, '#fef08a'); f(5.5, 9, 5, 0.5, '#7f1d1d'); // armor plates
+    f(5.5, 11.5, 1.5, 0.5, '#fff'); f(8.5, 11.5, 1.5, 0.5, '#fff');
+  } else if (family === 'lugia') {
+    f(1, 4.5, 3, 0.5, '#fff'); f(12, 4.5, 3, 0.5, '#fff');
+    f(1, 6, 3.5, 0.5, '#e2e8f0'); f(11.5, 6, 3.5, 0.5, '#e2e8f0');
+    f(6.5, 8.5, 1.5, 0.5, '#93c5fd'); f(8, 10, 1.5, 0.5, '#1d4ed8');
+  } else if (family === 'metagross') {
+    f(5, 3.5, 2.5, 0.5, '#bae6fd'); f(8.5, 3.5, 2, 0.5, '#7dd3fc');
+    f(5.5, 4.5, 1, 0.5, '#fff'); f(9.5, 4.5, 1, 0.5, '#fff'); // silver X glint
+    f(1.5, 8, 1.5, 0.5, '#38bdf8'); f(13, 8, 1.5, 0.5, '#38bdf8'); // leg joints
+  } else if (family === 'tyranitar') {
+    f(4.5, 3.5, 2, 0.5, '#bef264'); f(4, 7.5, 2, 0.5, '#a3e635');
+    f(6.5, 8.5, 1.5, 0.5, '#bae6fd'); f(7, 10.5, 2, 0.5, '#0284c7'); // chest gem
+    f(3.5, 10, 1.5, 0.5, '#3f6212'); f(11, 10, 1.5, 0.5, '#3f6212');
+  } else if (family === 'dragonite') {
+    f(5.5, 3.5, 2, 0.5, '#fde68a'); f(1.5, 5.5, 1.5, 0.5, '#5eead4'); f(13, 5.5, 1.5, 0.5, '#5eead4');
+    f(5.5, 9, 5, 0.5, '#fde68a'); f(5.5, 10.5, 5, 0.5, '#fde68a'); f(5.5, 12, 5, 0.5, '#f59e0b'); // belly stripes
+  } else if (family === 'salamence') {
+    f(0.5, 2.5, 3, 0.5, '#fca5a5'); f(12.5, 2.5, 3, 0.5, '#fca5a5'); // wing highlight
+    f(0.5, 5.5, 3.5, 0.5, '#b91c1c'); f(12, 5.5, 3.5, 0.5, '#b91c1c');
+    f(5.5, 8.5, 5, 0.5, '#f8fafc'); f(5.5, 10, 5, 0.5, '#cbd5e1');
+  } else if (family === 'machamp') {
+    f(5.5, 2.5, 2, 0.5, '#94a3b8'); f(4.5, 6.5, 2.5, 0.5, '#94a3b8'); f(9, 6.5, 2.5, 0.5, '#94a3b8'); // pecs
+    f(7, 7.5, 2, 0.5, '#475569'); f(7, 10.5, 1, 0.5, '#fef08a'); // belt glint
+    f(1.5, 3.5, 1.5, 0.5, '#94a3b8'); f(13, 3.5, 1.5, 0.5, '#94a3b8');
+  } else {
+    // Stage monsters & other pets: crisp fine highlight & shading blocks
+    f(4.5, 4.5, 2, 0.5, 'rgba(255,255,255,0.55)');
+    f(5.5, 8.5, 4, 0.5, 'rgba(255,255,255,0.28)');
+    f(5.5, 10.5, 4, 0.5, 'rgba(0,0,0,0.22)');
   }
 
   // Draw equipped items directly on the pet!
