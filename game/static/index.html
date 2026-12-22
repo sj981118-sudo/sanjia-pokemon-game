@@ -647,13 +647,14 @@
       const el = document.getElementById('student-list');
       el.innerHTML = '';
       for (const s of data.students) {
+        const hasLocal = !!(localStorage.getItem(`sanjia_save_v2_${s.seat_no}`) || localStorage.getItem(`sanjia_save_${s.seat_no}`));
         const btn = document.createElement('button');
         btn.className = 'sub-card';
         btn.style.cursor = 'pointer';
         btn.innerHTML = `
           <div style="font-size:12px;color:#facc15;">${s.seat_no} 號</div>
           <div style="font-size:17px;font-weight:800;color:#fff;">${s.name}</div>
-          <div style="font-size:11px;color:${s.has_pin ? '#4ade80' : '#38bdf8'};">${s.has_pin ? '🔐 已設密碼' : '✨ 首次設定密碼'}</div>
+          <div style="font-size:11px;color:${s.has_pin ? '#4ade80' : '#38bdf8'};">${s.has_pin ? '🔐 已設密碼' : '✨ 首次設定密碼'}${hasLocal && !s.has_pin ? '・💾有紀錄' : ''}</div>
         `;
         btn.onclick = () => openPinPrompt(s);
         el.appendChild(btn);
@@ -755,14 +756,22 @@
     };
 
     async function onLoggedIn(student) {
-      // Auto-restore saved progress from localStorage if server DB was freshly reset
-      const rawBackup = student && student.seat_no ? localStorage.getItem(`sanjia_save_v2_${student.seat_no}`) : null;
-      if (rawBackup && !student.pet_id && (student.total_correct || 0) === 0 && (student.unlocked_pets || []).length === 0) {
+      // Auto-restore saved progress from localStorage if server DB was freshly reset or behind local progress
+      const rawBackup = student && student.seat_no
+        ? (localStorage.getItem(`sanjia_save_v2_${student.seat_no}`) || localStorage.getItem(`sanjia_save_${student.seat_no}`))
+        : null;
+      let restoredBackup = false;
+      if (rawBackup && student.seat_no <= 14) {
         try {
           const bk = JSON.parse(rawBackup);
-          if (bk && (bk.pet_id || bk.total_correct > 0 || (bk.unlocked_pets || []).length > 0)) {
+          const serverEmpty = !student.pet_id && (student.total_correct || 0) === 0 && (student.unlocked_pets || []).length === 0;
+          const localAhead = (bk.total_correct || 0) > (student.total_correct || 0)
+            || (bk.pet_exp || 0) > (student.pet_exp || 0)
+            || (bk.unlocked_pets || []).length > (student.unlocked_pets || []).length;
+          if (bk && (serverEmpty || localAhead) && (bk.pet_id || bk.total_correct > 0 || (bk.unlocked_pets || []).length > 0)) {
             const syncRes = await api('/api/save/sync', 'POST', { token: student.token, ...bk });
             student = syncRes.student;
+            restoredBackup = true;
           }
         } catch (e) {}
       }
@@ -784,6 +793,9 @@
       } else {
         updateHUD();
         switchMode('lobby');
+        if (restoredBackup) {
+          alert(`🔄 歡迎回來 ${STUDENT.name}！已自動為你還原上次的遊戲進度（${STUDENT.pet.name} Lv.${STUDENT.pet.level}、${STUDENT.gold} 金幣）！`);
+        }
       }
     }
 
