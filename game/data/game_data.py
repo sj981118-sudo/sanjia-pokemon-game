@@ -2368,10 +2368,10 @@ GYMS = [
 ]
 
 MAP_CHESTS = [
-    {"id": "chest_1", "map_x": 2, "map_y": 9, "item_id": "power_band", "gold": 30},
-    {"id": "chest_2", "map_x": 14, "map_y": 18, "item_id": "wise_glasses", "gold": 40},
-    {"id": "chest_3", "map_x": 33, "map_y": 17, "item_id": "guardian_charm", "gold": 40},
-    {"id": "chest_4", "map_x": 33, "map_y": 4, "item_id": "lucky_clover", "gold": 60},
+    {"id": "chest_1", "map_x": 2, "map_y": 9, "item_id": "power_band", "gold": 10},
+    {"id": "chest_2", "map_x": 14, "map_y": 18, "item_id": "wise_glasses", "gold": 12},
+    {"id": "chest_3", "map_x": 33, "map_y": 17, "item_id": "guardian_charm", "gold": 15},
+    {"id": "chest_4", "map_x": 33, "map_y": 4, "item_id": "lucky_clover", "gold": 20},
 ]
 
 # Random wild-encounter questions (completely separate from the 11 stage quizzes!)
