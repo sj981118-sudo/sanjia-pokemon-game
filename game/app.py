@@ -96,7 +96,7 @@ def init_db():
             pet_exps_json TEXT NOT NULL DEFAULT '{}',
             total_correct INTEGER NOT NULL DEFAULT 0,
             unlocked_pets_json TEXT NOT NULL DEFAULT '[]',
-            gold INTEGER NOT NULL DEFAULT 125,
+            gold INTEGER NOT NULL DEFAULT 60,
             inventory_json TEXT NOT NULL DEFAULT '[]',
             equipped_json TEXT NOT NULL DEFAULT '[]',
             balls_json TEXT NOT NULL DEFAULT '{"poke_ball": 1, "great_ball": 0, "master_ball": 0}',
@@ -216,7 +216,7 @@ def init_db():
             sid = f"s{seat_no:02d}"
             token = secrets.token_urlsafe(8)
             cur.execute(
-                "INSERT INTO students (id, seat_no, name, token, gold) VALUES (?, ?, ?, ?, 125)",
+                "INSERT INTO students (id, seat_no, name, token, gold) VALUES (?, ?, ?, ?, 60)",
                 (sid, seat_no, name, token),
             )
     all_pets = list(PETS.keys())
@@ -796,7 +796,7 @@ class SaveSyncReq(BaseModel):
     pet_exps: dict = {}
     total_correct: int = 0
     unlocked_pets: list[str] = []
-    gold: int = 125
+    gold: int = 60
     balls: dict = {"poke_ball": 1, "great_ball": 0, "master_ball": 0}
     inventory: list[str] = []
     equipped: list[str] = []
