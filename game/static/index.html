@@ -126,14 +126,27 @@
     .platform { z-index: 2; }
     #enemy-battle-canvas, #player-battle-canvas { z-index: 3; }
     .battle-hud-box {
-      position: absolute; background: #f8fafc; color: #0f172a;
-      border: 4px solid #334155; border-radius: 12px; padding: 10px 14px;
-      box-shadow: 4px 4px 0 rgba(0,0,0,0.25); min-width: 230px;
+      position: absolute; background: linear-gradient(180deg, #f8fafc 0%, #e2e8f0 100%); color: #0f172a;
+      border: 4px solid #334155; border-radius: 10px 4px 14px 4px; padding: 8px 14px;
+      box-shadow: 4px 4px 0 rgba(15,23,42,0.5), inset 0 0 0 2px #94a3b8; min-width: 245px;
     }
-    .enemy-hud { top: 18px; left: 18px; }
-    .player-hud { bottom: 18px; right: 18px; }
-    .hp-track { width: 100%; height: 12px; background: #cbd5e1; border: 2px solid #334155; border-radius: 99px; overflow: hidden; margin-top: 4px; }
+    .enemy-hud { top: 16px; left: 16px; }
+    .player-hud { bottom: 16px; right: 16px; }
+    .hp-badge {
+      display: inline-block; background: #334155; color: #facc15; font-size: 10px;
+      font-weight: 900; padding: 1px 5px; border-radius: 4px; margin-right: 5px; letter-spacing: 0.5px;
+    }
+    .hp-track { width: 100%; height: 11px; background: #475569; border: 2px solid #1e293b; border-radius: 99px; overflow: hidden; margin-top: 4px; }
     .hp-fill { height: 100%; background: #22c55e; transition: width 0.35s; }
+    .battle-cmd-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 8px; }
+    .cmd-btn {
+      padding: 8px 6px; font-size: 13px; font-weight: 900; color: #fff; border-radius: 10px;
+      border: 3px solid #f8fafc; box-shadow: 0 3px 0 rgba(0,0,0,0.4); cursor: pointer; text-shadow: 1px 1px 0 rgba(0,0,0,0.45);
+    }
+    .cmd-fight { background: linear-gradient(180deg, #fb7185, #e11d48); }
+    .cmd-bag { background: linear-gradient(180deg, #fbbf24, #d97706); }
+    .cmd-pokemon { background: linear-gradient(180deg, #4ade80, #16a34a); }
+    .cmd-run { background: linear-gradient(180deg, #60a5fa, #2563eb); }
     .platform {
       position: absolute; border-radius: 50%;
       background: radial-gradient(ellipse at center, #bbf7d0 0%, #4ade80 65%, #16a34a 100%);
@@ -153,7 +166,8 @@
       .battle-hud-box { min-width: 170px; padding: 6px 10px; font-size: 13px; }
     }
     .dialogue-box {
-      background: #f8fafc; color: #0f172a; border: 4px solid #334155; border-radius: 12px;
+      background: #f8fafc; color: #0f172a; border: 5px solid #334155; border-radius: 12px;
+      box-shadow: inset 0 0 0 3px #d97706;
       padding: 12px 16px; font-size: 16px; font-weight: 700; line-height: 1.45;
       display: flex; flex-direction: column; justify-content: space-between;
     }
@@ -387,11 +401,26 @@
 
     <div class="battle-bottom">
       <div class="dialogue-box">
-        <div id="b-question-meta" style="font-size:13px;color:#475569;margin-bottom:4px;"></div>
-        <div id="b-question-text">準備戰鬥中...</div>
-        <div id="b-feedback" style="font-size:14px;color:#0f766e;margin-top:6px;"></div>
+        <div>
+          <div id="b-question-meta" style="font-size:13px;color:#475569;margin-bottom:4px;"></div>
+          <div id="b-question-text">準備戰鬥中...</div>
+        </div>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px;flex-wrap:wrap;">
+          <div id="b-feedback" style="font-size:13px;color:#0f766e;flex:1;"></div>
+          <div id="b-balls-strip" style="font-size:12px;font-weight:800;background:#e2e8f0;padding:3px 8px;border-radius:8px;border:2px solid #94a3b8;"></div>
+        </div>
       </div>
-      <div class="answer-grid" id="b-options"></div>
+      <div>
+        <div class="answer-grid" id="b-options"></div>
+        <div id="b-bag-panel" class="hidden" style="background:#0f172a;border:3px solid #f59e0b;border-radius:12px;padding:10px;"></div>
+        <div id="b-switch-panel" class="hidden" style="background:#0f172a;border:3px solid #22c55e;border-radius:12px;padding:10px;max-height:150px;overflow-y:auto;"></div>
+        <div class="battle-cmd-grid">
+          <button class="cmd-btn cmd-fight" onclick="setBattleSubMode('fight')">⚔️ 戰鬥</button>
+          <button class="cmd-btn cmd-bag" onclick="setBattleSubMode('bag')">🎒 精靈球</button>
+          <button class="cmd-btn cmd-pokemon" onclick="setBattleSubMode('pokemon')">🐾 換寶可夢</button>
+          <button class="cmd-btn cmd-run" onclick="battleRun()">🏃 逃跑</button>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -1986,6 +2015,7 @@
         });
         STUDENT = res.student;
         updateHUD();
+        updateBattleBallStrip();
         const fb = document.getElementById('nq-feedback');
         fb.style.color = res.correct ? '#4ade80' : '#f87171';
         fb.textContent = res.correct
@@ -2250,6 +2280,7 @@
         const res = await api('/api/chest/open', 'POST', { token: STUDENT.token, chest_id: currentInteract.data.id });
         STUDENT = res.student;
         updateHUD();
+        updateBattleBallStrip();
         checkNearbyInteract();
         alert(`🎉 打開寶箱獲得 ${res.gold} 金幣${res.item ? ` 與裝備「${res.item.icon} ${res.item.name}」` : ''}！`);
       }
@@ -2668,8 +2699,135 @@
       drawPetSprite(pc.getContext('2d'), p.sprite, 115, 115, 180, false, 0, STUDENT.equipped);
 
       updateBattleBars();
+      updateBattleBallStrip();
       renderBattleQuestion();
+      if ((STUDENT.unlocked_pets || []).length > 1) {
+        setBattleSubMode('pokemon', true);
+      } else {
+        setBattleSubMode('fight');
+      }
     }
+
+    function updateBattleBallStrip() {
+      const strip = document.getElementById('b-balls-strip');
+      if (!strip || !STUDENT) return;
+      const b = STUDENT.balls || {};
+      strip.textContent = `🔴${b.poke_ball || 0} 🔵${b.great_ball || 0} 🟣${b.master_ball || 0}`;
+    }
+
+    window.setBattleSubMode = (mode, isOpening = false) => {
+      const opts = document.getElementById('b-options');
+      const bag = document.getElementById('b-bag-panel');
+      const sw = document.getElementById('b-switch-panel');
+      opts.classList.add('hidden');
+      bag.classList.add('hidden');
+      sw.classList.add('hidden');
+
+      if (mode === 'fight') {
+        opts.classList.remove('hidden');
+        if (battleState) renderBattleQuestion();
+      } else if (mode === 'bag') {
+        bag.classList.remove('hidden');
+        const b = STUDENT.balls || {};
+        const bs = battleState;
+        const canThrowNow = bs && bs.catchablePetId && bs.enemyHp > 0 && bs.enemyHp <= bs.enemyMaxHp * 0.4;
+        const ballCards = Object.values(CONFIG.balls).map(ball => {
+          const cnt = b[ball.id] || 0;
+          return `
+            <div style="background:#1e293b;border:2px solid #475569;border-radius:10px;padding:8px;text-align:center;">
+              <div style="font-size:18px;">${ball.icon} ${ball.name}</div>
+              <div style="font-size:13px;color:#facc15;font-weight:800;">剩餘：${cnt} 顆</div>
+              ${canThrowNow
+                ? `<button ${cnt <= 0 ? 'disabled' : ''} onclick="setBattleSubMode('fight');openCatchPanel();" style="margin-top:4px;background:#22c55e;color:#0f172a;padding:4px 8px;font-size:11px;width:100%;">🎯 丟球收服</button>`
+                : `<div style="font-size:10px;color:#94a3b8;margin-top:2px;">野生血量≤40%可丟</div>`}
+            </div>`;
+        }).join('');
+        bag.innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+            <span style="font-size:13px;font-weight:800;color:#fbbf24;">🎒 我的精靈球背包</span>
+            <button onclick="setBattleSubMode('fight')" style="background:#475569;color:#fff;padding:3px 10px;font-size:11px;">返回戰鬥</button>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;">${ballCards}</div>
+        `;
+      } else if (mode === 'pokemon') {
+        sw.classList.remove('hidden');
+        const owned = STUDENT.unlocked_pets || [];
+        const cards = owned.map(pid => {
+          const pd = CONFIG.pets[pid];
+          const isCur = pid === STUDENT.pet_id;
+          const pExp = (STUDENT.pet_exps && STUDENT.pet_exps[pid]) || 0;
+          const pMax = pd.max_level || 10;
+          let pLv = 1;
+          for (let l = 1; l <= pMax; l++) { if (pExp >= CONFIG.level_exp_table[l]) pLv = l; }
+          const evo = pd.evolutions.filter(e => pLv >= e.min_level).pop() || pd.evolutions[0];
+          return `
+            <button onclick="battleSwitchPet('${pid}')" style="display:flex;align-items:center;gap:6px;background:${isCur ? '#1e3a8a' : '#1e293b'};border:2px solid ${isCur ? '#facc15' : '#475569'};border-radius:10px;padding:6px;text-align:left;color:#fff;">
+              <canvas id="bsw-${pid}" width="36" height="36"></canvas>
+              <div style="flex:1;min-width:0;">
+                <div style="font-size:12px;font-weight:800;color:${pd.color};white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${evo.name}</div>
+                <div style="font-size:11px;color:#facc15;">Lv.${pLv} ${isCur ? '⭐出戰中' : '點我出戰'}</div>
+              </div>
+            </button>`;
+        }).join('');
+        sw.innerHTML = `
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+            <span style="font-size:13px;font-weight:800;color:#4ade80;">${isOpening ? '🐾 選擇先發出場的寶可夢！' : '🐾 切換出戰寶可夢'}</span>
+            <button onclick="setBattleSubMode('fight')" style="background:#e11d48;color:#fff;padding:3px 10px;font-size:11px;">${isOpening ? '⚔️ 直接開始戰鬥' : '返回戰鬥'}</button>
+          </div>
+          <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:6px;">${cards}</div>
+        `;
+        setTimeout(() => {
+          owned.forEach(pid => {
+            const c = document.getElementById(`bsw-${pid}`);
+            if (!c) return;
+            const pd = CONFIG.pets[pid];
+            const pExp = (STUDENT.pet_exps && STUDENT.pet_exps[pid]) || 0;
+            const pMax = pd.max_level || 10;
+            let pLv = 1;
+            for (let l = 1; l <= pMax; l++) { if (pExp >= CONFIG.level_exp_table[l]) pLv = l; }
+            const evo = pd.evolutions.filter(e => pLv >= e.min_level).pop() || pd.evolutions[0];
+            drawPetSprite(c.getContext('2d'), evo.sprite, 18, 18, 32);
+          });
+        }, 0);
+      }
+    };
+
+    window.battleSwitchPet = async (pid) => {
+      if (!battleState) return;
+      if (pid === STUDENT.pet_id) {
+        setBattleSubMode('fight');
+        return;
+      }
+      try {
+        const res = await api('/api/pet/switch', 'POST', { token: STUDENT.token, pet_id: pid });
+        STUDENT = res.student;
+        updateHUD();
+        updateBattleBallStrip();
+        const p = STUDENT.pet;
+        const hpRatio = battleState.playerMaxHp > 0 ? (battleState.playerHp / battleState.playerMaxHp) : 1;
+        battleState.playerMaxHp = p.max_hp;
+        battleState.playerHp = Math.max(1, Math.round(p.max_hp * hpRatio));
+        document.getElementById('b-player-name').textContent = p.name;
+        document.getElementById('b-player-lv').textContent = p.level;
+        document.getElementById('b-player-skill').textContent = `${p.skill_icon} ${p.skill_name}`;
+        const pc = document.getElementById('player-battle-canvas');
+        pc.getContext('2d').clearRect(0, 0, 230, 230);
+        drawPetSprite(pc.getContext('2d'), p.sprite, 115, 115, 180, false, 0, STUDENT.equipped);
+        updateBattleBars();
+        document.getElementById('b-feedback').style.color = '#0284c7';
+        document.getElementById('b-feedback').textContent = `✨ 就決定是你了！【${p.name}】登場出戰！`;
+        setBattleSubMode('fight');
+      } catch (e) {
+        alert(e.message);
+      }
+    };
+
+    window.battleRun = () => {
+      if (!confirm('確定要離開這場對戰嗎？')) return;
+      document.getElementById('battle-overlay').classList.add('hidden');
+      encounterActive = false;
+      battleState = null;
+    };
 
     function updateBattleBars() {
       const bs = battleState;
@@ -2980,6 +3138,7 @@
         });
         STUDENT = res.student;
         updateHUD();
+        updateBattleBallStrip();
 
         captureAnimState = {
           phase: 'throw',
@@ -3557,6 +3716,7 @@
         const res = await api('/api/pet/sell', 'POST', { token: STUDENT.token, pet_id: petId });
         STUDENT = res.student;
         updateHUD();
+        updateBattleBallStrip();
         alert(`💰 已出售「${res.pet_name}」，獲得 +${res.sold_gold} 金幣！`);
         openPetModal();
       } catch (e) {
