@@ -540,6 +540,7 @@
           else if (x === 27 && y >= 6 && y <= 15) t = 2;
           else if (x === 31 && y >= 6 && y <= 11) t = 2;
           else if ((x * 7 + y * 13) % 19 === 0) t = 1;
+          else if ((x * 11 + y * 17) % 23 === 0 && y !== 11 && y !== 15 && y !== 17) t = 9; // scattered rock boulders
           else if ((x * 5 + y * 11) % 17 === 0) t = 6;
           else if ((x * 3 + y * 7) % 13 === 0) t = 7;
           row.push(t);
@@ -1505,24 +1506,72 @@
               mctx.fillRect(px + 10, py + 12, 2, 2);
               mctx.fillRect(px + 20, py + 20, 2, 2);
             }
+          } else if (t === 9) {
+            // Varied Pixel Rock Boulders (主要.png style)
+            const rType = (x + y) % 2;
+            mctx.fillStyle = 'rgba(0,0,0,0.18)';
+            mctx.beginPath(); mctx.ellipse(px + 16, py + 26, 11, 3.5, 0, 0, Math.PI * 2); mctx.fill();
+            if (rType === 0) {
+              // Layered warm brown boulder
+              mctx.fillStyle = '#5c2d0c'; mctx.fillRect(px + 7, py + 13, 18, 13);
+              mctx.fillStyle = '#9a5422'; mctx.fillRect(px + 8, py + 11, 16, 13);
+              mctx.fillStyle = '#c47a3e'; mctx.fillRect(px + 9, py + 10, 12, 7);
+              mctx.fillStyle = '#fde68a'; mctx.fillRect(px + 11, py + 11, 5, 2);
+              mctx.fillStyle = '#78350f'; mctx.fillRect(px + 15, py + 16, 2, 5); // crack
+            } else {
+              // Twin mossy/stone boulders
+              mctx.fillStyle = '#5c2d0c'; mctx.fillRect(px + 5, py + 15, 13, 11);
+              mctx.fillStyle = '#9a5422'; mctx.fillRect(px + 6, py + 14, 11, 10);
+              mctx.fillStyle = '#c47a3e'; mctx.fillRect(px + 7, py + 14, 7, 5);
+              mctx.fillStyle = '#5c2d0c'; mctx.fillRect(px + 16, py + 18, 10, 8);
+              mctx.fillStyle = '#b45309'; mctx.fillRect(px + 17, py + 17, 8, 7);
+              mctx.fillStyle = '#fde68a'; mctx.fillRect(px + 8, py + 15, 3, 2);
+            }
           } else if (t === 1) {
-            // 4-tier detailed pixel pine tree with shadow, root flare & leaf highlights
+            // Varied Height & Shape Trees (Tall Pine, Round Oak, Short Young Pine — matching 主要.png)
             const isSnow = x <= 7 && y <= 6;
+            const variant = (x * 7 + y * 11) % 3; // 0: Tall Pine, 1: Round Oak, 2: Short Sapling
+            const hOff = ((x * 3 + y * 5) % 3); // subtle height variation 0..2px
+
             mctx.fillStyle = 'rgba(0,0,0,0.22)';
-            mctx.beginPath(); mctx.ellipse(px + 16, py + 29, 12, 4, 0, 0, Math.PI * 2); mctx.fill();
-            mctx.fillStyle = '#451a03'; mctx.fillRect(px + 12, py + 22, 8, 8);
-            mctx.fillStyle = '#92400e'; mctx.fillRect(px + 13, py + 22, 4, 7);
-            mctx.fillStyle = isSnow ? '#475569' : '#14532d';
-            mctx.beginPath(); mctx.moveTo(px + 16, py + 0); mctx.lineTo(px + 31, py + 24); mctx.lineTo(px + 1, py + 24); mctx.closePath(); mctx.fill();
-            mctx.fillStyle = isSnow ? '#94a3b8' : '#1e6b3a';
-            mctx.beginPath(); mctx.moveTo(px + 16, py + 1); mctx.lineTo(px + 29, py + 21); mctx.lineTo(px + 3, py + 21); mctx.closePath(); mctx.fill();
-            mctx.fillStyle = isSnow ? '#cbd5e1' : '#3d9946';
-            mctx.beginPath(); mctx.moveTo(px + 16, py + 1); mctx.lineTo(px + 26, py + 15); mctx.lineTo(px + 6, py + 15); mctx.closePath(); mctx.fill();
-            mctx.fillStyle = isSnow ? '#f8fafc' : '#74c95b';
-            mctx.beginPath(); mctx.moveTo(px + 16, py + 1); mctx.lineTo(px + 21, py + 9); mctx.lineTo(px + 11, py + 9); mctx.closePath(); mctx.fill();
-            mctx.fillStyle = isSnow ? '#ffffff' : '#bbf7d0';
-            mctx.fillRect(px + 15, py + 3, 2, 3);
-            mctx.fillRect(px + 11, py + 11, 2, 2);
+            mctx.beginPath(); mctx.ellipse(px + 16, py + 29, variant === 2 ? 9 : 12, 4, 0, 0, Math.PI * 2); mctx.fill();
+
+            if (variant === 1 && !isSnow) {
+              // Round Oak / Broadleaf Tree (主要.png center & town style)
+              mctx.fillStyle = '#5c2d0c'; mctx.fillRect(px + 12, py + 20, 8, 10);
+              mctx.fillStyle = '#92400e'; mctx.fillRect(px + 13, py + 20, 4, 9);
+              mctx.fillStyle = '#1e5631';
+              mctx.beginPath(); mctx.arc(px + 16, py + 13 + hOff, 13, 0, Math.PI * 2); mctx.fill();
+              mctx.fillStyle = '#3d9946';
+              mctx.beginPath(); mctx.arc(px + 15, py + 11 + hOff, 11, 0, Math.PI * 2); mctx.fill();
+              mctx.fillStyle = '#74c95b';
+              mctx.beginPath(); mctx.arc(px + 13, py + 8 + hOff, 7, 0, Math.PI * 2); mctx.fill();
+              mctx.fillStyle = '#bbf7d0';
+              mctx.fillRect(px + 11, py + 5 + hOff, 3, 2);
+            } else if (variant === 2) {
+              // Short Compact Young Pine
+              mctx.fillStyle = '#5c2d0c'; mctx.fillRect(px + 13, py + 23, 6, 7);
+              mctx.fillStyle = isSnow ? '#475569' : '#14532d';
+              mctx.beginPath(); mctx.moveTo(px + 16, py + 9); mctx.lineTo(px + 27, py + 24); mctx.lineTo(px + 5, py + 24); mctx.closePath(); mctx.fill();
+              mctx.fillStyle = isSnow ? '#cbd5e1' : '#3d9946';
+              mctx.beginPath(); mctx.moveTo(px + 16, py + 9); mctx.lineTo(px + 24, py + 19); mctx.lineTo(px + 8, py + 19); mctx.closePath(); mctx.fill();
+              mctx.fillStyle = isSnow ? '#f8fafc' : '#74c95b';
+              mctx.beginPath(); mctx.moveTo(px + 16, py + 9); mctx.lineTo(px + 20, py + 14); mctx.lineTo(px + 12, py + 14); mctx.closePath(); mctx.fill();
+            } else {
+              // Tall 4-tier Pine Tree
+              mctx.fillStyle = '#451a03'; mctx.fillRect(px + 12, py + 22, 8, 8);
+              mctx.fillStyle = '#92400e'; mctx.fillRect(px + 13, py + 22, 4, 7);
+              mctx.fillStyle = isSnow ? '#475569' : '#14532d';
+              mctx.beginPath(); mctx.moveTo(px + 16, py - 2 + hOff); mctx.lineTo(px + 31, py + 24); mctx.lineTo(px + 1, py + 24); mctx.closePath(); mctx.fill();
+              mctx.fillStyle = isSnow ? '#94a3b8' : '#1e6b3a';
+              mctx.beginPath(); mctx.moveTo(px + 16, py - 1 + hOff); mctx.lineTo(px + 29, py + 20); mctx.lineTo(px + 3, py + 20); mctx.closePath(); mctx.fill();
+              mctx.fillStyle = isSnow ? '#cbd5e1' : '#3d9946';
+              mctx.beginPath(); mctx.moveTo(px + 16, py - 1 + hOff); mctx.lineTo(px + 25, py + 14); mctx.lineTo(px + 7, py + 14); mctx.closePath(); mctx.fill();
+              mctx.fillStyle = isSnow ? '#f8fafc' : '#74c95b';
+              mctx.beginPath(); mctx.moveTo(px + 16, py - 1 + hOff); mctx.lineTo(px + 21, py + 8); mctx.lineTo(px + 11, py + 8); mctx.closePath(); mctx.fill();
+              mctx.fillStyle = isSnow ? '#ffffff' : '#bbf7d0';
+              mctx.fillRect(px + 15, py + 1 + hOff, 2, 3);
+            }
           }
         }
       }
@@ -1771,7 +1820,7 @@
     function canNpcWalk(nx, ny) {
       if (nx < 1 || ny < 1 || nx >= MAP_W - 1 || ny >= MAP_H - 1) return false;
       const tile = TILE_MAP[ny]?.[nx];
-      if (tile === undefined || tile === 1 || tile === 3) return false;
+      if (tile === undefined || tile === 1 || tile === 3 || tile === 9) return false;
       for (const h of MAP_HOUSES) {
         if (nx >= h.x && nx < h.x + h.w && ny >= h.y && ny < h.y + h.h) return false;
       }
@@ -1846,7 +1895,7 @@
       const ny = playerY + dy;
       if (nx < 0 || ny < 0 || nx >= MAP_W || ny >= MAP_H) return;
       const tile = TILE_MAP[ny][nx];
-      if (tile === 1 || tile === 3) return;
+      if (tile === 1 || tile === 3 || tile === 9) return;
       // Block walking through house roofs/walls
       for (const h of MAP_HOUSES) {
         if (nx >= h.x && nx < h.x + h.w && ny >= h.y && ny < h.y + h.h) return;
