@@ -1244,79 +1244,99 @@
     function drawPixelHouse(ctx, h) {
       const hx = h.x * TILE, hy = h.y * TILE;
       const hw = h.w * TILE;
-      const hh = h.floors === 2 ? 58 : 40;
+      const hh = h.floors === 2 ? 60 : 42;
       const drawY = hy + (h.h * TILE) - hh;
 
-      // Ground shadow
-      ctx.fillStyle = 'rgba(0,0,0,0.24)';
+      // Ground shadow & stone doorstep apron
+      ctx.fillStyle = 'rgba(0,0,0,0.26)';
       ctx.fillRect(hx + 3, drawY + 6, hw, hh);
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(hx + hw / 2 - 11, drawY + hh - 1, 22, 4);
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillRect(hx + hw / 2 - 9, drawY + hh + 2, 18, 2);
 
-      // Walls (Pokemon Center soft pink-cream, Shop warm cream, Cottages wood/ivory)
+      // Walls with subtle horizontal siding & corner trim
       ctx.fillStyle = h.type === 'pokecenter' ? '#fce7f3' : (h.type === 'wood' ? '#fde68a' : '#fef9c3');
       ctx.fillRect(hx, drawY + hh * 0.4, hw, hh * 0.6);
-      ctx.strokeStyle = '#334155'; ctx.lineWidth = 2;
+      ctx.fillStyle = 'rgba(0,0,0,0.06)';
+      for (let wy = drawY + hh * 0.48; wy < drawY + hh - 2; wy += 5) {
+        ctx.fillRect(hx + 2, wy, hw - 4, 1);
+      }
+      ctx.fillStyle = h.type === 'wood' ? '#b45309' : '#94a3b8';
+      ctx.fillRect(hx, drawY + hh * 0.4, 3, hh * 0.6);
+      ctx.fillRect(hx + hw - 3, drawY + hh * 0.4, 3, hh * 0.6);
+      ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 1.5;
       ctx.strokeRect(hx, drawY + hh * 0.4, hw, hh * 0.6);
 
-      // 2nd Floor divider & upper windows
+      // 2nd Floor divider & framed upper windows
       if (h.floors === 2) {
-        ctx.fillStyle = '#cbd5e1';
-        ctx.fillRect(hx + 1, drawY + hh * 0.66, hw - 2, 3);
-        ctx.fillStyle = '#38bdf8';
-        ctx.fillRect(hx + 9, drawY + hh * 0.46, 12, 9);
-        ctx.fillRect(hx + hw - 21, drawY + hh * 0.46, 12, 9);
-        ctx.fillStyle = '#e0f2fe';
-        ctx.fillRect(hx + 10, drawY + hh * 0.47, 4, 4);
-        ctx.fillRect(hx + hw - 20, drawY + hh * 0.47, 4, 4);
+        ctx.fillStyle = '#64748b';
+        ctx.fillRect(hx + 1, drawY + hh * 0.65, hw - 2, 3);
+        [hx + 8, hx + hw - 21].forEach(wx => {
+          ctx.fillStyle = '#475569'; ctx.fillRect(wx - 1, drawY + hh * 0.45, 14, 11);
+          ctx.fillStyle = '#38bdf8'; ctx.fillRect(wx, drawY + hh * 0.46, 12, 9);
+          ctx.fillStyle = '#e0f2fe'; ctx.fillRect(wx + 1, drawY + hh * 0.47, 4, 4);
+          ctx.fillStyle = '#cbd5e1'; ctx.fillRect(wx - 1, drawY + hh * 0.45 + 10, 14, 2); // sill
+        });
       }
 
-      // Roof with vertical ribs (主要.png style)
-      ctx.fillStyle = h.id === 'h_lab' ? '#334155' : h.roof;
-      ctx.fillRect(hx - 3, drawY, hw + 6, hh * 0.44);
-      ctx.fillStyle = 'rgba(255,255,255,0.16)';
-      for (let rx = hx + 4; rx < hx + hw; rx += 12) {
-        ctx.fillRect(rx, drawY + 2, 3, hh * 0.34);
+      // Roof with stepped eaves, shingle ribs & outline
+      const roofCol = h.id === 'h_lab' ? '#334155' : h.roof;
+      const darkRoofCol = h.id === 'h_lab' ? '#1e293b' : h.darkRoof;
+      ctx.fillStyle = roofCol;
+      ctx.fillRect(hx - 4, drawY + 2, hw + 8, hh * 0.42);
+      ctx.fillRect(hx - 1, drawY - 1, hw + 2, 4);
+      ctx.fillStyle = 'rgba(255,255,255,0.22)';
+      ctx.fillRect(hx + 1, drawY, hw - 2, 2);
+      ctx.fillStyle = 'rgba(0,0,0,0.14)';
+      for (let rx = hx + 4; rx < hx + hw; rx += 8) {
+        ctx.fillRect(rx, drawY + 3, 2, hh * 0.34);
       }
-      ctx.fillStyle = h.id === 'h_lab' ? '#1e293b' : h.darkRoof;
-      ctx.fillRect(hx - 3, drawY + hh * 0.36, hw + 6, 5);
+      ctx.fillStyle = darkRoofCol;
+      ctx.fillRect(hx - 4, drawY + hh * 0.36, hw + 8, 5);
+      ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 1.2;
+      ctx.strokeRect(hx - 4, drawY + 2, hw + 8, hh * 0.42);
       if (h.floors === 1) {
-        ctx.fillStyle = '#92400e';
-        ctx.fillRect(hx + hw - 14, drawY - 6, 8, 10);
-        ctx.fillStyle = '#cbd5e1';
-        ctx.fillRect(hx + hw - 13, drawY - 8, 6, 3);
+        ctx.fillStyle = '#78350f';
+        ctx.fillRect(hx + hw - 14, drawY - 7, 8, 10);
+        ctx.fillStyle = '#e2e8f0';
+        ctx.fillRect(hx + hw - 15, drawY - 8, 10, 3);
       }
 
-      // Shop striped awning (主要.png SHOP style)
+      // Shop striped awning with valance shadow
       if (h.type === 'shop') {
-        for (let sx = hx + 6; sx < hx + hw - 8; sx += 8) {
-          ctx.fillStyle = ((sx - hx) / 8) % 2 === 0 ? '#ef4444' : '#ffffff';
-          ctx.fillRect(sx, drawY + hh * 0.42, 8, 6);
+        for (let sx = hx + 6; sx < hx + hw - 8; sx += 6) {
+          ctx.fillStyle = ((sx - hx) / 6) % 2 === 0 ? '#ef4444' : '#ffffff';
+          ctx.fillRect(sx, drawY + hh * 0.42, 6, 6);
         }
+        ctx.fillStyle = 'rgba(0,0,0,0.22)';
+        ctx.fillRect(hx + 6, drawY + hh * 0.42 + 6, hw - 12, 2);
       }
 
-      // Double glass door or wooden door + 1st floor windows
+      // Double glass door or wooden door + framed 1st floor windows
       if (h.type === 'pokecenter' || h.type === 'shop' || h.id === 'h_lab') {
-        ctx.fillStyle = '#0284c7';
-        ctx.fillRect(hx + hw / 2 - 8, drawY + hh - 16, 16, 16);
+        ctx.fillStyle = '#1e293b'; ctx.fillRect(hx + hw / 2 - 9, drawY + hh - 17, 18, 17);
+        ctx.fillStyle = '#0284c7'; ctx.fillRect(hx + hw / 2 - 8, drawY + hh - 16, 16, 16);
         ctx.fillStyle = '#bae6fd';
         ctx.fillRect(hx + hw / 2 - 6, drawY + hh - 14, 5, 13);
         ctx.fillRect(hx + hw / 2 + 1, drawY + hh - 14, 5, 13);
       } else {
-        ctx.fillStyle = '#78350f';
-        ctx.fillRect(hx + hw / 2 - 7, drawY + hh - 15, 14, 15);
-        ctx.fillStyle = '#facc15';
-        ctx.fillRect(hx + hw / 2 + 3, drawY + hh - 8, 2, 2);
+        ctx.fillStyle = '#451a03'; ctx.fillRect(hx + hw / 2 - 8, drawY + hh - 16, 16, 16);
+        ctx.fillStyle = '#92400e'; ctx.fillRect(hx + hw / 2 - 7, drawY + hh - 15, 14, 15);
+        ctx.fillStyle = '#facc15'; ctx.fillRect(hx + hw / 2 + 3, drawY + hh - 8, 2, 2);
       }
-      ctx.fillStyle = '#38bdf8';
-      ctx.fillRect(hx + 6, drawY + hh - 14, 10, 9);
-      ctx.fillRect(hx + hw - 16, drawY + hh - 14, 10, 9);
-      ctx.fillStyle = '#e0f2fe';
-      ctx.fillRect(hx + 7, drawY + hh - 13, 4, 4);
-      ctx.fillRect(hx + hw - 15, drawY + hh - 13, 4, 4);
+      [hx + 6, hx + hw - 16].forEach(wx => {
+        ctx.fillStyle = '#475569'; ctx.fillRect(wx - 1, drawY + hh - 15, 12, 11);
+        ctx.fillStyle = '#38bdf8'; ctx.fillRect(wx, drawY + hh - 14, 10, 9);
+        ctx.fillStyle = '#e0f2fe'; ctx.fillRect(wx + 1, drawY + hh - 13, 4, 4);
+      });
 
-      // Doorway potted plants (主要.png)
-      ctx.fillStyle = '#22c55e';
-      ctx.beginPath(); ctx.arc(hx + 4, drawY + hh - 2, 4, 0, Math.PI * 2); ctx.fill();
-      ctx.beginPath(); ctx.arc(hx + hw - 4, drawY + hh - 2, 4, 0, Math.PI * 2); ctx.fill();
+      // Doorway flower pots
+      [hx + 3, hx + hw - 3].forEach(fx => {
+        ctx.fillStyle = '#92400e'; ctx.fillRect(fx - 3, drawY + hh - 3, 6, 4);
+        ctx.fillStyle = '#22c55e'; ctx.beginPath(); ctx.arc(fx, drawY + hh - 5, 4, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#fb7185'; ctx.fillRect(fx - 1, drawY + hh - 6, 2, 2);
+      });
 
       // Roof Emblems: Pokecenter white +, Shop Pokeball, Lab glowing crystal
       if (h.type === 'pokecenter') {
@@ -1340,12 +1360,12 @@
       ctx.font = 'bold 10px sans-serif';
       const tw = ctx.measureText(h.label).width;
       ctx.fillStyle = 'rgba(15,23,42,0.85)';
-      ctx.fillRect(hx + hw / 2 - tw / 2 - 4, drawY - 16, tw + 8, 14);
+      ctx.fillRect(hx + hw / 2 - tw / 2 - 4, drawY - 17, tw + 8, 14);
       ctx.fillStyle = '#fde047';
-      ctx.fillText(h.label, hx + hw / 2 - tw / 2, drawY - 6);
+      ctx.fillText(h.label, hx + hw / 2 - tw / 2, drawY - 7);
     }
 
-    const MAP_ZOOM = 2.0;
+    const MAP_ZOOM = 3.0;
     let camX = 0, camY = 0;
 
     function drawMap(ts) {
@@ -1384,12 +1404,13 @@
           }
 
           if (t === 8) {
-            // NW Snow biome with crisp frost edge
+            // NW Snow biome with crisp frost edge & segmented cliff ledge
             mctx.fillStyle = (x + y) % 2 === 0 ? '#f8fafc' : '#eef2f6';
             mctx.fillRect(px, py, TILE, TILE);
             if (tD !== 8 && tD !== 3) {
-              mctx.fillStyle = '#a16227'; mctx.fillRect(px, py + TILE - 5, TILE, 5); // cliff ledge
-              mctx.fillStyle = '#cbd5e1'; mctx.fillRect(px, py + TILE - 7, TILE, 2);
+              mctx.fillStyle = '#78350f'; mctx.fillRect(px, py + TILE - 6, TILE, 6);
+              mctx.fillStyle = '#a16227'; mctx.fillRect(px + 2, py + TILE - 6, 12, 4); mctx.fillRect(px + 17, py + TILE - 6, 13, 4);
+              mctx.fillStyle = '#cbd5e1'; mctx.fillRect(px, py + TILE - 8, TILE, 2);
             }
             if ((x * 3 + y * 5) % 4 === 0) {
               mctx.fillStyle = '#bae6fd';
@@ -1415,7 +1436,6 @@
             mctx.fillRect(px, py, TILE, TILE);
             mctx.fillStyle = isSnowZone ? '#7dd3fc' : '#3b82f6';
             mctx.fillRect(px + 2, py + 2, TILE - 4, TILE - 4);
-            // Shore foam on borders touching land
             mctx.fillStyle = isSnowZone ? '#ffffff' : '#93c5fd';
             if (tL !== 3) mctx.fillRect(px, py, 3, TILE);
             if (tR !== 3) mctx.fillRect(px + TILE - 3, py, 3, TILE);
@@ -1426,24 +1446,32 @@
             mctx.fillRect(px + 6 + wave, py + 11, 10, 2);
             mctx.fillRect(px + 14 - wave, py + 21, 9, 2);
           } else if (t === 4) {
-            // Warm sandy beach/desert plateau with brown cliff rim & palm trees (主要.png)
+            // Warm sandy beach/desert plateau with segmented rock cliff rim, palm trees & 3D rocks
             mctx.fillStyle = (x + y) % 2 === 0 ? '#f4d993' : '#edd086';
             mctx.fillRect(px, py, TILE, TILE);
             if (tU !== 4 && tU !== 2) {
-              mctx.fillStyle = '#a16227'; mctx.fillRect(px, py, TILE, 5);
-              mctx.fillStyle = '#ca8a4b'; mctx.fillRect(px, py + 4, TILE, 2);
+              mctx.fillStyle = '#78350f'; mctx.fillRect(px, py, TILE, 6);
+              mctx.fillStyle = '#b45309'; mctx.fillRect(px + 1, py + 1, 13, 4); mctx.fillRect(px + 17, py + 1, 13, 4);
+              mctx.fillStyle = '#fde68a'; mctx.fillRect(px + 2, py + 1, 10, 1); mctx.fillRect(px + 18, py + 1, 10, 1);
             }
             if ((x === 3 && y === 16) || (x === 8 && y === 16) || (x === 5 && y === 15)) {
-              // Pixel Palm Tree (主要.png SW)
-              mctx.fillStyle = '#92400e'; mctx.fillRect(px + 14, py + 12, 4, 16);
+              // Detailed Pixel Palm Tree
+              mctx.fillStyle = 'rgba(0,0,0,0.18)';
+              mctx.beginPath(); mctx.ellipse(px + 16, py + 28, 9, 3, 0, 0, Math.PI * 2); mctx.fill();
+              mctx.fillStyle = '#78350f'; mctx.fillRect(px + 14, py + 12, 4, 16);
+              mctx.fillStyle = '#b45309'; mctx.fillRect(px + 14, py + 14, 2, 12);
               mctx.fillStyle = '#15803d';
-              mctx.fillRect(px + 5, py + 7, 22, 5);
-              mctx.fillRect(px + 9, py + 4, 14, 5);
+              mctx.fillRect(px + 4, py + 7, 24, 5);
+              mctx.fillRect(px + 8, py + 3, 16, 6);
               mctx.fillStyle = '#4ade80';
-              mctx.fillRect(px + 11, py + 6, 10, 4);
+              mctx.fillRect(px + 10, py + 5, 12, 4);
             } else if ((x * 11 + y * 7) % 13 === 0) {
-              mctx.fillStyle = '#a16227'; mctx.fillRect(px + 11, py + 18, 10, 8);
-              mctx.fillStyle = '#ca8a4b'; mctx.fillRect(px + 12, py + 15, 8, 6);
+              // 3D-shaded pixel rock boulder
+              mctx.fillStyle = 'rgba(0,0,0,0.16)'; mctx.fillRect(px + 9, py + 24, 14, 4);
+              mctx.fillStyle = '#78350f'; mctx.fillRect(px + 9, py + 15, 14, 10);
+              mctx.fillStyle = '#b45309'; mctx.fillRect(px + 10, py + 14, 12, 9);
+              mctx.fillStyle = '#d97706'; ctx.fillStyle = '#d97706'; mctx.fillRect(px + 11, py + 14, 9, 5);
+              mctx.fillStyle = '#fde68a'; mctx.fillRect(px + 12, py + 15, 5, 2);
             }
           } else if (t === 5) {
             // Stone bridge with side rails
@@ -1462,27 +1490,39 @@
             mctx.fillRect(px + 5, py + 7, 6, 6);
             mctx.fillRect(px + 19, py + 12, 6, 6);
           } else if (t === 7) {
-            // Cute 4-petal blue & coral wildflowers (主要.png)
-            const fc = (x + y) % 2 === 0 ? '#38bdf8' : '#fb7185';
-            mctx.fillStyle = fc;
-            mctx.fillRect(px + 8, py + 10, 6, 6);
-            mctx.fillRect(px + 18, py + 18, 6, 6);
-            mctx.fillStyle = '#fef08a';
-            mctx.fillRect(px + 10, py + 12, 2, 2);
-            mctx.fillRect(px + 20, py + 20, 2, 2);
+            // Cute 4-petal blue & coral wildflowers or small meadow rocks (主要.png)
+            if ((x + y) % 3 === 0) {
+              mctx.fillStyle = 'rgba(0,0,0,0.16)'; mctx.fillRect(px + 10, py + 23, 12, 3);
+              mctx.fillStyle = '#78350f'; mctx.fillRect(px + 10, py + 15, 12, 9);
+              mctx.fillStyle = '#b45309'; mctx.fillRect(px + 11, py + 14, 10, 7);
+              mctx.fillStyle = '#fde68a'; mctx.fillRect(px + 12, py + 15, 4, 2);
+            } else {
+              const fc = (x + y) % 2 === 0 ? '#38bdf8' : '#fb7185';
+              mctx.fillStyle = fc;
+              mctx.fillRect(px + 8, py + 10, 6, 6);
+              mctx.fillRect(px + 18, py + 18, 6, 6);
+              mctx.fillStyle = '#fef08a';
+              mctx.fillRect(px + 10, py + 12, 2, 2);
+              mctx.fillRect(px + 20, py + 20, 2, 2);
+            }
           } else if (t === 1) {
-            // Layered pixel pine tree with shadow & outline depth (主要.png)
+            // 4-tier detailed pixel pine tree with shadow, root flare & leaf highlights
             const isSnow = x <= 7 && y <= 6;
-            mctx.fillStyle = 'rgba(0,0,0,0.18)';
-            mctx.beginPath(); mctx.ellipse(px + 16, py + 29, 11, 4, 0, 0, Math.PI * 2); mctx.fill();
-            mctx.fillStyle = '#78350f';
-            mctx.fillRect(px + 13, py + 22, 6, 8);
-            mctx.fillStyle = isSnow ? '#475569' : '#1e5631';
-            mctx.beginPath(); mctx.moveTo(px + 16, py + 1); mctx.lineTo(px + 30, py + 24); mctx.lineTo(px + 2, py + 24); mctx.closePath(); mctx.fill();
+            mctx.fillStyle = 'rgba(0,0,0,0.22)';
+            mctx.beginPath(); mctx.ellipse(px + 16, py + 29, 12, 4, 0, 0, Math.PI * 2); mctx.fill();
+            mctx.fillStyle = '#451a03'; mctx.fillRect(px + 12, py + 22, 8, 8);
+            mctx.fillStyle = '#92400e'; mctx.fillRect(px + 13, py + 22, 4, 7);
+            mctx.fillStyle = isSnow ? '#475569' : '#14532d';
+            mctx.beginPath(); mctx.moveTo(px + 16, py + 0); mctx.lineTo(px + 31, py + 24); mctx.lineTo(px + 1, py + 24); mctx.closePath(); mctx.fill();
+            mctx.fillStyle = isSnow ? '#94a3b8' : '#1e6b3a';
+            mctx.beginPath(); mctx.moveTo(px + 16, py + 1); mctx.lineTo(px + 29, py + 21); mctx.lineTo(px + 3, py + 21); mctx.closePath(); mctx.fill();
             mctx.fillStyle = isSnow ? '#cbd5e1' : '#3d9946';
-            mctx.beginPath(); mctx.moveTo(px + 16, py + 2); mctx.lineTo(px + 27, py + 18); mctx.lineTo(px + 5, py + 18); mctx.closePath(); mctx.fill();
+            mctx.beginPath(); mctx.moveTo(px + 16, py + 1); mctx.lineTo(px + 26, py + 15); mctx.lineTo(px + 6, py + 15); mctx.closePath(); mctx.fill();
             mctx.fillStyle = isSnow ? '#f8fafc' : '#74c95b';
-            mctx.beginPath(); mctx.moveTo(px + 16, py + 2); mctx.lineTo(px + 22, py + 10); mctx.lineTo(px + 10, py + 10); mctx.closePath(); mctx.fill();
+            mctx.beginPath(); mctx.moveTo(px + 16, py + 1); mctx.lineTo(px + 21, py + 9); mctx.lineTo(px + 11, py + 9); mctx.closePath(); mctx.fill();
+            mctx.fillStyle = isSnow ? '#ffffff' : '#bbf7d0';
+            mctx.fillRect(px + 15, py + 3, 2, 3);
+            mctx.fillRect(px + 11, py + 11, 2, 2);
           }
         }
       }
