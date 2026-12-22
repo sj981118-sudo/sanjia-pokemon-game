@@ -59,7 +59,7 @@ NAMED_STUDENTS = [
     (14, "僑志"),
 ]
 
-app = FastAPI(title="三甲寶可夢學習冒險")
+app = FastAPI(title="三甲國數奇幻世界")
 app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 
 
