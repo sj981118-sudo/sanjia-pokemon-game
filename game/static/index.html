@@ -1426,19 +1426,19 @@
         mctx.fillText(g.name, gx + 16 - tw / 2, gy - 30);
       }
 
-      // Walking Map NPCs
+      // Map NPCs
       updateMapNPCs(ts);
       for (const npc of MAP_NPCS) {
         const nx = npc.x * TILE + 16;
         const ny = npc.y * TILE + 16;
-        drawNPCSprite(mctx, npc.sheet, npc.char, nx, ny, 34, npc.dir, npc.frame);
+        drawNPCSprite(mctx, npc.sheet, npc.char, nx, ny, 44, npc.dir, npc.frame);
         mctx.font = 'bold 10px sans-serif';
         mctx.textAlign = 'center';
         const tw = mctx.measureText(npc.name).width;
         mctx.fillStyle = 'rgba(15,23,42,0.78)';
-        mctx.fillRect(nx - tw / 2 - 4, ny - 30, tw + 8, 13);
+        mctx.fillRect(nx - tw / 2 - 4, ny - 38, tw + 8, 13);
         mctx.fillStyle = '#fde047';
-        mctx.fillText(npc.name, nx, ny - 20);
+        mctx.fillText(npc.name, nx, ny - 28);
       }
       mctx.textAlign = 'left';
 
