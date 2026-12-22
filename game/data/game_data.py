@@ -4,6 +4,7 @@ and 3 Co-op Gyms.
 """
 
 MAX_LEVEL = 10
+LEGENDARY_MAX_LEVEL = 12
 PET_SLOT_THRESHOLDS = [0, 45, 95]
 
 BALLS = {
@@ -12,24 +13,30 @@ BALLS = {
         "name": "一般球",
         "icon": "🔴",
         "rate": 15,
+        "rare_rate": 10,
+        "legend_rate": 5,
         "price": 25,
-        "desc": "基礎精靈球，收服成功率 15%",
+        "desc": "基礎精靈球，一般 15% / 稀有 10% / 傳說 5%",
     },
     "great_ball": {
         "id": "great_ball",
         "name": "菁英球",
         "icon": "🔵",
         "rate": 35,
+        "rare_rate": 25,
+        "legend_rate": 12,
         "price": 60,
-        "desc": "進階精靈球，收服成功率 35%",
+        "desc": "進階精靈球，一般 35% / 稀有 25% / 傳說 12%",
     },
     "master_ball": {
         "id": "master_ball",
         "name": "大師球",
         "icon": "🟣",
         "rate": 55,
+        "rare_rate": 45,
+        "legend_rate": 20,
         "price": 120,
-        "desc": "頂級精靈球，收服成功率 55%",
+        "desc": "頂級精靈球，一般 55% / 稀有 45% / 傳說 20%",
     },
 }
 
@@ -39,11 +46,13 @@ LEVEL_EXP_TABLE = {
     3: 180,
     4: 320,   # Evolution 2!
     5: 500,
-    6: 720,
+    6: 720,   # Legendary / Rare starting level!
     7: 980,
     8: 1300,  # Evolution 3!
     9: 1680,
     10: 2100,
+    11: 2600,
+    12: 3200,
 }
 
 PETS = {
@@ -173,6 +182,147 @@ PETS = {
             {"stage": 1, "min_level": 1, "name": "小圓石怪", "title": "超高血坦克", "hp_bonus": 0, "atk_bonus": 0, "sprite": "rock_1"},
             {"stage": 2, "min_level": 4, "name": "晶岩裝甲獸", "title": "二階進化", "hp_bonus": 85, "atk_bonus": 6, "sprite": "rock_2"},
             {"stage": 3, "min_level": 8, "name": "泰坦鑽石巨像", "title": "三階究極進化", "hp_bonus": 200, "atk_bonus": 16, "sprite": "rock_3"},
+        ],
+    },
+    # ====== 5 隻稀有寶可夢（Lv.6 起步，上限 Lv.12，關卡 8% 出現） ======
+    "metagross": {
+        "id": "metagross",
+        "rarity": "rare",
+        "min_level": 6,
+        "max_level": 12,
+        "element": "鋼",
+        "color": "#38bdf8",
+        "base_hp": 125,
+        "base_atk": 32,
+        "base_def": 18,
+        "skill_name": "彗星重拳",
+        "skill_icon": "☄️",
+        "skill_desc": "【稀有】每次攻擊 40% 機率觸發雙倍鋼鐵彗星重拳！",
+        "evolutions": [
+            {"stage": 1, "min_level": 6, "name": "巨金怪", "title": "稀有準神・鋼鐵巨獸", "hp_bonus": 40, "atk_bonus": 18, "sprite": "metagross_1"},
+        ],
+    },
+    "tyranitar": {
+        "id": "tyranitar",
+        "rarity": "rare",
+        "min_level": 6,
+        "max_level": 12,
+        "element": "岩",
+        "color": "#4ade80",
+        "base_hp": 145,
+        "base_atk": 30,
+        "base_def": 17,
+        "skill_name": "沙暴護體",
+        "skill_icon": "🌪️",
+        "skill_desc": "【稀有】攻擊提升 25%，答錯時沙暴抵擋 35% 傷害！",
+        "evolutions": [
+            {"stage": 1, "min_level": 6, "name": "班吉拉", "title": "稀有準神・砂漠霸主", "hp_bonus": 55, "atk_bonus": 16, "sprite": "tyranitar_1"},
+        ],
+    },
+    "dragonite": {
+        "id": "dragonite",
+        "rarity": "rare",
+        "min_level": 6,
+        "max_level": 12,
+        "element": "龍",
+        "color": "#fb923c",
+        "base_hp": 130,
+        "base_atk": 31,
+        "base_def": 15,
+        "skill_name": "神速龍息",
+        "skill_icon": "🐉",
+        "skill_desc": "【稀有】每次答對額外造成 15 點真實傷害並回復 8 HP！",
+        "evolutions": [
+            {"stage": 1, "min_level": 6, "name": "快龍", "title": "稀有準神・天空使者", "hp_bonus": 45, "atk_bonus": 17, "sprite": "dragonite_1"},
+        ],
+    },
+    "salamence": {
+        "id": "salamence",
+        "rarity": "rare",
+        "min_level": 6,
+        "max_level": 12,
+        "element": "飛",
+        "color": "#ef4444",
+        "base_hp": 110,
+        "base_atk": 36,
+        "base_def": 13,
+        "skill_name": "血翼狂襲",
+        "skill_icon": "🦇",
+        "skill_desc": "【稀有】越戰越勇，每連續答對 2 題傷害提升 60%！",
+        "evolutions": [
+            {"stage": 1, "min_level": 6, "name": "暴飛龍", "title": "稀有準神・蒼穹飛龍", "hp_bonus": 35, "atk_bonus": 22, "sprite": "salamence_1"},
+        ],
+    },
+    "machamp": {
+        "id": "machamp",
+        "rarity": "rare",
+        "min_level": 6,
+        "max_level": 12,
+        "element": "格",
+        "color": "#94a3b8",
+        "base_hp": 120,
+        "base_atk": 34,
+        "base_def": 14,
+        "skill_name": "四臂連擊",
+        "skill_icon": "💪",
+        "skill_desc": "【稀有】四隻手臂同時出拳，固定造成 1.4 倍格鬥傷害！",
+        "evolutions": [
+            {"stage": 1, "min_level": 6, "name": "怪力", "title": "稀有格鬥・武道宗師", "hp_bonus": 40, "atk_bonus": 20, "sprite": "machamp_1"},
+        ],
+    },
+    # ====== 3 隻傳說寶可夢（Lv.6 起步，上限 Lv.12，高難度目標解鎖或道館 3% 出現） ======
+    "kyogre": {
+        "id": "kyogre",
+        "rarity": "legendary",
+        "min_level": 6,
+        "max_level": 12,
+        "element": "海",
+        "color": "#0284c7",
+        "base_hp": 165,
+        "base_atk": 36,
+        "base_def": 18,
+        "skill_name": "根源波動",
+        "skill_icon": "🌊",
+        "skill_desc": "【傳說】每次攻擊造成 1.5 倍海嘯傷害，並回復 15 HP！",
+        "unlock_goal": "累積答對 150 題 ＋ 集滿 3 座道館徽章",
+        "evolutions": [
+            {"stage": 1, "min_level": 6, "name": "蓋歐卡", "title": "傳說寶可夢・海洋之神", "hp_bonus": 70, "atk_bonus": 24, "sprite": "kyogre_1"},
+        ],
+    },
+    "groudon": {
+        "id": "groudon",
+        "rarity": "legendary",
+        "min_level": 6,
+        "max_level": 12,
+        "element": "地",
+        "color": "#dc2626",
+        "base_hp": 175,
+        "base_atk": 38,
+        "base_def": 20,
+        "skill_name": "斷崖之劍",
+        "skill_icon": "🌋",
+        "skill_desc": "【傳說】每次攻擊造成 1.6 倍大地重擊，答錯減傷 50%！",
+        "unlock_goal": "通關全部 11 課關卡 ＋ 累積答對 180 題",
+        "evolutions": [
+            {"stage": 1, "min_level": 6, "name": "固拉多", "title": "傳說寶可夢・大地之神", "hp_bonus": 80, "atk_bonus": 26, "sprite": "groudon_1"},
+        ],
+    },
+    "lugia": {
+        "id": "lugia",
+        "rarity": "legendary",
+        "min_level": 6,
+        "max_level": 12,
+        "element": "風",
+        "color": "#e2e8f0",
+        "base_hp": 160,
+        "base_atk": 37,
+        "base_def": 19,
+        "skill_name": "氣旋攻擊",
+        "skill_icon": "🪶",
+        "skill_desc": "【傳說】暴擊率額外 +25%，每連續答對 2 題冰凍敵人並大爆發！",
+        "unlock_goal": "累積答對 220 題 ＋ 收集至少 6 隻不同寶可夢",
+        "evolutions": [
+            {"stage": 1, "min_level": 6, "name": "洛奇亞", "title": "傳說寶可夢・海神守護者", "hp_bonus": 75, "atk_bonus": 25, "sprite": "lugia_1"},
         ],
     },
 }
@@ -2238,15 +2388,23 @@ def get_pet_evolution(pet_id: str, level: int) -> dict:
             chosen = evo
     return chosen
 
-def compute_level_from_exp(exp: int) -> int:
+def get_pet_max_level(pet_id: str | None) -> int:
+    if pet_id and pet_id in PETS:
+        return PETS[pet_id].get("max_level", MAX_LEVEL)
+    return MAX_LEVEL
+
+def compute_level_from_exp(exp: int, pet_id: str | None = None) -> int:
+    max_lv = get_pet_max_level(pet_id)
     lv = 1
-    for l in range(1, MAX_LEVEL + 1):
+    for l in range(1, max_lv + 1):
         if exp >= LEVEL_EXP_TABLE[l]:
             lv = l
     return lv
 
 def compute_pet_stats(pet_id: str, level: int, equipped_items: list[str]) -> dict:
     pet = PETS[pet_id]
+    max_lv = pet.get("max_level", MAX_LEVEL)
+    level = min(level, max_lv)
     evo = get_pet_evolution(pet_id, level)
     hp = pet["base_hp"] + (level - 1) * 18 + evo["hp_bonus"]
     atk = pet["base_atk"] + (level - 1) * 5 + evo["atk_bonus"]
@@ -2262,6 +2420,8 @@ def compute_pet_stats(pet_id: str, level: int, equipped_items: list[str]) -> dic
             crit_pct += item["crit_pct"]
     return {
         "pet_id": pet_id,
+        "rarity": pet.get("rarity", "normal"),
+        "max_level": max_lv,
         "element": pet["element"],
         "color": pet["color"],
         "skill_name": pet["skill_name"],
@@ -2277,6 +2437,6 @@ def compute_pet_stats(pet_id: str, level: int, equipped_items: list[str]) -> dic
         "def": defense,
         "exp_pct": exp_pct,
         "crit_pct": min(crit_pct, 80),
-        "next_exp": LEVEL_EXP_TABLE.get(level + 1, LEVEL_EXP_TABLE[MAX_LEVEL]),
+        "next_exp": LEVEL_EXP_TABLE.get(level + 1, LEVEL_EXP_TABLE[max_lv]),
         "curr_level_exp": LEVEL_EXP_TABLE[level],
     }
