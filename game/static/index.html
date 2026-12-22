@@ -506,9 +506,10 @@
         for (let x = 0; x < MAP_W; x++) {
           let t = 0;
           if (x === 0 || y === 0 || x === MAP_W - 1 || y === MAP_H - 1) t = 1;
-          else if (x <= 7 && y >= 18) t = 3;
-          else if (x <= 9 && y >= 15) t = 4;
-          else if (x === 19 && y >= 7 && y <= 22) t = (y === 11 || y === 17) ? 5 : 3;
+          else if (x <= 7 && y >= 18) t = 3; // SW ocean/lake
+          else if (x <= 10 && y >= 14) t = 4; // SW sandy palm beach (主要.png)
+          else if (x <= 6 && y <= 5) t = (x >= 2 && x <= 4 && y >= 2 && y <= 3) ? 3 : 8; // NW snow & ice pond (主要.png)
+          else if (x === 19 && y >= 7 && y <= 22) t = (y === 11 || y === 17) ? 5 : 3; // river & bridges
           else if (y === 11 && x >= 4 && x <= 32) t = 2;
           else if (y === 17 && x >= 9 && x <= 28) t = 2;
           else if (x === 18 && y >= 3 && y <= 18) t = 2;
@@ -1281,55 +1282,80 @@
           const t = TILE_MAP[y][x];
           const px = x * TILE;
           const py = y * TILE;
-          // Crisp Pokemon Emerald/DP grass
-          mctx.fillStyle = (x + y) % 2 === 0 ? '#65c466' : '#58b859';
+          // Warm sunlit olive-green grass matching 主要.png
+          mctx.fillStyle = (x + y) % 2 === 0 ? '#a3c953' : '#98be49';
           mctx.fillRect(px, py, TILE, TILE);
 
-          if (t === 2) {
-            // Center town stone pavement (images-2.jpeg) vs outer sandy dirt path (images-3.jpeg)
-            const inTown = x >= 12 && x <= 25 && y >= 6 && y <= 16;
-            mctx.fillStyle = inTown ? '#e2e8f0' : '#ebd399';
+          if (t === 8) {
+            // NW Snow biome (主要.png top-left)
+            mctx.fillStyle = (x + y) % 2 === 0 ? '#f8fafc' : '#e2e8f0';
             mctx.fillRect(px, py, TILE, TILE);
-            mctx.fillStyle = inTown ? '#cbd5e1' : '#d6ba78';
-            mctx.fillRect(px + 3, py + 4, 5, 4);
-            mctx.fillRect(px + 18, py + 20, 6, 4);
+            if ((x * 3 + y * 5) % 4 === 0) {
+              mctx.fillStyle = '#bae6fd';
+              mctx.fillRect(px + 6, py + 8, 4, 4);
+              mctx.fillRect(px + 20, py + 22, 4, 4);
+            }
+          } else if (t === 2) {
+            // Warm sandy-cream winding path matching 主要.png
+            mctx.fillStyle = '#f3d997';
+            mctx.fillRect(px, py, TILE, TILE);
+            mctx.fillStyle = '#e5c376';
+            mctx.fillRect(px + 4, py + 5, 4, 4);
+            mctx.fillRect(px + 20, py + 19, 5, 4);
           } else if (t === 3) {
-            // Clear cyan-blue river with stone bank & white ripples (images-3.jpeg)
-            mctx.fillStyle = '#78350f';
-            mctx.fillRect(px, py, TILE, 4);
-            mctx.fillStyle = '#0ea5e9';
-            mctx.fillRect(px, py + 3, TILE, TILE - 3);
-            mctx.fillStyle = '#e0f2fe';
-            const wave = Math.sin(tSec * 3 + x + y) * 3;
-            mctx.fillRect(px + 4 + wave, py + 11, 11, 3);
-            mctx.fillRect(px + 13 - wave, py + 22, 9, 3);
+            // Frozen ice pond in NW snow vs sparkling blue water elsewhere (主要.png)
+            const isSnowZone = x <= 6 && y <= 5;
+            mctx.fillStyle = isSnowZone ? '#7dd3fc' : '#2563eb';
+            mctx.fillRect(px, py, TILE, TILE);
+            mctx.fillStyle = isSnowZone ? '#e0f2fe' : '#3b82f6';
+            mctx.fillRect(px + 2, py + 2, TILE - 4, TILE - 4);
+            mctx.fillStyle = isSnowZone ? '#ffffff' : '#93c5fd';
+            const wave = Math.sin(tSec * 2.8 + x + y) * 2.5;
+            mctx.fillRect(px + 5 + wave, py + 10, 10, 2);
+            mctx.fillRect(px + 14 - wave, py + 21, 9, 2);
           } else if (t === 4) {
-            mctx.fillStyle = '#fef3c7';
+            // Warm sandy beach/desert plateau (主要.png SW)
+            mctx.fillStyle = (x + y) % 2 === 0 ? '#f4d993' : '#eccd82';
             mctx.fillRect(px, py, TILE, TILE);
+            if ((x * 11 + y * 7) % 13 === 0) {
+              // Palm tree accent (non-blocking) or small rock
+              mctx.fillStyle = '#a16227'; mctx.fillRect(px + 11, py + 18, 10, 8);
+              mctx.fillStyle = '#ca8a4b'; mctx.fillRect(px + 12, py + 15, 8, 6);
+            }
           } else if (t === 5) {
-            mctx.fillStyle = '#92400e';
+            // Stone/wood bridge (主要.png)
+            mctx.fillStyle = '#cbd5e1';
             mctx.fillRect(px, py, TILE, TILE);
-            mctx.fillStyle = '#b45309';
-            for (let b = 2; b < TILE; b += 6) mctx.fillRect(px + b, py + 2, 4, TILE - 4);
+            mctx.fillStyle = '#94a3b8';
+            for (let b = 2; b < TILE; b += 8) mctx.fillRect(px + b, py + 2, 5, TILE - 4);
           } else if (t === 6) {
-            mctx.fillStyle = '#15803d';
-            mctx.fillRect(px + 4, py + 8, 6, 16);
-            mctx.fillRect(px + 13, py + 6, 6, 18);
-            mctx.fillRect(px + 22, py + 10, 6, 14);
+            // Neat pixel grass tufts (主要.png)
+            mctx.fillStyle = '#3f8f3e';
+            mctx.fillRect(px + 4, py + 8, 8, 10);
+            mctx.fillRect(px + 18, py + 14, 8, 10);
+            mctx.fillStyle = '#65b84c';
+            mctx.fillRect(px + 5, py + 6, 6, 6);
+            mctx.fillRect(px + 19, py + 12, 6, 6);
           } else if (t === 7) {
-            mctx.fillStyle = (x + y) % 2 === 0 ? '#f43f5e' : '#facc15';
-            mctx.fillRect(px + 8, py + 8, 6, 6);
+            // Cute 4-petal blue & coral wildflowers (主要.png)
+            const fc = (x + y) % 2 === 0 ? '#38bdf8' : '#fb7185';
+            mctx.fillStyle = fc;
+            mctx.fillRect(px + 8, py + 10, 6, 6);
             mctx.fillRect(px + 18, py + 18, 6, 6);
+            mctx.fillStyle = '#fef08a';
+            mctx.fillRect(px + 10, py + 12, 2, 2);
+            mctx.fillRect(px + 20, py + 20, 2, 2);
           } else if (t === 1) {
-            // Layered 3-tier Pokemon pine/oak tree (images-2.jpeg & images-3.jpeg)
-            mctx.fillStyle = '#78350f';
-            mctx.fillRect(px + 12, py + 22, 8, 10);
-            mctx.fillStyle = '#14532d';
-            mctx.beginPath(); mctx.arc(px + 16, py + 16, 14, 0, Math.PI * 2); mctx.fill();
-            mctx.fillStyle = '#15803d';
-            mctx.beginPath(); mctx.arc(px + 16, py + 12, 12, 0, Math.PI * 2); mctx.fill();
-            mctx.fillStyle = '#22c55e';
-            mctx.beginPath(); mctx.arc(px + 16, py + 9, 8, 0, Math.PI * 2); mctx.fill();
+            // Layered pixel pine tree (snowy blue-white in NW, lush green elsewhere, matching 主要.png)
+            const isSnow = x <= 7 && y <= 6;
+            mctx.fillStyle = '#854d0e';
+            mctx.fillRect(px + 12, py + 23, 8, 9);
+            mctx.fillStyle = isSnow ? '#64748b' : '#2f7a3e';
+            mctx.beginPath(); mctx.moveTo(px + 16, py + 2); mctx.lineTo(px + 30, py + 24); mctx.lineTo(px + 2, py + 24); mctx.closePath(); mctx.fill();
+            mctx.fillStyle = isSnow ? '#cbd5e1' : '#4aa34e';
+            mctx.beginPath(); mctx.moveTo(px + 16, py + 2); mctx.lineTo(px + 26, py + 16); mctx.lineTo(px + 6, py + 16); mctx.closePath(); mctx.fill();
+            mctx.fillStyle = isSnow ? '#f8fafc' : '#6ec259';
+            mctx.beginPath(); mctx.moveTo(px + 16, py + 2); mctx.lineTo(px + 22, py + 10); mctx.lineTo(px + 10, py + 10); mctx.closePath(); mctx.fill();
           }
         }
       }
