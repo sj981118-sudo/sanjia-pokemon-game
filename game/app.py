@@ -96,7 +96,7 @@ def init_db():
             pet_exps_json TEXT NOT NULL DEFAULT '{}',
             total_correct INTEGER NOT NULL DEFAULT 0,
             unlocked_pets_json TEXT NOT NULL DEFAULT '[]',
-            gold INTEGER NOT NULL DEFAULT 20,
+            gold INTEGER NOT NULL DEFAULT 125,
             inventory_json TEXT NOT NULL DEFAULT '[]',
             equipped_json TEXT NOT NULL DEFAULT '[]',
             balls_json TEXT NOT NULL DEFAULT '{"poke_ball": 1, "great_ball": 0, "master_ball": 0}',
@@ -216,7 +216,7 @@ def init_db():
             sid = f"s{seat_no:02d}"
             token = secrets.token_urlsafe(8)
             cur.execute(
-                "INSERT INTO students (id, seat_no, name, token) VALUES (?, ?, ?, ?)",
+                "INSERT INTO students (id, seat_no, name, token, gold) VALUES (?, ?, ?, ?, 125)",
                 (sid, seat_no, name, token),
             )
     if not cur.execute("SELECT id FROM students WHERE seat_no = 15 OR name = 'ho'").fetchone():
@@ -531,6 +531,8 @@ async def pin_login(req: PinLoginReq):
 async def select_starter_pet(req: SelectPetReq):
     if req.pet_id not in PETS:
         raise HTTPException(status_code=400, detail="無效的寵物選擇")
+    if PETS[req.pet_id].get("rarity") in ("rare", "legendary"):
+        raise HTTPException(status_code=400, detail="稀有與傳說寶可夢無法直接選擇，必須透過對戰收服或達成目標解鎖！")
     conn = get_conn()
     row = conn.execute("SELECT * FROM students WHERE token = ?", (req.token,)).fetchone()
     if not row:
@@ -778,6 +780,76 @@ async def sell_pet(req: SellPetReq):
 
 class TokenReq(BaseModel):
     token: str
+
+
+class SaveSyncReq(BaseModel):
+    token: str
+    pet_id: Optional[str] = None
+    pet_exp: int = 0
+    pet_exps: dict = {}
+    total_correct: int = 0
+    unlocked_pets: list[str] = []
+    gold: int = 125
+    balls: dict = {"poke_ball": 1, "great_ball": 0, "master_ball": 0}
+    inventory: list[str] = []
+    equipped: list[str] = []
+    room_owned: list[str] = []
+    room_placed: list[str] = []
+    cleared_stages: dict = {}
+    opened_chests: list[str] = []
+    badges: list[str] = []
+    pos_x: int = 18
+    pos_y: int = 13
+
+
+@app.post("/api/save/sync")
+async def sync_save(req: SaveSyncReq):
+    conn = get_conn()
+    row = conn.execute("SELECT * FROM students WHERE token = ?", (req.token,)).fetchone()
+    if not row:
+        conn.close()
+        raise HTTPException(status_code=404, detail="找不到學生")
+    # Only restore/overwrite if client snapshot has progress (and server is fresh OR client saves current state)
+    valid_unlocked = [p for p in req.unlocked_pets if p in PETS]
+    valid_pet_id = req.pet_id if req.pet_id in PETS else (valid_unlocked[0] if valid_unlocked else row["pet_id"])
+    valid_exps = {k: int(v) for k, v in req.pet_exps.items() if k in PETS}
+    valid_inv = [i for i in req.inventory if i in ITEMS]
+    valid_eq = [i for i in req.equipped if i in valid_inv][:2]
+    valid_room_owned = [r for r in req.room_owned if r in ROOM_ITEMS]
+    valid_room_placed = [r for r in req.room_placed if r in valid_room_owned]
+    conn.execute(
+        """
+        UPDATE students
+        SET pet_id = ?, pet_exp = ?, pet_exps_json = ?, total_correct = ?,
+            unlocked_pets_json = ?, gold = ?, balls_json = ?, inventory_json = ?, equipped_json = ?,
+            room_owned_json = ?, room_placed_json = ?, cleared_stages_json = ?,
+            opened_chests_json = ?, badges_json = ?, pos_x = ?, pos_y = ?
+        WHERE token = ?
+        """,
+        (
+            valid_pet_id,
+            max(0, req.pet_exp),
+            json.dumps(valid_exps),
+            max(0, req.total_correct),
+            json.dumps(valid_unlocked),
+            max(0, req.gold),
+            json.dumps(req.balls),
+            json.dumps(valid_inv),
+            json.dumps(valid_eq),
+            json.dumps(valid_room_owned),
+            json.dumps(valid_room_placed),
+            json.dumps(req.cleared_stages),
+            json.dumps(req.opened_chests),
+            json.dumps(req.badges),
+            req.pos_x,
+            req.pos_y,
+            req.token,
+        ),
+    )
+    conn.commit()
+    updated = conn.execute("SELECT * FROM students WHERE token = ?", (req.token,)).fetchone()
+    conn.close()
+    return {"saved": True, "student": serialize_student(updated)}
 
 
 @app.post("/api/lobby/claim-weekly")
