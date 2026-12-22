@@ -1449,13 +1449,56 @@
       drawPlayerSprite(mctx, playerX * TILE + 16, playerY * TILE + 16, 32, playerDir, walkFrame);
     }
 
-    // ====== Map NPCs (Mix of Stationary & Walking) & Special Quests ======
+    // ====== Map NPCs (2 Walking + 2 Stationary) & Dialogue/Quests ======
     const MAP_NPCS = [
-      { id: 'npc_prof',   name: '🔬 助手小楓', sheet: 2, char: 4, x: 25, y: 15, minX: 25, maxX: 25, dx: 0,  patrol: false, dir: 'down',  frame: 0, cooldownUntil: 0 },
-      { id: 'npc_ash',    name: '🧢 訓練家阿智', sheet: 2, char: 0, x: 17, y: 14, minX: 15, maxX: 20, dx: -1, patrol: true,  dir: 'left',  frame: 0, cooldownUntil: 0 },
-      { id: 'npc_sailor', name: '⚓ 港口水手', sheet: 1, char: 3, x: 30, y: 15, minX: 30, maxX: 30, dx: 0,  patrol: false, dir: 'down',  frame: 0, cooldownUntil: 0 },
+      {
+        id: 'npc_ash', name: '🧢 訓練家阿智', sheet: 2, char: 0,
+        x: 16, y: 11, minX: 13, maxX: 18, dx: -1, patrol: true, dir: 'left', frame: 0, cooldownUntil: 0,
+        lines: [
+          '「嗨！聽說累積答對 45 題和 95 題，就能免費解鎖第 2、第 3 隻夥伴欄位喔！」',
+          '「過橋往右邊走，可以去挑戰數學關卡和海濱區域！」',
+          '「記得多帶幾顆精靈球，關卡有時候會遇到稀有的巨金怪或快龍呢！」',
+        ],
+      },
+      {
+        id: 'npc_ranger', name: '🧭 森林探險家', sheet: 2, char: 3,
+        x: 22, y: 11, minX: 21, maxX: 26, dx: 1, patrol: true, dir: 'right', frame: 0, cooldownUntil: 0,
+        lines: [
+          '「大廳的補給員每週都會免費送 1 顆菁英球和 2 顆一般球，別忘了去領！」',
+          '「聽說挑戰道館時，天空偶爾會出現傳說中的洛奇亞或蓋歐卡！」',
+          '「把道具裝備到寵物身上，寵物外觀真的會穿戴上去喔！」',
+        ],
+      },
+      {
+        id: 'npc_prof', name: '🔬 助手小楓', sheet: 2, char: 4,
+        x: 25, y: 15, minX: 25, maxX: 25, dx: 0, patrol: false, dir: 'down', frame: 0, cooldownUntil: 0,
+        lines: [
+          '「一般寶可夢最高可以升到 Lv.10，稀有和傳說寶可夢更能突破到 Lv.12！」',
+          '「三階進化後的寶可夢數值會大幅提升，打道館首領超有力！」',
+          '「大廳中央的展示台可以隨時查看三大傳說寶可夢的解鎖目標喔！」',
+        ],
+      },
+      {
+        id: 'npc_sailor', name: '⚓ 港口水手', sheet: 1, char: 3,
+        x: 30, y: 15, minX: 30, maxX: 30, dx: 0, patrol: false, dir: 'down', frame: 0, cooldownUntil: 0,
+        lines: [
+          '「海風真舒服～右邊的海邊藏著強大的水系與數學關卡！」',
+          '「如果抓到重複的寶可夢，除了經驗值外，還可以視需要出售換金幣！」',
+          '「大家一起打道館是最快的升級方式，快揪同學一起組隊吧！」',
+        ],
+      },
     ];
     let lastNpcMoveTs = 0;
+
+    function canNpcWalk(nx, ny) {
+      if (nx < 1 || ny < 1 || nx >= MAP_W - 1 || ny >= MAP_H - 1) return false;
+      const tile = TILE_MAP[ny]?.[nx];
+      if (tile === undefined || tile === 1 || tile === 3) return false;
+      for (const h of MAP_HOUSES) {
+        if (nx >= h.x && nx < h.x + h.w && ny >= h.y && ny < h.y + h.h) return false;
+      }
+      return true;
+    }
 
     function updateMapNPCs(ts) {
       if (ts - lastNpcMoveTs < 700) return;
@@ -1463,7 +1506,7 @@
       for (const npc of MAP_NPCS) {
         if (!npc.patrol) continue;
         const nextX = npc.x + npc.dx;
-        if (nextX < npc.minX || nextX > npc.maxX) {
+        if (nextX < npc.minX || nextX > npc.maxX || !canNpcWalk(nextX, npc.y)) {
           npc.dx = -npc.dx;
         } else if (!(nextX === playerX && npc.y === playerY)) {
           npc.x = nextX;
@@ -1540,14 +1583,6 @@
 
       api('/api/player/move', 'POST', { token: STUDENT.token, x: playerX, y: playerY }).catch(() => {});
       checkNearbyInteract();
-
-      // Low-chance Special Quest when crossing paths with a walking NPC
-      const hitNpc = MAP_NPCS.find(n => Math.abs(n.x - playerX) + Math.abs(n.y - playerY) <= 1 && Date.now() > n.cooldownUntil);
-      if (hitNpc && Math.random() < 0.20) {
-        hitNpc.cooldownUntil = Date.now() + 25000;
-        startNpcQuest(hitNpc);
-        return;
-      }
 
       // Random Wild Encounter check (lowered frequency so it feels like a pleasant surprise)
       if (!currentInteract && stepsSinceEncounter >= 14) {
@@ -1816,7 +1851,7 @@
           txt.textContent = `${currentInteract.data.label}`;
           btn.textContent = currentInteract.data.action === 'lobby' ? '進入遊戲大廳' : '進入商店';
         } else if (currentInteract.type === 'npc') {
-          txt.textContent = `💬 遇到【${currentInteract.data.name}】！要聊聊嗎？（有機會觸發特別任務！）`;
+          txt.textContent = `💬 遇到【${currentInteract.data.name}】！要聊聊天嗎？`;
           btn.textContent = '💬 對話';
         }
         btn.onclick = triggerInteract;
@@ -1853,11 +1888,13 @@
         else if (currentInteract.data.action === 'shop') openShopModal();
       } else if (currentInteract.type === 'npc') {
         const npc = currentInteract.data;
-        if (Date.now() > npc.cooldownUntil && Math.random() < 0.45) {
-          npc.cooldownUntil = Date.now() + 25000;
+        if (Date.now() > npc.cooldownUntil && Math.random() < 0.35) {
+          npc.cooldownUntil = Date.now() + 30000;
           startNpcQuest(npc);
         } else {
-          alert(`💬 ${npc.name}：「嗨 ${STUDENT.name}！在三甲世界冒險加油喔～（走動時偶爾會遇到我發布特別任務！）」`);
+          const lines = npc.lines || [`「嗨 ${STUDENT.name}！祝你在三甲世界冒險順利！」`];
+          const line = lines[Math.floor(Math.random() * lines.length)];
+          alert(`💬 ${npc.name}：\n${line}`);
         }
       } else if (currentInteract.type === 'stage') {
         startStageBattle(currentInteract.data);
