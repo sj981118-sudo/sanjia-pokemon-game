@@ -2551,6 +2551,7 @@
         const sellGold = Math.min(120, 50 + Math.round((pLv - 1) * 70 / 9));
         return `
           <div class="sub-card ${isCurrent ? 'active' : ''}">
+            <canvas id="owned-pet-${pid}" width="56" height="56"></canvas>
             <div style="font-weight:800;color:${pd.color};">${pEvo.name} <span style="color:#facc15;">Lv.${pLv}</span></div>
             <div style="font-size:11px;color:#94a3b8;">${pd.element}屬性 ｜ ${pd.skill_icon} ${pd.skill_name}</div>
             <div style="display:flex;gap:6px;width:100%;margin-top:4px;">
@@ -2605,9 +2606,9 @@
           <canvas id="pet-main-canvas" width="96" height="96"></canvas>
           <div style="flex:1;">
             <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;">
-              <div style="font-size:20px;font-weight:800;">${p.name} <span style="color:#facc15;">Lv.${p.level} / 10</span></div>
+              <div style="font-size:20px;font-weight:800;">${p.name} <span style="color:#facc15;">Lv.${p.level} / ${p.max_level || 10}</span></div>
             </div>
-            <div style="font-size:13px;color:#94a3b8;">${p.element}屬性 ｜ ${p.title} ｜ 經驗值：${STUDENT.pet_exp} / ${p.level >= 10 ? 'MAX' : p.next_exp}</div>
+            <div style="font-size:13px;color:#94a3b8;">${p.element}屬性 ｜ ${p.title} ｜ 經驗值：${STUDENT.pet_exp} / ${p.level >= (p.max_level || 10) ? 'MAX' : p.next_exp}</div>
             <div style="margin-top:8px;display:flex;gap:12px;flex-wrap:wrap;font-size:14px;">
               <span>❤️ 生命：<b>${p.max_hp}</b></span>
               <span>⚔️ 攻擊：<b>${p.atk}</b></span>
@@ -2640,6 +2641,17 @@
         petDef.evolutions.forEach((ev, idx) => {
           const ec = document.getElementById(`evo-prev-${idx}`);
           drawPetSprite(ec.getContext('2d'), ev.sprite, 32, 32, 54);
+        });
+        (STUDENT.unlocked_pets || []).forEach(pid => {
+          const oc = document.getElementById(`owned-pet-${pid}`);
+          if (!oc) return;
+          const pd = CONFIG.pets[pid];
+          const pExp = (STUDENT.pet_exps && STUDENT.pet_exps[pid]) || 0;
+          const pMaxLv = pd.max_level || 10;
+          let pLv = 1;
+          for (let l = 1; l <= pMaxLv; l++) { if (pExp >= CONFIG.level_exp_table[l]) pLv = l; }
+          const pEvo = pd.evolutions.filter(e => pLv >= e.min_level).pop() || pd.evolutions[0];
+          drawPetSprite(oc.getContext('2d'), pEvo.sprite, 28, 28, 48, false, 0, pid === STUDENT.pet_id ? STUDENT.equipped : []);
         });
       }, 0);
     };

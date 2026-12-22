@@ -400,7 +400,7 @@ export function drawPetSprite(ctx, spriteId, cx, cy, size = 64, flip = false, bo
     px(ctx, ox + 5, oy + 6, 2, 2, '#ef4444', s);
     px(ctx, ox + 9, oy + 6, 2, 2, '#ef4444', s);
     px(ctx, ox + 4, oy + 13, 8, 2, '#334155', s); // base
-  } else if (spriteId === 'kyogre') {
+  } else if (family === 'kyogre') {
     // 蓋歐卡 Kyogre: deep blue whale body, white belly, red energy lines, wide fins
     px(ctx, ox + 3, oy + 3, 10, 8, '#1d4ed8', s);
     px(ctx, ox + 5, oy + 2, 6, 2, '#2563eb', s);
@@ -416,7 +416,7 @@ export function drawPetSprite(ctx, spriteId, cx, cy, size = 64, flip = false, bo
     px(ctx, ox + 9, oy + 12, 2, 2, '#1e40af', s);
     px(ctx, ox + 5, oy + 6, 2, 1, '#fde047', s); // yellow eyes
     px(ctx, ox + 9, oy + 6, 2, 1, '#fde047', s);
-  } else if (spriteId === 'groudon') {
+  } else if (family === 'groudon') {
     // 固拉多 Groudon: crimson armor plates, dark joints, glowing gold lines, white spikes
     px(ctx, ox + 5, oy + 1, 2, 2, '#f8fafc', s); // head spikes
     px(ctx, ox + 9, oy + 1, 2, 2, '#f8fafc', s);
@@ -433,7 +433,7 @@ export function drawPetSprite(ctx, spriteId, cx, cy, size = 64, flip = false, bo
     px(ctx, ox + 9, oy + 12, 3, 3, '#991b1b', s);
     px(ctx, ox + 5, oy + 4, 2, 2, '#fde047', s); // eyes
     px(ctx, ox + 9, oy + 4, 2, 2, '#fde047', s);
-  } else if (spriteId === 'lugia') {
+  } else if (family === 'lugia') {
     // 洛奇亞 Lugia: silver-white dragon-bird, navy eye masks & back plates, large wings
     px(ctx, ox + 6, oy + 1, 4, 4, '#f8fafc', s); // head
     px(ctx, ox + 5, oy + 2, 2, 2, '#1e40af', s); // navy eye mask
@@ -450,7 +450,7 @@ export function drawPetSprite(ctx, spriteId, cx, cy, size = 64, flip = false, bo
     px(ctx, ox + 7, oy + 0, 2, 2, '#1e40af', s); // crest
     px(ctx, ox + 4, oy + 13, 3, 2, '#cbd5e1', s); // feet
     px(ctx, ox + 9, oy + 13, 3, 2, '#cbd5e1', s);
-  } else if (spriteId === 'metagross') {
+  } else if (family === 'metagross') {
     // 巨金怪 Metagross: steel-blue disc body, silver X-cross, 4 legs, red eyes
     px(ctx, ox + 4, oy + 4, 8, 6, '#0284c7', s);
     px(ctx, ox + 5, oy + 3, 6, 8, '#38bdf8', s);
@@ -470,7 +470,7 @@ export function drawPetSprite(ctx, spriteId, cx, cy, size = 64, flip = false, bo
     px(ctx, ox + 10, oy + 11, 3, 3, '#0369a1', s);
     px(ctx, ox + 1, oy + 12, 2, 1, '#f8fafc', s);
     px(ctx, ox + 13, oy + 12, 2, 1, '#f8fafc', s);
-  } else if (spriteId === 'tyranitar') {
+  } else if (family === 'tyranitar') {
     // 班吉拉 Tyranitar: olive-green armored dino, blue chest diamond, back spikes
     px(ctx, ox + 6, oy + 1, 4, 2, '#4d7c0f', s); // crest
     px(ctx, ox + 4, oy + 3, 8, 4, '#65a30d', s); // head
@@ -484,7 +484,7 @@ export function drawPetSprite(ctx, spriteId, cx, cy, size = 64, flip = false, bo
     px(ctx, ox + 9, oy + 4, 2, 2, '#0f172a', s);
     px(ctx, ox + 5, oy + 4, 1, 1, '#ef4444', s);
     px(ctx, ox + 9, oy + 4, 1, 1, '#ef4444', s);
-  } else if (spriteId === 'dragonite') {
+  } else if (family === 'dragonite') {
     // 快龍 Dragonite: orange-amber dragon, cream belly, teal wings, antennae
     px(ctx, ox + 5, oy + 1, 1, 2, '#eab308', s); // antennae
     px(ctx, ox + 10, oy + 1, 1, 2, '#eab308', s);
@@ -497,7 +497,7 @@ export function drawPetSprite(ctx, spriteId, cx, cy, size = 64, flip = false, bo
     px(ctx, ox + 9, oy + 13, 3, 2, '#d97706', s);
     px(ctx, ox + 6, oy + 4, 1, 2, '#0f172a', s); // eyes
     px(ctx, ox + 9, oy + 4, 1, 2, '#0f172a', s);
-  } else if (spriteId === 'salamence') {
+  } else if (family === 'salamence') {
     // 暴飛龍 Salamence: blue dragon, large crimson wings, silver jaw/belly
     px(ctx, ox + 0, oy + 2, 5, 6, '#ef4444', s); // crimson left wing
     px(ctx, ox + 11, oy + 2, 5, 6, '#ef4444', s); // crimson right wing
@@ -510,7 +510,7 @@ export function drawPetSprite(ctx, spriteId, cx, cy, size = 64, flip = false, bo
     px(ctx, ox + 9, oy + 13, 3, 2, '#0369a1', s);
     px(ctx, ox + 6, oy + 4, 1, 2, '#fde047', s);
     px(ctx, ox + 9, oy + 4, 1, 2, '#fde047', s);
-  } else if (spriteId === 'machamp') {
+  } else if (family === 'machamp') {
     // 怪力 Machamp: slate-blue 4-armed fighter, 3 gold head crests, champion belt
     px(ctx, ox + 6, oy + 0, 1, 2, '#eab308', s); // 3 crests
     px(ctx, ox + 8, oy + 0, 1, 2, '#eab308', s);
