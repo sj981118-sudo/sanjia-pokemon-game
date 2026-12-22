@@ -62,16 +62,18 @@ function mp(ctx, x, y, w, h, color, s) {
   ctx.fillRect(Math.round(x * s), Math.round(y * s), Math.max(1, Math.round(w * s)), Math.max(1, Math.round(h * s)));
 }
 
-// Crisp 16-bit pixel outline helper (inspired by Gen-1 pixel sprite sheet)
-function pxBox(ctx, x, y, w, h, fill, outline = '#0f172a', s = 1) {
-  px(ctx, x - 0.5, y - 0.5, w + 1, h + 1, outline, s);
+// Crisp 16-bit pixel outline helper with soft natural charcoal-slate border
+function pxBox(ctx, x, y, w, h, fill, outline = '#334155', s = 1) {
+  const soft = outline === '#0f172a' ? '#334155' : outline;
+  px(ctx, x - 0.5, y - 0.5, w + 1, h + 1, soft, s);
   px(ctx, x, y, w, h, fill, s);
 }
 
-export function drawPetSprite(ctx, spriteId, cx, cy, size = 64, flip = false, bob = 0, equipped = []) {
+export function drawPetSprite(ctx, spriteId, cx, cy, size = 64, flip = false, bob = 0, equipped = [], dir = 'down') {
   ctx.save();
   ctx.translate(cx, cy + bob);
-  if (flip) ctx.scale(-1, 1);
+  const effectiveFlip = dir === 'right' ? !flip : flip;
+  if (effectiveFlip) ctx.scale(-1, 1);
   const s = size / 16; // 16x16 pixel grid
   const ox = -8;
   const oy = -8;
@@ -631,6 +633,18 @@ export function drawPetSprite(ctx, spriteId, cx, cy, size = 64, flip = false, bo
     f(4.5, 4.5, 2, 0.5, 'rgba(255,255,255,0.55)');
     f(5.5, 8.5, 4, 0.5, 'rgba(255,255,255,0.28)');
     f(5.5, 10.5, 4, 0.5, 'rgba(0,0,0,0.22)');
+  }
+
+  // Back-view overlay when companion pet is facing away ('up') with the player
+  if (dir === 'up') {
+    const backColMap = {
+      kyogre: '#1d4ed8', groudon: '#b91c1c', lugia: '#e2e8f0',
+      metagross: '#0284c7', tyranitar: '#4d7c0f', dragonite: '#d97706',
+      salamence: '#0284c7', machamp: '#475569',
+    };
+    const backCol = backColMap[family] || pal.dark || '#475569';
+    px(ctx, ox + 4.5, oy + 4, 7, 5, backCol, s);
+    px(ctx, ox + 5.5, oy + 5, 5, 3, pal.main || backCol, s);
   }
 
   // Draw equipped items directly on the pet!

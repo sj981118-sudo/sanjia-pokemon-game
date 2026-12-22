@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>三甲寶可夢學習冒險</title>
+  <title>三甲國數奇幻世界</title>
   <style>
     :root {
       --bg: #0f172a;
@@ -152,10 +152,10 @@
       background: radial-gradient(ellipse at center, #bbf7d0 0%, #4ade80 65%, #16a34a 100%);
       border: 3px solid #15803d;
     }
-    .enemy-platform { width: 200px; height: 64px; right: 12%; top: 38%; }
-    .player-platform { width: 230px; height: 74px; left: 10%; bottom: 14%; }
-    #enemy-battle-canvas { position: absolute; right: 12%; top: 6%; pointer-events: none; transition: transform 0.15s; }
-    #player-battle-canvas { position: absolute; left: 10%; bottom: 14%; pointer-events: none; transition: transform 0.15s; }
+    .enemy-platform { width: 205px; height: 60px; right: 12%; top: 44%; }
+    .player-platform { width: 235px; height: 70px; left: 10%; bottom: 10%; }
+    #enemy-battle-canvas { position: absolute; right: 12%; top: 18%; pointer-events: none; transition: transform 0.15s; }
+    #player-battle-canvas { position: absolute; left: 10%; bottom: 10%; pointer-events: none; transition: transform 0.15s; }
 
     .battle-bottom {
       background: #1e293b; border-top: 5px solid #475569; padding: 14px 18px;
@@ -285,7 +285,7 @@
   <div id="login-overlay" class="overlay">
     <div class="card" style="max-width:680px;">
       <div class="card-header">
-        <h2 style="margin:0;">🎮 三甲寶可夢學習冒險</h2>
+        <h2 style="margin:0;">🎮 三甲國數奇幻世界</h2>
         <a href="/teacher" style="color:#facc15;font-weight:800;text-decoration:none;background:#334155;padding:6px 12px;border-radius:10px;">👩‍🏫 coco 老師管理後台</a>
       </div>
       <p style="color:#cbd5e1;margin-top:0;">請點選自己的名字並輸入 <b>4 位數字密碼</b>（第一次登入可自己設定 4 位數密碼），或直接掃描專屬 QR Code 進入：</p>
@@ -1277,7 +1277,7 @@
       // 5. Companion Pet & Player in Lobby
       if (STUDENT && STUDENT.pet) {
         const bob = Math.sin(tSec * 6) * 2;
-        drawPetSprite(mctx, STUDENT.pet.sprite, lobbyPrevX * LT + LT / 2, lobbyPrevY * LT + LT / 2, 40, false, bob, STUDENT.equipped);
+        drawPetSprite(mctx, STUDENT.pet.sprite, lobbyPrevX * LT + LT / 2, lobbyPrevY * LT + LT / 2, 40, false, bob, STUDENT.equipped, lobbyDir);
       }
       drawPlayerSprite(mctx, lobbyX * LT + LT / 2, lobbyY * LT + LT / 2, 44, lobbyDir, lobbyFrame);
       mctx.textAlign = 'left';
@@ -1729,7 +1729,7 @@
 
       if (STUDENT && STUDENT.pet) {
         const bob = Math.sin(tSec * 6) * 2;
-        drawPetSprite(mctx, STUDENT.pet.sprite, prevX * TILE + 16, prevY * TILE + 16, 28, false, bob, STUDENT.equipped);
+        drawPetSprite(mctx, STUDENT.pet.sprite, prevX * TILE + 16, prevY * TILE + 16, 28, false, bob, STUDENT.equipped, playerDir);
       }
       drawPlayerSprite(mctx, playerX * TILE + 16, playerY * TILE + 16, 32, playerDir, walkFrame);
       mctx.restore();
