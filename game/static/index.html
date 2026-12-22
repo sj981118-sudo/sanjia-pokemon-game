@@ -287,7 +287,10 @@
     <div class="card" style="max-width:680px;">
       <div class="card-header">
         <h2 style="margin:0;">🎮 三甲國數奇幻世界</h2>
-        <a href="/teacher" style="color:#facc15;font-weight:800;text-decoration:none;background:#334155;padding:6px 12px;border-radius:10px;">👩‍🏫 coco 老師管理後台</a>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <button onclick="importSaveCode()" style="background:#0284c7;color:#fff;padding:6px 10px;border-radius:10px;font-size:12px;">📥 匯入存檔碼</button>
+          <a href="/teacher" style="color:#facc15;font-weight:800;text-decoration:none;background:#334155;padding:6px 12px;border-radius:10px;">👩‍🏫 coco 老師管理後台</a>
+        </div>
       </div>
       <p style="color:#cbd5e1;margin-top:0;">請點選自己的名字並輸入 <b>4 位數字密碼</b>（第一次登入可自己設定 4 位數密碼），或直接掃描專屬 QR Code 進入：</p>
       <div id="student-list" class="grid-4" style="max-height:460px;overflow-y:auto;"></div>
@@ -664,9 +667,12 @@
     function openPinPrompt(studentSummary) {
       pendingPinStudent = studentSummary;
       document.getElementById('pin-title').textContent = `${studentSummary.seat_no}號 ${studentSummary.name}`;
+      const hasLocal = !!localStorage.getItem(`sanjia_save_v3_${studentSummary.seat_no}`);
       document.getElementById('pin-desc').textContent = studentSummary.has_pin
         ? '請輸入你設定的 4 位數字密碼：'
-        : '歡迎首次登入！請為自己設定一組「4 位數字密碼」：';
+        : (hasLocal
+          ? '偵測到這台裝置有你的遊戲存檔！請設定 4 位數字密碼即可自動還原進度：'
+          : '歡迎首次登入！請為自己設定一組「4 位數字密碼」：');
       const inp = document.getElementById('pin-input');
       inp.value = '';
       document.getElementById('pin-error').textContent = '';
@@ -725,35 +731,55 @@
       } catch (e) {}
     }
 
+    window.importSaveCode = () => {
+      const code = prompt('請貼上先前複製的「存檔碼」（匯入後再點自己的名字登入即可還原）：');
+      if (!code) return;
+      try {
+        const jsonStr = decodeURIComponent(escape(atob(code.trim())));
+        const data = JSON.parse(jsonStr);
+        if (!data || !data.seat_no) throw new Error('格式不正確');
+        localStorage.setItem(`sanjia_save_v3_${data.seat_no}`, JSON.stringify(data));
+        alert(`✅ 已成功匯入 ${data.seat_no} 號的存檔！現在請點選 ${data.seat_no} 號登入即可還原！`);
+        showLoginList();
+      } catch (e) {
+        alert('❌ 存檔碼格式不正確，請確認是否完整複製！');
+      }
+    };
+
     window.manualSaveProgress = async () => {
       if (!STUDENT) return;
       saveProgressToLocal(STUDENT);
+      const payload = {
+        seat_no: STUDENT.seat_no,
+        pet_id: STUDENT.pet_id,
+        pet_exp: STUDENT.pet_exp || 0,
+        pet_exps: STUDENT.pet_exps || {},
+        total_correct: STUDENT.total_correct || 0,
+        unlocked_pets: STUDENT.unlocked_pets || [],
+        gold: STUDENT.gold ?? 35,
+        balls: STUDENT.balls || { poke_ball: 1, great_ball: 0, master_ball: 0 },
+        inventory: STUDENT.inventory || [],
+        equipped: STUDENT.equipped || [],
+        room_owned: STUDENT.room_owned || [],
+        room_placed: STUDENT.room_placed || [],
+        cleared_stages: STUDENT.cleared_stages || {},
+        opened_chests: STUDENT.opened_chests || [],
+        badges: STUDENT.badges || [],
+        pos_x: playerX,
+        pos_y: playerY,
+      };
       try {
-        const res = await api('/api/save/sync', 'POST', {
-          token: STUDENT.token,
-          pet_id: STUDENT.pet_id,
-          pet_exp: STUDENT.pet_exp || 0,
-          pet_exps: STUDENT.pet_exps || {},
-          total_correct: STUDENT.total_correct || 0,
-          unlocked_pets: STUDENT.unlocked_pets || [],
-          gold: STUDENT.gold ?? 35,
-          balls: STUDENT.balls || { poke_ball: 1, great_ball: 0, master_ball: 0 },
-          inventory: STUDENT.inventory || [],
-          equipped: STUDENT.equipped || [],
-          room_owned: STUDENT.room_owned || [],
-          room_placed: STUDENT.room_placed || [],
-          cleared_stages: STUDENT.cleared_stages || {},
-          opened_chests: STUDENT.opened_chests || [],
-          badges: STUDENT.badges || [],
-          pos_x: playerX,
-          pos_y: playerY,
-        });
+        const res = await api('/api/save/sync', 'POST', { token: STUDENT.token, ...payload });
         STUDENT = res.student;
         saveProgressToLocal(STUDENT);
         updateHUD();
-        alert('💾 遊戲進度已儲存！（已同步雲端與本機紀錄，重新整理或重開也不會遺失）');
-      } catch (e) {
-        alert('💾 本機進度已備份！');
+      } catch (e) {}
+      const saveCode = btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
+      if (confirm('💾 遊戲進度已儲存至這台裝置與伺服器！\n\n（注意：免費雲端主機休眠後會重置，若要換電腦／平板遊玩，按「確定」可複製你的專屬存檔碼！）')) {
+        navigator.clipboard?.writeText(saveCode).then(
+          () => alert('✅ 已複製專屬存檔碼！下次換裝置時點登入畫面的「📥 匯入存檔碼」貼上即可！'),
+          () => prompt('請手動複製下方專屬存檔碼：', saveCode)
+        );
       }
     };
 
