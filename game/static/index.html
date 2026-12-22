@@ -1110,10 +1110,39 @@
         mctx.fillStyle = '#22c55e'; mctx.beginPath(); mctx.arc(px, 4.2 * LT, 14, 0, Math.PI * 2); mctx.fill();
         mctx.fillStyle = '#f43f5e'; mctx.fillRect(px - 6, 4.0 * LT, 6, 6); mctx.fillRect(px + 2, 4.1 * LT, 6, 6);
       });
+      // Weekly Supply NPC (🎁 補給員小嵐) at right of counter (x=15.8, y=4.6)
+      const npcX = 15.8 * LT, npcY = 4.6 * LT;
+      mctx.fillStyle = 'rgba(0,0,0,0.2)'; mctx.beginPath(); mctx.ellipse(npcX, npcY + 18, 14, 6, 0, 0, Math.PI * 2); mctx.fill();
+      mctx.fillStyle = '#2563eb'; mctx.fillRect(npcX - 10, npcY - 2, 20, 18); // blue uniform
+      mctx.fillStyle = '#fed7aa'; mctx.beginPath(); mctx.arc(npcX, npcY - 10, 10, 0, Math.PI * 2); mctx.fill();
+      mctx.fillStyle = '#facc15'; mctx.fillRect(npcX - 11, npcY - 22, 22, 7); // cap
+      mctx.font = 'bold 11px sans-serif'; mctx.textAlign = 'center';
+      mctx.fillStyle = '#0f172a';
+      mctx.fillText('🎁 補給員', npcX, npcY + 30);
+      if (STUDENT && !STUDENT.weekly_claimed) {
+        const bounce = Math.sin(tSec * 6) * 3;
+        mctx.fillStyle = '#ef4444'; mctx.fillRect(npcX - 11, npcY - 40 + bounce, 22, 16);
+        mctx.fillStyle = '#fff'; mctx.font = 'bold 11px sans-serif';
+        mctx.fillText('🎁', npcX, npcY - 28 + bounce);
+      }
+
+      // Pokemon Showcase Pedestal (🏆 傳說展示台) at center (x=11.0..13.0, y=7.3..8.5)
+      const pedX = 12 * LT, pedY = 8.0 * LT;
+      mctx.fillStyle = 'rgba(0,0,0,0.22)'; mctx.fillRect(pedX - 46, pedY - 18, 92, 52);
+      mctx.fillStyle = '#334155'; mctx.fillRect(pedX - 44, pedY - 22, 88, 48);
+      mctx.fillStyle = '#facc15'; mctx.fillRect(pedX - 44, pedY - 22, 88, 6);
+      mctx.fillStyle = '#1e293b'; mctx.fillRect(pedX - 38, pedY - 14, 76, 34);
+      const showcaseList = ['kyogre', 'groudon', 'lugia'];
+      const showId = showcaseList[Math.floor(tSec / 3) % showcaseList.length];
+      drawPetSprite(mctx, showId, pedX, pedY - 4 + Math.sin(tSec * 4) * 2, 46);
+      mctx.font = 'bold 11px sans-serif'; mctx.textAlign = 'center';
+      mctx.fillStyle = '#fde047';
+      mctx.fillText('🏆 傳說展示台', pedX, pedY + 38);
+
       // Counter label
       mctx.font = 'bold 14px sans-serif'; mctx.textAlign = 'center';
       mctx.fillStyle = '#0f172a';
-      mctx.fillText('🏥 三甲寶可夢中心櫃台（按空白鍵回復／查看夥伴）', W / 2, 0.7 * LT);
+      mctx.fillText('🏥 三甲寶可夢中心櫃台（空白鍵互動）', W / 2, 0.7 * LT);
 
       // 4. Lounge Sofas, Coffee Tables & Plants (Bottom-Left & Bottom-Right, matching 1718609329_4.png.jpeg)
       // Left blue lounge sofas + table
@@ -1561,7 +1590,21 @@
       const banner = document.getElementById('interact-banner');
       const txt = document.getElementById('interact-text');
       const btn = document.getElementById('interact-btn');
-      if (lobbyX >= 9 && lobbyX <= 14 && lobbyY === 5) {
+      if (lobbyX >= 15 && lobbyX <= 17 && lobbyY >= 4 && lobbyY <= 6) {
+        currentInteract = { type: 'weekly_npc' };
+        banner.classList.remove('hidden');
+        txt.textContent = STUDENT && STUDENT.weekly_claimed
+          ? '🎁 補給員小嵐：本週的「菁英球×1＋一般球×2」已經領過囉，下週再來！'
+          : '🎁 補給員小嵐：每週免費送你「1 顆菁英球＋2 顆一般球」，快來領取吧！';
+        btn.textContent = STUDENT && STUDENT.weekly_claimed ? '✅ 本週已領取' : '🎁 領取每週補給';
+        btn.onclick = triggerInteract;
+      } else if (lobbyX >= 10 && lobbyX <= 14 && lobbyY >= 7 && lobbyY <= 9) {
+        currentInteract = { type: 'showcase' };
+        banner.classList.remove('hidden');
+        txt.textContent = '🏆 傳說寶可夢展示台：展示「蓋歐卡・固拉多・洛奇亞」與解鎖目標！';
+        btn.textContent = '🔍 查看傳說圖鑑';
+        btn.onclick = triggerInteract;
+      } else if (lobbyX >= 9 && lobbyX <= 14 && lobbyY === 5) {
         currentInteract = { type: 'heal' };
         banner.classList.remove('hidden');
         txt.textContent = '🏥 喬伊小姐：歡迎來到三甲遊戲大廳！要查看或治療夥伴嗎？';
@@ -1640,6 +1683,25 @@
       if (!currentInteract) return;
       if (currentInteract.type === 'heal') {
         alert(`💖 喬伊小姐：你的夥伴「${STUDENT.pet.name} (Lv.${STUDENT.pet.level})」已經恢復元氣滿滿了！`);
+      } else if (currentInteract.type === 'weekly_npc') {
+        try {
+          const res = await api('/api/lobby/claim-weekly', 'POST', { token: STUDENT.token });
+          STUDENT = res.student;
+          updateHUD();
+          checkLobbyInteract();
+          alert(`🎁 補給員小嵐：送給你本週補給【${res.gift}】！祝你收服更多寶可夢！`);
+        } catch (e) {
+          alert(`🎁 補給員小嵐：${e.message}`);
+        }
+      } else if (currentInteract.type === 'showcase') {
+        const owned = STUDENT.unlocked_pets || [];
+        const lines = ['kyogre', 'groudon', 'lugia'].map(id => {
+          const p = CONFIG.pets[id];
+          if (!p) return '';
+          const has = owned.includes(id) ? '✅ 已獲得' : '🔒 未解鎖';
+          return `${has} 【${p.evolutions[0].name}】(${p.element}屬性・上限Lv.12)\n   技能：${p.skill_icon} ${p.skill_name} — ${p.skill_desc}\n   目標：${p.unlock_goal}（或在道館 3% 機率野生遇見）`;
+        }).join('\n\n');
+        alert(`🏆 傳說寶可夢展示台 🏆\n目前累積答對：${STUDENT.total_correct} 題｜徽章：${STUDENT.badges.length} 個｜通關：${Object.keys(STUDENT.cleared_stages).length} 關\n\n${lines}`);
       } else if (currentInteract.type === 'house') {
         if (currentInteract.data.action === 'lobby') switchMode('lobby');
         else if (currentInteract.data.action === 'shop') openShopModal();
@@ -1810,17 +1872,35 @@
     }
 
     function rollCatchableEnemy(baseEnemy) {
-      if (Math.random() < 0.20) {
-        const allPets = Object.values(CONFIG.pets);
-        const owned = (STUDENT && STUDENT.unlocked_pets) || [];
-        const unowned = allPets.filter(p => !owned.includes(p.id));
-        const pool = unowned.length > 0 ? unowned : allPets;
-        const picked = pool[Math.floor(Math.random() * pool.length)];
-        return {
-          catchablePetId: picked.id,
-          name: `野生・${picked.evolutions[0].name}`,
-          sprite: picked.evolutions[0].sprite,
-        };
+      const r = Math.random();
+      const allPets = Object.values(CONFIG.pets);
+      const owned = (STUDENT && STUDENT.unlocked_pets) || [];
+      if (r < 0.08) {
+        // 8% chance: Rare Pokemon (Lv.6 start, max Lv.12)
+        const rares = allPets.filter(p => p.rarity === 'rare');
+        const unowned = rares.filter(p => !owned.includes(p.id));
+        const pool = unowned.length > 0 ? unowned : rares;
+        if (pool.length > 0) {
+          const picked = pool[Math.floor(Math.random() * pool.length)];
+          return {
+            catchablePetId: picked.id,
+            name: `✨ 稀有野生・${picked.evolutions[0].name}`,
+            sprite: picked.evolutions[0].sprite,
+          };
+        }
+      } else if (r < 0.23) {
+        // 15% chance: Normal catchable Pokemon
+        const normals = allPets.filter(p => !p.rarity || p.rarity === 'normal');
+        const unowned = normals.filter(p => !owned.includes(p.id));
+        const pool = unowned.length > 0 ? unowned : normals;
+        if (pool.length > 0) {
+          const picked = pool[Math.floor(Math.random() * pool.length)];
+          return {
+            catchablePetId: picked.id,
+            name: `野生・${picked.evolutions[0].name}`,
+            sprite: picked.evolutions[0].sprite,
+          };
+        }
       }
       return {
         catchablePetId: null,
@@ -1952,6 +2032,39 @@
         } else if (p.pet_id === 'bug_beetle') {
           dmg = Math.round(dmg * 1.3);
           skillMsg = ' 🪲【破甲突刺】額外 +30% 傷害！';
+        } else if (p.pet_id === 'metagross') {
+          dmg = Math.round(dmg * 1.35);
+          if (Math.random() < 0.25) { bs.enemyFrozen = true; skillMsg = ' 🧠【彗星十字拳】1.35倍傷害＋震暈對手！'; }
+          else skillMsg = ' 🧠【彗星十字拳】1.35倍鋼系重擊！';
+        } else if (p.pet_id === 'tyranitar') {
+          dmg = Math.round(dmg * 1.45);
+          skillMsg = ' 🦖【砂暴重擊】無視防禦＋45%傷害！';
+        } else if (p.pet_id === 'dragonite') {
+          dmg = Math.round(dmg * 1.4);
+          bs.playerHp = Math.min(bs.playerMaxHp, bs.playerHp + 10);
+          skillMsg = ' 🐲【神速龍爪】1.4倍連擊＋回復 10 HP！';
+        } else if (p.pet_id === 'salamence') {
+          if (bs.streak % 2 === 0) {
+            dmg = Math.round(dmg * 1.55);
+            skillMsg = ' 🪽【破空龍息】雙連擊觸發 1.55 倍龍焰！';
+          } else {
+            dmg = Math.round(dmg * 1.2);
+            skillMsg = ' 🪽【破空龍息】+20% 龍氣傷害！';
+          }
+        } else if (p.pet_id === 'machamp') {
+          dmg = Math.round(dmg * 1.45);
+          skillMsg = ' 💪【四臂連擊】四拳連打 +45% 傷害！';
+        } else if (p.pet_id === 'kyogre') {
+          dmg = Math.round(dmg * 1.6);
+          bs.playerHp = Math.min(bs.playerMaxHp, bs.playerHp + 18);
+          skillMsg = ' 🌊【根源波動】傳說海嘯 1.6 倍傷害＋回復 18 HP！';
+        } else if (p.pet_id === 'groudon') {
+          dmg = Math.round(dmg * 1.8);
+          skillMsg = ' 🌋【斷崖之劍】傳說岩漿 1.8 倍毀滅一擊！';
+        } else if (p.pet_id === 'lugia') {
+          dmg = Math.round(dmg * 1.55);
+          if (Math.random() < 0.30) { bs.enemyFrozen = true; skillMsg = ' 🌪️【空中爆破】1.55 倍風暴＋吹飛對手！'; }
+          else skillMsg = ' 🌪️【空中爆破】1.55 倍銀翼衝擊！';
         }
 
         bs.enemyHp = Math.max(0, bs.enemyHp - dmg);
@@ -2122,7 +2235,8 @@
     function openCatchPanel() {
       const bs = battleState;
       const petDef = CONFIG.pets[bs.catchablePetId];
-      document.getElementById('catch-target-desc').textContent = `${petDef.evolutions[0].name}（${petDef.element}屬性）`;
+      const rarityLabel = petDef.rarity === 'legendary' ? '🌟 傳說寶可夢' : (petDef.rarity === 'rare' ? '✨ 稀有寶可夢' : '野生寶可夢');
+      document.getElementById('catch-target-desc').textContent = `${rarityLabel}・${petDef.evolutions[0].name}（${petDef.element}屬性）`;
       document.getElementById('catch-status-txt').textContent = '抓準光圈縮小的時機，點擊下方精靈球丟出收服！';
       document.getElementById('catch-skip-btn').disabled = false;
       captureAnimState = { phase: 'aim' };
@@ -2131,10 +2245,11 @@
       ballsDiv.innerHTML = '';
       for (const b of Object.values(CONFIG.balls)) {
         const count = (STUDENT.balls && STUDENT.balls[b.id]) || 0;
+        const rate = petDef.rarity === 'legendary' ? (b.legend_rate || b.rate) : (petDef.rarity === 'rare' ? (b.rare_rate || b.rate) : b.rate);
         const btn = document.createElement('button');
         btn.disabled = count <= 0;
         btn.style.cssText = `background:${count > 0 ? '#0f172a' : '#334155'};border:2px solid #facc15;color:#fff;padding:8px 6px;opacity:${count > 0 ? 1 : 0.5};`;
-        btn.innerHTML = `<div style="font-size:20px;">${b.icon} ${b.name}</div><div style="font-size:11px;color:#4ade80;">成功率 ${b.rate}%</div><div style="font-size:11px;color:#facc15;">剩餘：${count} 顆</div>`;
+        btn.innerHTML = `<div style="font-size:20px;">${b.icon} ${b.name}</div><div style="font-size:11px;color:#4ade80;">成功率 ${rate}%</div><div style="font-size:11px;color:#facc15;">剩餘：${count} 顆</div>`;
         btn.onclick = () => throwBall(b.id);
         ballsDiv.appendChild(btn);
       }
@@ -2170,15 +2285,23 @@
               if (res.caught) {
                 bs.monstersDefeated++;
                 bs.enemyHp = 0;
-                updateBattleBars();
+                if (!bs.isGymCatch) updateBattleBars();
                 const extraTxt = res.already_owned
                   ? `（已擁有此品種，額外獲得 +${res.bonus_exp} EXP、+${res.bonus_gold} 金幣！）`
                   : `已加入你的寵物收藏！（初始 Lv.${res.caught_level}）`;
-                alert(`🎉 太棒了！用【${res.ball_name}】成功收服了「Lv.${res.caught_level} ${res.pet_name}」！\n${extraTxt}`);
+                let msg = `🎉 太棒了！用【${res.ball_name}】成功收服了「Lv.${res.caught_level} ${res.pet_name}」！\n${extraTxt}`;
+                if (res.newly_unlocked_legendaries && res.newly_unlocked_legendaries.length > 0) {
+                  msg += '\n\n🌟 達成傳說目標！解鎖：' + res.newly_unlocked_legendaries.map(l => `${l.name} (Lv.6)`).join('、') + '！';
+                }
+                alert(msg);
               } else {
-                alert(`💨 哎呀！【${res.ball_name}】沒有關住「${res.pet_name}」，它掙脫了！繼續戰鬥！`);
+                alert(`💨 哎呀！【${res.ball_name}】沒有關住「${res.pet_name}」，它掙脫了！${bs.isGymCatch ? '' : '繼續戰鬥！'}`);
               }
-              advanceBattleStep();
+              if (bs.isGymCatch) {
+                battleState = null;
+              } else {
+                advanceBattleStep();
+              }
             }, 450);
           },
         };
@@ -2191,7 +2314,11 @@
     window.skipCatch = () => {
       if (captureAnimId) cancelAnimationFrame(captureAnimId);
       document.getElementById('catch-panel').classList.add('hidden');
-      advanceBattleStep();
+      if (battleState && battleState.isGymCatch) {
+        battleState = null;
+      } else {
+        advanceBattleStep();
+      }
     };
 
     async function advanceBattleStep() {
@@ -2240,6 +2367,9 @@
           }
           if (res.dropped_item) {
             msg += `\n🎁 獲得裝備道具：${res.dropped_item.icon} ${res.dropped_item.name}！`;
+          }
+          if (res.newly_unlocked_legendaries && res.newly_unlocked_legendaries.length > 0) {
+            msg += '\n\n🌟 達成傳說目標！解鎖：' + res.newly_unlocked_legendaries.map(l => `${l.name} (Lv.6)`).join('、') + '！';
           }
           alert(msg);
           checkNearbyInteract();
@@ -2314,6 +2444,15 @@
 
       if (loadQuestion || !currentGymQuestion) {
         renderGymQuestion(data.question);
+        if (data.legendary_encounter) {
+          const leg = data.legendary_encounter;
+          setTimeout(() => {
+            if (confirm(`🌟 傳說奇遇！！野生【${leg.name} (Lv.${leg.level})】出現在道館上空！\n要嘗試用精靈球收服嗎？（傳說寶可夢非常難抓！）`)) {
+              battleState = { catchablePetId: leg.pet_id, isGymCatch: true, monstersDefeated: 0, enemyHp: 1 };
+              openCatchPanel();
+            }
+          }, 250);
+        }
       }
     }
 
@@ -2350,6 +2489,9 @@
           alert(`🎉 全班協力擊敗了道館首領！\n獲得徽章與獎勵道具${res.rewarded_item ? `「${res.rewarded_item.icon} ${res.rewarded_item.name}」` : ''}！`);
         } else if (res.evolved && res.new_evolution) {
           alert(`✨ 你的寵物升級並進化成【${res.new_evolution.name}】！`);
+        }
+        if (res.newly_unlocked_legendaries && res.newly_unlocked_legendaries.length > 0) {
+          alert('🌟 達成傳說目標！解鎖：' + res.newly_unlocked_legendaries.map(l => `${l.name} (Lv.6)`).join('、') + '！');
         }
       } else {
         fb.textContent = `❌ 答錯了！${res.explanation}`;
@@ -2402,8 +2544,9 @@
         const isCurrent = pid === STUDENT.pet_id;
         const canSell = (STUDENT.unlocked_pets || []).length > 1;
         const pExp = (STUDENT.pet_exps && STUDENT.pet_exps[pid]) || 0;
+        const pMaxLv = pd.max_level || 10;
         let pLv = 1;
-        for (let l = 1; l <= 10; l++) { if (pExp >= CONFIG.level_exp_table[l]) pLv = l; }
+        for (let l = 1; l <= pMaxLv; l++) { if (pExp >= CONFIG.level_exp_table[l]) pLv = l; }
         const pEvo = pd.evolutions.filter(e => pLv >= e.min_level).pop() || pd.evolutions[0];
         const sellGold = Math.min(120, 50 + Math.round((pLv - 1) * 70 / 9));
         return `
