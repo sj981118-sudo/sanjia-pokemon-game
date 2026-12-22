@@ -1112,7 +1112,7 @@
       // Center white pad on counter
       mctx.fillStyle = '#ffffff'; mctx.fillRect(11.3 * LT, 4.15 * LT, 1.4 * LT, 0.55 * LT);
       // Nurse Joy & Chansey behind counter (authentic pixel human sprite!)
-      drawNPCSprite(mctx, 2, 1, 11.5 * LT, 3.25 * LT, 40, 'down', 0);
+      drawNPCSprite(mctx, 2, 1, 11.5 * LT, 3.2 * LT, 58, 'down', 0);
       mctx.fillStyle = '#fbcfe8'; mctx.beginPath(); mctx.arc(13 * LT, 3.4 * LT, 16, 0, Math.PI * 2); mctx.fill();
       mctx.fillStyle = '#f472b6'; mctx.fillRect(13 * LT - 6, 3.4 * LT + 2, 12, 8);
       // Healing machine with glowing Pokeballs
@@ -1131,15 +1131,15 @@
       });
       // Weekly Supply NPC (🎁 補給員小嵐) at right of counter (x=15.8, y=4.6)
       const npcX = 15.8 * LT, npcY = 4.6 * LT;
-      drawNPCSprite(mctx, 1, 2, npcX, npcY, 42, 'down', Math.floor(tSec * 2) % 3);
-      mctx.font = 'bold 11px sans-serif'; mctx.textAlign = 'center';
+      drawNPCSprite(mctx, 1, 2, npcX, npcY, 58, 'down', Math.floor(tSec * 2) % 3);
+      mctx.font = 'bold 12px sans-serif'; mctx.textAlign = 'center';
       mctx.fillStyle = '#0f172a';
-      mctx.fillText('🎁 補給員', npcX, npcY + 30);
+      mctx.fillText('🎁 補給員', npcX, npcY + 38);
       if (STUDENT && !STUDENT.weekly_claimed) {
         const bounce = Math.sin(tSec * 6) * 3;
-        mctx.fillStyle = '#ef4444'; mctx.fillRect(npcX - 11, npcY - 42 + bounce, 22, 16);
+        mctx.fillStyle = '#ef4444'; mctx.fillRect(npcX - 11, npcY - 52 + bounce, 22, 16);
         mctx.fillStyle = '#fff'; mctx.font = 'bold 11px sans-serif';
-        mctx.fillText('🎁', npcX, npcY - 30 + bounce);
+        mctx.fillText('🎁', npcX, npcY - 40 + bounce);
       }
 
       // Pokemon Showcase Pedestal (🏆 傳說展示台) at center (x=11.0..13.0, y=7.3..8.5)
@@ -1449,13 +1449,11 @@
       drawPlayerSprite(mctx, playerX * TILE + 16, playerY * TILE + 16, 32, playerDir, walkFrame);
     }
 
-    // ====== Walking Map NPCs & Special Quests ======
+    // ====== Map NPCs (Mix of Stationary & Walking) & Special Quests ======
     const MAP_NPCS = [
-      { id: 'npc_prof',   name: '🔬 助手小楓', sheet: 2, char: 4, x: 25, y: 15, minX: 23, maxX: 28, dx: 1,  dir: 'right', frame: 0, cooldownUntil: 0 },
-      { id: 'npc_ash',    name: '🧢 訓練家阿智', sheet: 2, char: 0, x: 17, y: 14, minX: 15, maxX: 20, dx: -1, dir: 'left',  frame: 0, cooldownUntil: 0 },
-      { id: 'npc_ranger', name: '🧭 森林探險家', sheet: 2, char: 3, x: 6,  y: 15, minX: 5,  maxX: 10, dx: 1,  dir: 'right', frame: 0, cooldownUntil: 0 },
-      { id: 'npc_sailor', name: '⚓ 港口水手', sheet: 1, char: 3, x: 30, y: 15, minX: 29, maxX: 33, dx: 1,  dir: 'right', frame: 0, cooldownUntil: 0 },
-      { id: 'npc_cool',   name: '🕶️ 神秘挑戰者', sheet: 1, char: 1, x: 16, y: 8,  minX: 14, maxX: 20, dx: 1,  dir: 'right', frame: 0, cooldownUntil: 0 },
+      { id: 'npc_prof',   name: '🔬 助手小楓', sheet: 2, char: 4, x: 25, y: 15, minX: 25, maxX: 25, dx: 0,  patrol: false, dir: 'down',  frame: 0, cooldownUntil: 0 },
+      { id: 'npc_ash',    name: '🧢 訓練家阿智', sheet: 2, char: 0, x: 17, y: 14, minX: 15, maxX: 20, dx: -1, patrol: true,  dir: 'left',  frame: 0, cooldownUntil: 0 },
+      { id: 'npc_sailor', name: '⚓ 港口水手', sheet: 1, char: 3, x: 30, y: 15, minX: 30, maxX: 30, dx: 0,  patrol: false, dir: 'down',  frame: 0, cooldownUntil: 0 },
     ];
     let lastNpcMoveTs = 0;
 
@@ -1463,6 +1461,7 @@
       if (ts - lastNpcMoveTs < 700) return;
       lastNpcMoveTs = ts;
       for (const npc of MAP_NPCS) {
+        if (!npc.patrol) continue;
         const nextX = npc.x + npc.dx;
         if (nextX < npc.minX || nextX > npc.maxX) {
           npc.dx = -npc.dx;
