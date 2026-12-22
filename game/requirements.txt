@@ -3,3 +3,4 @@ uvicorn[standard]
 qrcode
 pillow
 pydantic
+psycopg[binary]

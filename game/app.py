@@ -2,6 +2,7 @@ import copy
 import datetime
 import io
 import json
+import os
 import random
 import re
 import secrets
@@ -74,7 +75,69 @@ def get_lan_ip() -> str:
         return "127.0.0.1"
 
 
-def get_conn() -> sqlite3.Connection:
+DATABASE_URL = os.environ.get("DATABASE_URL", "").strip()
+if DATABASE_URL.startswith("postgres://"):
+    DATABASE_URL = "postgresql://" + DATABASE_URL[len("postgres://"):]
+
+
+def _translate_sql_pg(sql: str) -> str:
+    if "PRAGMA table_info(students)" in sql:
+        return "SELECT column_name AS name FROM information_schema.columns WHERE table_name = 'students'"
+    s = sql.replace("INTEGER PRIMARY KEY AUTOINCREMENT", "SERIAL PRIMARY KEY")
+    s = s.replace(" REAL ", " DOUBLE PRECISION ")
+    # Convert ? placeholders to %s outside single-quoted string literals
+    out = []
+    in_sq = False
+    for ch in s:
+        if ch == "'":
+            in_sq = not in_sq
+            out.append(ch)
+        elif ch == "?" and not in_sq:
+            out.append("%s")
+        else:
+            out.append(ch)
+    return "".join(out)
+
+
+class _PGCursor:
+    def __init__(self, cur):
+        self._cur = cur
+
+    def execute(self, sql: str, params=()):
+        self._cur.execute(_translate_sql_pg(sql), params)
+        return self
+
+    def fetchone(self):
+        return self._cur.fetchone()
+
+    def fetchall(self):
+        return self._cur.fetchall()
+
+
+class _PGConn:
+    def __init__(self, dsn: str):
+        import psycopg
+        from psycopg.rows import dict_row
+        self._conn = psycopg.connect(dsn, row_factory=dict_row)
+
+    def cursor(self):
+        return _PGCursor(self._conn.cursor())
+
+    def execute(self, sql: str, params=()):
+        cur = self.cursor()
+        cur.execute(sql, params)
+        return cur
+
+    def commit(self):
+        self._conn.commit()
+
+    def close(self):
+        self._conn.close()
+
+
+def get_conn():
+    if DATABASE_URL:
+        return _PGConn(DATABASE_URL)
     conn = sqlite3.connect(str(DB_PATH), check_same_thread=False)
     conn.row_factory = sqlite3.Row
     return conn
