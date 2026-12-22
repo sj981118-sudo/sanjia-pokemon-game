@@ -260,8 +260,8 @@ def init_db():
             "UPDATE students SET unlocked_pets_json = ?, pet_exps_json = ?, pet_exp = ?, gold = 99999 WHERE id = ?",
             (json.dumps(all_pets), json.dumps(all_exps), all_exps.get(cur_pet, LEVEL_EXP_TABLE[MAX_LEVEL]), ho_row["id"]),
         )
-    # One-time student inventory/gold/chest reset (for seats 1-14)
-    if not cur.execute("SELECT value FROM settings WHERE key = 'reset_20261222_35gold'").fetchone():
+    # One-time student inventory/gold/chest reset (for seats 1-14, clean baseline v3)
+    if not cur.execute("SELECT value FROM settings WHERE key = 'reset_20261222_v3_clean'").fetchone():
         cur.execute(
             """
             UPDATE students
@@ -275,7 +275,7 @@ def init_db():
             WHERE seat_no <= 14
             """
         )
-        cur.execute("INSERT INTO settings (key, value) VALUES ('reset_20261222_35gold', '1')")
+        cur.execute("INSERT INTO settings (key, value) VALUES ('reset_20261222_v3_clean', '1')")
     conn.commit()
     conn.close()
 
