@@ -319,9 +319,10 @@ def init_db():
         )
     else:
         cur_pet = ho_row["pet_id"] or "flame_fox"
+        all_items = list(ITEMS.keys())
         cur.execute(
-            "UPDATE students SET unlocked_pets_json = ?, pet_exps_json = ?, pet_exp = ?, gold = 99999 WHERE id = ?",
-            (json.dumps(all_pets), json.dumps(all_exps), all_exps.get(cur_pet, LEVEL_EXP_TABLE[MAX_LEVEL]), ho_row["id"]),
+            "UPDATE students SET unlocked_pets_json = ?, pet_exps_json = ?, pet_exp = ?, inventory_json = ?, gold = 99999 WHERE id = ?",
+            (json.dumps(all_pets), json.dumps(all_exps), all_exps.get(cur_pet, LEVEL_EXP_TABLE[MAX_LEVEL]), json.dumps(all_items), ho_row["id"]),
         )
     # One-time student inventory/gold/chest reset (for seats 1-14, clean baseline v3)
     if not cur.execute("SELECT value FROM settings WHERE key = 'reset_20261222_v3_clean'").fetchone():
@@ -693,10 +694,17 @@ async def equip_item(req: EquipReq):
         if req.item_id not in inventory:
             conn.close()
             raise HTTPException(status_code=400, detail="你還沒有這個道具")
-        if req.item_id not in equipped:
-            if len(equipped) >= 2:
-                equipped.pop(0)
-            equipped.append(req.item_id)
+        is_costume = bool(ITEMS[req.item_id].get("is_costume"))
+        if is_costume:
+            equipped = [req.item_id]
+        else:
+            if any(ITEMS.get(x, {}).get("is_costume") for x in equipped):
+                conn.close()
+                raise HTTPException(status_code=400, detail="穿著特殊裝扮時無法配戴一般道具！請先卸下特殊裝扮。")
+            if req.item_id not in equipped:
+                if len(equipped) >= 2:
+                    equipped.pop(0)
+                equipped.append(req.item_id)
     elif req.action == "unequip":
         equipped = [x for x in equipped if x != req.item_id]
 
@@ -900,7 +908,9 @@ async def sync_save(req: SaveSyncReq):
     valid_pet_id = req.pet_id if req.pet_id in PETS else (valid_unlocked[0] if valid_unlocked else row["pet_id"])
     valid_exps = {k: int(v) for k, v in req.pet_exps.items() if k in PETS}
     valid_inv = [i for i in req.inventory if i in ITEMS]
-    valid_eq = [i for i in req.equipped if i in valid_inv][:2]
+    raw_eq = [i for i in req.equipped if i in valid_inv]
+    costume_eq = [i for i in raw_eq if ITEMS[i].get("is_costume")]
+    valid_eq = [costume_eq[-1]] if costume_eq else raw_eq[:2]
     valid_room_owned = [r for r in req.room_owned if r in ROOM_ITEMS]
     valid_room_placed = [r for r in req.room_placed if r in valid_room_owned]
     conn.execute(
