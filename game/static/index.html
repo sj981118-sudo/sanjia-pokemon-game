@@ -387,20 +387,6 @@
           <span id="b-player-hp-txt"></span>
         </div>
       </div>
-
-      <!-- Pixel-Art Capture Screen (inspired by Pokemon GO capture ring + pixel art) -->
-      <div id="catch-panel" class="hidden" style="position:fixed;inset:0;background:rgba(2,6,23,0.9);z-index:75;display:flex;align-items:center;justify-content:center;padding:12px;">
-        <div style="background:#1e293b;border:4px solid #facc15;border-radius:18px;padding:14px;max-width:480px;width:100%;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,0.75);">
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
-            <span style="font-weight:900;color:#facc15;font-size:17px;">🎯 野生寶可夢收服模式</span>
-            <span id="catch-target-desc" style="font-size:12px;color:#93c5fd;font-weight:700;"></span>
-          </div>
-          <canvas id="capture-canvas" width="440" height="310" style="width:100%;border-radius:12px;border:3px solid #334155;image-rendering:pixelated;background:#16a34a;"></canvas>
-          <div id="catch-status-txt" style="font-size:13px;color:#fef08a;font-weight:700;margin:8px 0;min-height:18px;">抓準光圈縮小的時機，點擊下方精靈球丟出收服！</div>
-          <div id="catch-ball-btns" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px;"></div>
-          <button id="catch-skip-btn" onclick="skipCatch()" style="background:#475569;color:#fff;padding:8px 16px;width:100%;">放棄收服・繼續戰鬥</button>
-        </div>
-      </div>
     </div>
 
     <div class="battle-bottom">
@@ -446,6 +432,20 @@
       <div id="enc-q-text" style="font-size:18px;font-weight:800;margin:10px 0 14px;line-height:1.5;"></div>
       <div id="enc-options" class="answer-grid"></div>
       <div id="enc-feedback" style="margin-top:12px;font-size:14px;font-weight:700;min-height:22px;"></div>
+    </div>
+  </div>
+
+  <!-- Pixel-Art Capture Screen (top-level so it works for both stage battles and gym legendary encounters) -->
+  <div id="catch-panel" class="hidden" style="position:fixed;inset:0;background:rgba(2,6,23,0.9);z-index:75;display:flex;align-items:center;justify-content:center;padding:12px;">
+    <div style="background:#1e293b;border:4px solid #facc15;border-radius:18px;padding:14px;max-width:480px;width:100%;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,0.75);">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
+        <span style="font-weight:900;color:#facc15;font-size:17px;">🎯 野生寶可夢收服模式</span>
+        <span id="catch-target-desc" style="font-size:12px;color:#93c5fd;font-weight:700;"></span>
+      </div>
+      <canvas id="capture-canvas" width="440" height="310" style="width:100%;border-radius:12px;border:3px solid #334155;image-rendering:pixelated;background:#16a34a;"></canvas>
+      <div id="catch-status-txt" style="font-size:13px;color:#fef08a;font-weight:700;margin:8px 0;min-height:18px;">抓準光圈縮小的時機，點擊下方精靈球丟出收服！</div>
+      <div id="catch-ball-btns" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px;"></div>
+      <button id="catch-skip-btn" onclick="skipCatch()" style="background:#475569;color:#fff;padding:8px 16px;width:100%;">放棄收服・繼續戰鬥</button>
     </div>
   </div>
 
