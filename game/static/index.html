@@ -2164,15 +2164,18 @@
         const wildPool = CONFIG.stages;
         const wildMon = wildPool[Math.floor(Math.random() * wildPool.length)];
         const theme = tileType === 4 ? 'ocean' : (tileType === 6 ? 'forest' : wildMon.bg_theme || 'forest');
+        const playerLv = Math.max(1, (STUDENT && STUDENT.pet && STUDENT.pet.level) || 1);
+        const wildLv = Math.max(1, playerLv + Math.floor(Math.random() * 3) - 1);
+        const wildStats = computeScaledMonsterStats(wildLv, true);
         const wildStage = {
           id: 'random',
           subject: '⚡野生奇遇',
           lesson: '隨機挑戰',
           title: '野生題目精靈',
           enemy_name: `野生・${wildMon.enemy_name}`,
-          enemy_lv: Math.max(1, STUDENT.pet.level),
-          enemy_hp: data.questions.length * 35,
-          enemy_atk: 12,
+          enemy_lv: wildStats.lv,
+          enemy_hp: wildStats.hp,
+          enemy_atk: wildStats.atk,
           enemy_sprite: wildMon.enemy_sprite,
           bg_theme: theme,
           questions: data.questions,
@@ -2760,8 +2763,23 @@
       };
     }
 
+    function computeScaledMonsterStats(lv, isRandomEncounter = false) {
+      const safeLv = Math.max(1, lv);
+      // Mirror a no-item Pokemon's growth curve so monsters scale fairly with player level
+      const baseHp = 75 + (safeLv - 1) * 20;
+      const hp = isRandomEncounter ? Math.max(50, Math.round(baseHp * 0.65)) : baseHp;
+      const evoAtkBonus = (safeLv >= 4 ? 10 : 0) + (safeLv >= 8 ? 14 : 0);
+      const atk = 26 + (safeLv - 1) * 8 + evoAtkBonus;
+      return { lv: safeLv, hp, atk };
+    }
+
     function startStageBattle(stage, isRandomEncounter = false) {
       const p = STUDENT.pet;
+      const playerLv = Math.max(1, p.level || 1);
+      const baseEnemyLv = isRandomEncounter
+        ? (stage.enemy_lv || playerLv)
+        : Math.max(1, playerLv + Math.floor(Math.random() * 3) - 1);
+      const enemyStats = computeScaledMonsterStats(baseEnemyLv, isRandomEncounter);
       const rolled = isRandomEncounter ? { catchablePetId: null, name: stage.enemy_name, sprite: stage.enemy_sprite } : rollCatchableEnemy(stage);
       let battleQuestions = stage.questions.map((q, idx) => ({ ...q, origIndex: isRandomEncounter ? q.q_index : idx }));
       if (!isRandomEncounter && battleQuestions.length > 8) {
@@ -2782,14 +2800,17 @@
         enemyFrozen: false,
         monstersDefeated: 0,
         wave: 1,
+        baseEnemyLv: enemyStats.lv,
+        currentEnemyLv: enemyStats.lv,
+        currentEnemyAtk: enemyStats.atk,
         catchablePetId: rolled.catchablePetId,
         catchOffered: false,
         currentEnemySprite: rolled.sprite,
         answers: [],
         playerHp: p.max_hp,
         playerMaxHp: p.max_hp,
-        enemyHp: stage.enemy_hp,
-        enemyMaxHp: stage.enemy_hp,
+        enemyHp: enemyStats.hp,
+        enemyMaxHp: enemyStats.hp,
         locked: false,
       };
       document.getElementById('catch-panel').classList.add('hidden');
@@ -2797,7 +2818,7 @@
       drawBattleBackground(stage.bg_theme || 'forest');
       document.getElementById('b-enemy-name').textContent = isRandomEncounter ? rolled.name : `${rolled.name} #1`;
       document.getElementById('b-catch-badge').classList.toggle('hidden', !rolled.catchablePetId);
-      document.getElementById('b-enemy-lv').textContent = stage.enemy_lv;
+      document.getElementById('b-enemy-lv').textContent = enemyStats.lv;
       document.getElementById('b-player-name').textContent = p.name;
       document.getElementById('b-player-lv').textContent = p.level;
       document.getElementById('b-player-skill').textContent = p.ult_unlocked ? `${p.ult_icon} ${p.ult_name} (終極)` : `${p.skill_icon} ${p.skill_name}`;
@@ -3080,7 +3101,8 @@
         document.getElementById('b-feedback').textContent = `✅ 答對了！${p.name} 造成 ${dmg} 點${isCrit ? '暴擊' : ''}傷害！${skillMsg}${extra} ${q.exp}`;
       } else {
         bs.streak = 0;
-        let dmg = Math.max(6, Math.round(bs.stage.enemy_atk * 0.7) - Math.floor(p.def / 3));
+        const enemyAtk = bs.currentEnemyAtk || bs.stage.enemy_atk || 26;
+        let dmg = Math.max(6, Math.round(enemyAtk * 0.7) - Math.floor(p.def / 3));
         let skillMsg = '';
         if (bs.enemyFrozen) {
           dmg = 0;
@@ -3374,17 +3396,21 @@
           // If previous monster was defeated, summon a DIFFERENT monster (20% chance catchable)!
           if (bs.enemyHp <= 0) {
             bs.wave++;
-            bs.enemyMaxHp = Math.round(bs.stage.enemy_hp * (1 + (bs.wave - 1) * 0.2));
+            const nextLv = (bs.baseEnemyLv || 1) + (bs.wave - 1);
+            const nextStats = computeScaledMonsterStats(nextLv, bs.isRandomEncounter);
+            bs.currentEnemyLv = nextStats.lv;
+            bs.currentEnemyAtk = nextStats.atk;
+            bs.enemyMaxHp = nextStats.hp;
             bs.enemyHp = bs.enemyMaxHp;
             const pool = CONFIG.stages.filter(s => s.enemy_sprite !== bs.currentEnemySprite);
-            const nextBase = pool[(bs.wave * 3 + bs.stage.enemy_lv) % pool.length] || bs.stage;
+            const nextBase = pool[(bs.wave * 3 + nextLv) % pool.length] || bs.stage;
             const rolled = rollCatchableEnemy(nextBase);
             bs.catchablePetId = rolled.catchablePetId;
             bs.catchOffered = false;
             bs.currentEnemySprite = rolled.sprite;
             document.getElementById('b-enemy-name').textContent = `${rolled.name}（第${bs.wave}隻）`;
             document.getElementById('b-catch-badge').classList.toggle('hidden', !rolled.catchablePetId);
-            document.getElementById('b-enemy-lv').textContent = bs.stage.enemy_lv + (bs.wave - 1);
+            document.getElementById('b-enemy-lv').textContent = nextLv;
             const ec = document.getElementById('enemy-battle-canvas');
             ec.getContext('2d').clearRect(0, 0, 210, 210);
             drawPetSprite(ec.getContext('2d'), rolled.sprite, 105, 105, 165);
