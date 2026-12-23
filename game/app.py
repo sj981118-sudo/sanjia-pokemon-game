@@ -963,16 +963,17 @@ async def claim_weekly_gift(req: TokenReq):
     balls = json.loads(row["balls_json"]) if row["balls_json"] else {"poke_ball": 0, "great_ball": 0, "master_ball": 0}
     balls["great_ball"] = balls.get("great_ball", 0) + 1
     balls["poke_ball"] = balls.get("poke_ball", 0) + 2
+    new_gold = row["gold"] + 25
     conn.execute(
-        "UPDATE students SET balls_json = ?, last_weekly_claim = ? WHERE token = ?",
-        (json.dumps(balls), week_key, req.token),
+        "UPDATE students SET balls_json = ?, gold = ?, last_weekly_claim = ? WHERE token = ?",
+        (json.dumps(balls), new_gold, week_key, req.token),
     )
     conn.commit()
     updated = conn.execute("SELECT * FROM students WHERE token = ?", (req.token,)).fetchone()
     conn.close()
     return {
         "week_key": week_key,
-        "gift": "菁英球 ×1 ＋ 一般球 ×2",
+        "gift": "菁英球 ×1 ＋ 一般球 ×2 ＋ 25 金幣",
         "student": serialize_student(updated),
     }
 
@@ -1416,6 +1417,14 @@ def pick_gym_question(gym_def: dict) -> dict:
     return random.choice(pool)
 
 
+def compute_scaled_gym_stats(gym_def: dict, player_lv: int) -> tuple[int, int]:
+    safe_lv = max(1, player_lv)
+    is_champ = gym_def["id"] == "gym_champion"
+    boss_lv = safe_lv + (2 if is_champ else 0)
+    scaled_hp = (1000 + safe_lv * 200) if is_champ else (600 + safe_lv * 120)
+    return boss_lv, scaled_hp
+
+
 @app.get("/api/gym/{gym_id}/state")
 async def get_gym_state(gym_id: str, token: Optional[str] = None):
     gym_def = next((g for g in GYMS if g["id"] == gym_id), None)
@@ -1423,6 +1432,30 @@ async def get_gym_state(gym_id: str, token: Optional[str] = None):
         raise HTTPException(status_code=404, detail="道館不存在")
     conn = get_conn()
     gym_row = conn.execute("SELECT * FROM gyms WHERE id = ?", (gym_id,)).fetchone()
+    student_data = None
+    eff_boss_lv = gym_def["boss_lv"]
+    eff_max_hp = gym_row["max_hp"]
+    eff_cur_hp = gym_row["current_hp"]
+    if token:
+        s_row = conn.execute("SELECT * FROM students WHERE token = ?", (token,)).fetchone()
+        if s_row:
+            student_data = serialize_student(s_row)
+            if s_row["pet_id"]:
+                p_lv = compute_level_from_exp(s_row["pet_exp"], s_row["pet_id"])
+                eff_boss_lv, target_hp = compute_scaled_gym_stats(gym_def, p_lv)
+                if gym_row["status"] == "active":
+                    if gym_row["current_hp"] >= gym_row["max_hp"]:
+                        # Fresh round: match the challenger's level directly
+                        eff_max_hp = target_hp
+                        eff_cur_hp = target_hp
+                        conn.execute("UPDATE gyms SET current_hp = ?, max_hp = ? WHERE id = ?", (eff_cur_hp, eff_max_hp, gym_id))
+                        conn.commit()
+                    elif target_hp > gym_row["max_hp"]:
+                        # Mid-round higher-level challenger: scale up proportionally
+                        eff_cur_hp = max(1, round(gym_row["current_hp"] * target_hp / gym_row["max_hp"]))
+                        eff_max_hp = target_hp
+                        conn.execute("UPDATE gyms SET current_hp = ?, max_hp = ? WHERE id = ?", (eff_cur_hp, eff_max_hp, gym_id))
+                        conn.commit()
     logs = conn.execute(
         "SELECT student_id, student_name, pet_name, damage, is_crit, created_at FROM gym_logs WHERE gym_id = ? AND round_no = ? ORDER BY id DESC LIMIT 15",
         (gym_id, gym_row["round_no"]),
@@ -1438,11 +1471,6 @@ async def get_gym_state(gym_id: str, token: Optional[str] = None):
         """,
         (gym_id, gym_row["round_no"]),
     ).fetchall()
-    student_data = None
-    if token:
-        s_row = conn.execute("SELECT * FROM students WHERE token = ?", (token,)).fetchone()
-        if s_row:
-            student_data = serialize_student(s_row)
     conn.close()
     legendary_encounter = None
     if gym_row["status"] == "active" and random.randint(1, 100) <= 3:
@@ -1458,7 +1486,9 @@ async def get_gym_state(gym_id: str, token: Optional[str] = None):
     return {
         "gym": {
             **gym_def,
-            "current_hp": gym_row["current_hp"],
+            "boss_lv": eff_boss_lv,
+            "max_hp": eff_max_hp,
+            "current_hp": eff_cur_hp,
             "status": gym_row["status"],
             "round_no": gym_row["round_no"],
         },
@@ -1508,6 +1538,7 @@ async def attack_gym(gym_id: str, req: GymAttackReq):
     stats = compute_pet_stats(row["pet_id"], lv, equipped)
 
     damage = 0
+    boss_counter_damage = 0
     is_crit = False
     defeated_now = False
     gained_exp = 0
@@ -1516,6 +1547,14 @@ async def attack_gym(gym_id: str, req: GymAttackReq):
     evolved = False
     new_evo_info = None
     newly_unlocked_legendaries = []
+
+    if not is_correct and gym_row["status"] == "active":
+        eff_boss_lv, _ = compute_scaled_gym_stats(gym_def, lv)
+        evo_atk_bonus = (10 if eff_boss_lv >= 4 else 0) + (14 if eff_boss_lv >= 8 else 0)
+        boss_atk = 26 + (eff_boss_lv - 1) * 8 + evo_atk_bonus
+        if gym_id == "gym_champion":
+            boss_atk = int(round(boss_atk * 1.2))
+        boss_counter_damage = max(8, int(round(boss_atk * 0.75)) - (stats["def"] // 3))
 
     if is_correct and gym_row["status"] == "active":
         is_crit = random.randint(1, 100) <= stats["crit_pct"]
@@ -1609,6 +1648,7 @@ async def attack_gym(gym_id: str, req: GymAttackReq):
         "correct": is_correct,
         "explanation": q_obj["exp"],
         "damage": damage,
+        "boss_counter_damage": boss_counter_damage,
         "is_crit": is_crit,
         "defeated_now": defeated_now,
         "gained_exp": gained_exp,
