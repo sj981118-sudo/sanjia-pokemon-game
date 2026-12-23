@@ -468,6 +468,11 @@
             <span style="color:#facc15;">HP <span id="g-boss-hp">0</span> / <span id="g-boss-max">0</span></span>
           </div>
           <div class="hp-track" style="height:14px;margin-top:5px;"><div class="hp-fill" id="g-boss-bar" style="width:100%;background:#ef4444;"></div></div>
+          <div style="display:flex;justify-content:space-between;font-weight:800;font-size:13px;margin-top:8px;">
+            <span id="g-player-name" style="color:#4ade80;">我的寶可夢</span>
+            <span style="color:#4ade80;">HP <span id="g-player-hp">0</span> / <span id="g-player-max">0</span></span>
+          </div>
+          <div class="hp-track" style="height:10px;margin-top:3px;"><div class="hp-fill" id="g-player-bar" style="width:100%;background:#22c55e;"></div></div>
           <div id="g-status-msg" style="margin-top:5px;font-size:12px;color:#4ade80;">答對題目即可對道館首領發動攻擊！</div>
 
           <hr style="border-color:#334155;margin:10px 0;">
@@ -2255,8 +2260,8 @@
         currentInteract = { type: 'weekly_npc' };
         banner.classList.remove('hidden');
         txt.textContent = STUDENT && STUDENT.weekly_claimed
-          ? '🎁 補給員小嵐：本週的「菁英球×1＋一般球×2」已經領過囉，下週再來！'
-          : '🎁 補給員小嵐：每週免費送你「1 顆菁英球＋2 顆一般球」，快來領取吧！';
+          ? '🎁 補給員小嵐：本週的「菁英球×1＋一般球×2＋25 金幣」已經領過囉，下週再來！'
+          : '🎁 補給員小嵐：每週免費送你「1 顆菁英球＋2 顆一般球＋25 金幣」，快來領取吧！';
         btn.textContent = STUDENT && STUDENT.weekly_claimed ? '✅ 本週已領取' : '🎁 領取每週補給';
         btn.onclick = triggerInteract;
       } else if (lobbyX >= 10 && lobbyX <= 14 && lobbyY >= 7 && lobbyY <= 9) {
@@ -3601,10 +3606,28 @@
     }
 
     let gymVictoryNotifiedRound = null;
+    let gymPlayerHp = 100;
+    let gymPlayerMaxHp = 100;
+
+    function updateGymPlayerBar() {
+      const p = STUDENT && STUDENT.pet;
+      if (!p) return;
+      document.getElementById('g-player-name').textContent = `${p.name} Lv.${p.level}`;
+      document.getElementById('g-player-hp').textContent = gymPlayerHp;
+      document.getElementById('g-player-max').textContent = gymPlayerMaxHp;
+      const pct = Math.max(0, Math.min(100, Math.round((gymPlayerHp / Math.max(1, gymPlayerMaxHp)) * 100)));
+      const bar = document.getElementById('g-player-bar');
+      bar.style.width = `${pct}%`;
+      bar.style.background = pct > 50 ? '#22c55e' : (pct > 25 ? '#eab308' : '#ef4444');
+    }
 
     window.enterGym = async (gymId) => {
       activeGymId = gymId;
       gymVictoryNotifiedRound = null;
+      gymPlayerMaxHp = (STUDENT && STUDENT.pet && STUDENT.pet.max_hp) || 100;
+      gymPlayerHp = gymPlayerMaxHp;
+      updateGymPlayerBar();
+      document.getElementById('g-q-feedback').textContent = '';
       document.getElementById('gym-overlay').classList.remove('hidden');
       await refreshGymState(true);
       if (gymAnimId) cancelAnimationFrame(gymAnimId);
@@ -3713,7 +3736,17 @@
           alert('🌟 達成傳說目標！解鎖：' + res.newly_unlocked_legendaries.map(l => `${l.name} (Lv.6)`).join('、') + '！');
         }
       } else {
-        fb.textContent = `❌ 答錯了！${res.explanation}`;
+        const cDmg = res.boss_counter_damage || 10;
+        gymPlayerHp = Math.max(0, gymPlayerHp - cDmg);
+        updateGymPlayerBar();
+        fb.textContent = `❌ 答錯了！首領反擊造成 ${cDmg} 點傷害！${res.explanation}`;
+        if (gymPlayerHp <= 0) {
+          setTimeout(() => {
+            alert(`😵 你的「${STUDENT.pet.name}」在道館戰中體力耗盡倒下了！\n請先回冒險大廳找喬伊小姐休息，再來挑戰！`);
+            leaveGym();
+          }, 500);
+          return;
+        }
       }
       await refreshGymState(false);
       if (res.gym_status !== 'defeated') {
