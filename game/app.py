@@ -1462,7 +1462,7 @@ async def get_gym_state(gym_id: str, token: Optional[str] = None):
     ).fetchall()
     leaders = conn.execute(
         """
-        SELECT student_id, student_name, pet_name, SUM(damage) as total_dmg, COUNT(*) as hits
+        SELECT student_id, MAX(student_name) as student_name, MAX(pet_name) as pet_name, SUM(damage) as total_dmg, COUNT(*) as hits
         FROM gym_logs
         WHERE gym_id = ? AND round_no = ?
         GROUP BY student_id
