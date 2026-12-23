@@ -90,6 +90,62 @@ export function drawPetSprite(ctx, spriteId, cx, cy, size = 64, flip = false, bo
   ctx.ellipse(0, 7 * s, 5.5 * s, 1.8 * s, 0, 0, Math.PI * 2);
   ctx.fill();
 
+  // Back layer for Special Costumes (wings, thrusters, capes, auras)
+  if (Array.isArray(equipped) && equipped.length > 0) {
+    if (equipped.includes('costume_mecha')) {
+      // Twin steel mecha jetpack thrusters + cyan plasma exhaust
+      pxBox(ctx, ox + 1, oy + 6, 3, 6, '#64748b', '#0f172a', s);
+      pxBox(ctx, ox + 12, oy + 6, 3, 6, '#64748b', '#0f172a', s);
+      px(ctx, ox + 1, oy + 12, 2, 2, '#38bdf8', s);
+      px(ctx, ox + 13, oy + 12, 2, 2, '#38bdf8', s);
+    }
+    if (equipped.includes('costume_angel')) {
+      // Sacred six-wing angel plumage
+      ctx.fillStyle = 'rgba(254, 240, 138, 0.22)';
+      ctx.beginPath(); ctx.arc(0, 0, 9.2 * s, 0, Math.PI * 2); ctx.fill();
+      px(ctx, ox - 1, oy + 4, 4, 2, '#ffffff', s);
+      px(ctx, ox + 0, oy + 6, 4, 3, '#f8fafc', s);
+      px(ctx, ox + 1, oy + 9, 3, 2, '#bae6fd', s);
+      px(ctx, ox + 13, oy + 4, 4, 2, '#ffffff', s);
+      px(ctx, ox + 12, oy + 6, 4, 3, '#f8fafc', s);
+      px(ctx, ox + 12, oy + 9, 3, 2, '#bae6fd', s);
+      px(ctx, ox - 1, oy + 4, 1, 1, '#facc15', s);
+      px(ctx, ox + 16, oy + 4, 1, 1, '#facc15', s);
+    }
+    if (equipped.includes('costume_infernal')) {
+      // Infernal demon bat wings + hellfire glow
+      ctx.fillStyle = 'rgba(220, 38, 38, 0.2)';
+      ctx.beginPath(); ctx.arc(0, 0, 8.8 * s, 0, Math.PI * 2); ctx.fill();
+      px(ctx, ox - 1, oy + 4, 4, 2, '#7f1d1d', s);
+      px(ctx, ox + 0, oy + 6, 4, 4, '#991b1b', s);
+      px(ctx, ox + 1, oy + 8, 2, 3, '#f97316', s);
+      px(ctx, ox + 13, oy + 4, 4, 2, '#7f1d1d', s);
+      px(ctx, ox + 12, oy + 6, 4, 4, '#991b1b', s);
+      px(ctx, ox + 13, oy + 8, 2, 3, '#f97316', s);
+    }
+    if (equipped.includes('costume_cosmic')) {
+      // Starry nebula cape & cosmic aura
+      ctx.fillStyle = 'rgba(139, 92, 246, 0.25)';
+      ctx.beginPath(); ctx.arc(0, 0, 9.2 * s, 0, Math.PI * 2); ctx.fill();
+      px(ctx, ox + 1, oy + 7, 14, 7, '#4c1d95', s);
+      px(ctx, ox + 2, oy + 8, 12, 5, '#6d28d9', s);
+      px(ctx, ox + 2, oy + 9, 1, 1, '#fef08a', s);
+      px(ctx, ox + 13, oy + 10, 1, 1, '#38bdf8', s);
+      px(ctx, ox + 3, oy + 12, 1, 1, '#f472b6', s);
+    }
+    if (equipped.includes('costume_dragon')) {
+      // Imperial golden dragon wings & radiant aura
+      ctx.fillStyle = 'rgba(250, 204, 21, 0.26)';
+      ctx.beginPath(); ctx.arc(0, 0, 9.6 * s, 0, Math.PI * 2); ctx.fill();
+      px(ctx, ox - 2, oy + 3, 5, 2, '#eab308', s);
+      px(ctx, ox - 1, oy + 5, 4, 4, '#ca8a04', s);
+      px(ctx, ox + 0, oy + 7, 3, 3, '#fde047', s);
+      px(ctx, ox + 13, oy + 3, 5, 2, '#eab308', s);
+      px(ctx, ox + 13, oy + 5, 4, 4, '#ca8a04', s);
+      px(ctx, ox + 13, oy + 7, 3, 3, '#fde047', s);
+    }
+  }
+
   if (family === 'flame') {
     // Ears
     px(ctx, ox + 3, oy + 2 - (stage - 1), 2, 3 + (stage - 1), pal.dark, s);
@@ -699,6 +755,50 @@ export function drawPetSprite(ctx, spriteId, cx, cy, size = 64, flip = false, bo
       px(ctx, ox + 13, oy + 3, 1, 1, '#e0f2fe', s);
       px(ctx, ox + 12, oy + 9, 3, 1, '#facc15', s);
       px(ctx, ox + 13, oy + 10, 1, 2, '#78350f', s);
+    }
+    if (equipped.includes('costume_mecha')) {
+      // Mecha visor, antenna, titanium shoulder pads & chest reactor
+      px(ctx, ox + 7, oy + 0, 2, 2, '#38bdf8', s);
+      px(ctx, ox + 4, oy + 5, 8, 2, '#0ea5e9', s);
+      px(ctx, ox + 5, oy + 5, 6, 1, '#e0f2fe', s);
+      px(ctx, ox + 3, oy + 9, 3, 2, '#94a3b8', s);
+      px(ctx, ox + 10, oy + 9, 3, 2, '#94a3b8', s);
+      px(ctx, ox + 7, oy + 10, 2, 2, '#22d3ee', s);
+    }
+    if (equipped.includes('costume_angel')) {
+      // Floating golden halo & sacred chest crest
+      px(ctx, ox + 5, oy - 1, 6, 1, '#facc15', s);
+      px(ctx, ox + 6, oy - 2, 4, 1, '#fef08a', s);
+      px(ctx, ox + 5, oy + 10, 6, 2, '#f8fafc', s);
+      px(ctx, ox + 7, oy + 10, 2, 2, '#facc15', s);
+    }
+    if (equipped.includes('costume_infernal')) {
+      // Curved demon horns, spiked shoulder armor & ember core
+      px(ctx, ox + 3, oy + 0, 2, 3, '#991b1b', s);
+      px(ctx, ox + 2, oy - 1, 1, 2, '#ef4444', s);
+      px(ctx, ox + 11, oy + 0, 2, 3, '#991b1b', s);
+      px(ctx, ox + 13, oy - 1, 1, 2, '#ef4444', s);
+      px(ctx, ox + 3, oy + 9, 3, 2, '#1e1b4b', s);
+      px(ctx, ox + 10, oy + 9, 3, 2, '#1e1b4b', s);
+      px(ctx, ox + 7, oy + 10, 2, 2, '#f97316', s);
+    }
+    if (equipped.includes('costume_cosmic')) {
+      // Cosmic crescent star crown & galaxy chest orb
+      px(ctx, ox + 5, oy + 0, 6, 1, '#a855f7', s);
+      px(ctx, ox + 7, oy - 1, 2, 2, '#fde047', s);
+      px(ctx, ox + 7, oy + 10, 2, 2, '#38bdf8', s);
+      px(ctx, ox + 6, oy + 11, 4, 1, '#c084fc', s);
+    }
+    if (equipped.includes('costume_dragon')) {
+      // Imperial dragon-horn crown & golden scale armor
+      px(ctx, ox + 4, oy + 0, 8, 2, '#facc15', s);
+      px(ctx, ox + 3, oy - 1, 2, 2, '#eab308', s);
+      px(ctx, ox + 11, oy - 1, 2, 2, '#eab308', s);
+      px(ctx, ox + 7, oy + 0, 2, 1, '#ef4444', s);
+      px(ctx, ox + 3, oy + 9, 3, 2, '#eab308', s);
+      px(ctx, ox + 10, oy + 9, 3, 2, '#eab308', s);
+      px(ctx, ox + 6, oy + 10, 4, 2, '#fde047', s);
+      px(ctx, ox + 7, oy + 10, 2, 1, '#ef4444', s);
     }
   }
   ctx.restore();

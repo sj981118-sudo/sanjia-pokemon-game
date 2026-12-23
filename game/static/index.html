@@ -3717,22 +3717,44 @@
         `;
       }).join('');
 
-      const invHtml = STUDENT.inventory.length
-        ? STUDENT.inventory.map(itemId => {
+      const wearingCostume = STUDENT.equipped.some(id => CONFIG.items[id] && CONFIG.items[id].is_costume);
+      const costumeIds = STUDENT.inventory.filter(id => CONFIG.items[id] && CONFIG.items[id].is_costume);
+      const normalIds = STUDENT.inventory.filter(id => CONFIG.items[id] && !CONFIG.items[id].is_costume);
+
+      const costumeInvHtml = costumeIds.length
+        ? costumeIds.map(itemId => {
             const it = CONFIG.items[itemId];
             const isEq = STUDENT.equipped.includes(itemId);
             return `
-              <div class="sub-card ${isEq ? 'active' : ''}">
-                <div style="font-size:26px;">${it.icon}</div>
-                <div style="font-weight:800;">${it.name} <span class="tag" style="background:#334155;">${it.rarity}</span></div>
-                <div style="font-size:12px;color:#cbd5e1;">${it.desc}</div>
-                <button onclick="toggleEquip('${itemId}', ${isEq})" style="background:${isEq ? '#ef4444' : '#22c55e'};color:#fff;padding:6px 12px;width:100%;margin-top:4px;">
-                  ${isEq ? '卸下裝備' : '裝備到寵物'}
+              <div class="sub-card ${isEq ? 'active' : ''}" style="border-color:${isEq ? '#facc15' : '#a855f7'};background:linear-gradient(135deg,rgba(88,28,135,0.28),rgba(15,23,42,0.85));">
+                <div style="font-size:28px;">${it.icon}</div>
+                <div style="font-weight:800;">${it.name} <span class="tag" style="background:#7e22ce;color:#fef08a;">${it.rarity}</span></div>
+                <div style="font-size:12px;color:#e2e8f0;">${it.desc}</div>
+                <button onclick="toggleEquip('${itemId}', ${isEq})" style="background:${isEq ? '#ef4444' : '#a855f7'};color:#fff;padding:6px 12px;width:100%;margin-top:4px;">
+                  ${isEq ? '脫下裝扮' : '讓寶可夢穿上'}
                 </button>
               </div>
             `;
           }).join('')
-        : '<div style="color:#94a3b8;">背包還沒有道具，快去打關卡、開寶箱或到商店購買吧！</div>';
+        : '<div style="color:#94a3b8;grid-column:1/-1;">尚未擁有特殊裝扮，可至商店「特殊裝扮專區」購買（3000～5000 金幣）！</div>';
+
+      const invHtml = normalIds.length
+        ? normalIds.map(itemId => {
+            const it = CONFIG.items[itemId];
+            const isEq = STUDENT.equipped.includes(itemId);
+            const blockedByCostume = wearingCostume && !isEq;
+            return `
+              <div class="sub-card ${isEq ? 'active' : ''}" style="${blockedByCostume ? 'opacity:0.65;' : ''}">
+                <div style="font-size:26px;">${it.icon}</div>
+                <div style="font-weight:800;">${it.name} <span class="tag" style="background:#334155;">${it.rarity}</span></div>
+                <div style="font-size:12px;color:#cbd5e1;">${it.desc}</div>
+                <button ${blockedByCostume ? 'disabled' : ''} onclick="toggleEquip('${itemId}', ${isEq})" style="background:${isEq ? '#ef4444' : (blockedByCostume ? '#475569' : '#22c55e')};color:#fff;padding:6px 12px;width:100%;margin-top:4px;">
+                  ${isEq ? '卸下裝備' : (blockedByCostume ? '🔒 穿著裝扮中不可配戴' : '裝備到寵物')}
+                </button>
+              </div>
+            `;
+          }).join('')
+        : '<div style="color:#94a3b8;">背包還沒有一般道具，快去打關卡、開寶箱或到商店購買吧！</div>';
 
       const ownedPetsHtml = (STUDENT.unlocked_pets || []).map(pid => {
         const pd = CONFIG.pets[pid];
@@ -3820,7 +3842,7 @@
               </div>
             ` : ''}
             <div style="margin-top:6px;font-size:13px;color:#fde047;">
-              目前裝備（最多2件）：${STUDENT.equipped.length ? STUDENT.equipped.map(id => CONFIG.items[id].icon + CONFIG.items[id].name).join('、') : '無'}
+              ${wearingCostume ? '目前穿戴特殊裝扮（不可配戴一般道具）' : '目前裝備（最多2件）'}：${STUDENT.equipped.length ? STUDENT.equipped.map(id => CONFIG.items[id].icon + CONFIG.items[id].name).join('、') : '無'}
             </div>
           </div>
         </div>
@@ -3830,7 +3852,9 @@
         <div class="grid-4" style="grid-template-columns:repeat(3,1fr);margin-bottom:14px;">${slotsHtml}</div>
         <h3 style="margin:8px 0;">✨ 三階段進化路線</h3>
         <div class="grid-4" style="grid-template-columns:repeat(3,1fr);margin-bottom:14px;">${evoHtml}</div>
-        <h3 style="margin:8px 0;">🎒 我的道具背包（點選即可裝備）</h3>
+        <h3 style="margin:8px 0;color:#e9d5ff;">👗 寶可夢特殊裝扮（同時只能穿 1 套・穿戴後無法配戴一般道具）</h3>
+        <div class="grid-2" style="margin-bottom:14px;">${costumeInvHtml}</div>
+        <h3 style="margin:8px 0;">🎒 我的戰鬥道具背包（點選即可裝備）</h3>
         <div class="grid-2">${invHtml}</div>
       `;
 
@@ -3879,14 +3903,18 @@
     };
 
     window.toggleEquip = async (itemId, isEquipped) => {
-      const res = await api('/api/pet/equip', 'POST', {
-        token: STUDENT.token,
-        item_id: itemId,
-        action: isEquipped ? 'unequip' : 'equip',
-      });
-      STUDENT = res.student;
-      updateHUD();
-      openPetModal();
+      try {
+        const res = await api('/api/pet/equip', 'POST', {
+          token: STUDENT.token,
+          item_id: itemId,
+          action: isEquipped ? 'unequip' : 'equip',
+        });
+        STUDENT = res.student;
+        updateHUD();
+        openPetModal();
+      } catch (e) {
+        alert(e.message);
+      }
     };
 
     window.openShopModal = () => {
@@ -3921,15 +3949,23 @@
         };
         grid.appendChild(card);
       }
-      for (const it of Object.values(CONFIG.items)) {
+      const allItems = Object.values(CONFIG.items);
+      const normalItems = allItems.filter(it => !it.is_costume);
+      const costumeItems = allItems.filter(it => it.is_costume);
+
+      const renderShopItem = (it, isCostume) => {
         const owned = STUDENT.inventory.includes(it.id);
         const card = document.createElement('div');
         card.className = 'sub-card';
+        if (isCostume) {
+          card.style.borderColor = '#a855f7';
+          card.style.background = 'linear-gradient(135deg,rgba(88,28,135,0.32),rgba(15,23,42,0.9))';
+        }
         card.innerHTML = `
           <div style="font-size:28px;">${it.icon}</div>
-          <div style="font-weight:800;">${it.name} <span class="tag" style="background:#334155;">${it.rarity}</span></div>
+          <div style="font-weight:800;">${it.name} <span class="tag" style="background:${isCostume ? '#7e22ce' : '#334155'};color:${isCostume ? '#fef08a' : '#fff'};">${it.rarity}</span></div>
           <div style="font-size:12px;color:#cbd5e1;">${it.desc}</div>
-          <button ${owned ? 'disabled' : ''} style="background:${owned ? '#475569' : '#eab308'};color:${owned ? '#cbd5e1' : '#0f172a'};padding:7px 12px;width:100%;margin-top:4px;">
+          <button ${owned ? 'disabled' : ''} style="background:${owned ? '#475569' : (isCostume ? '#c084fc' : '#eab308')};color:${owned ? '#cbd5e1' : '#0f172a'};padding:7px 12px;width:100%;margin-top:4px;font-weight:800;">
             ${owned ? '已擁有' : `💰 ${it.price} 金幣購買`}
           </button>
         `;
@@ -3940,12 +3976,23 @@
               STUDENT = res.student;
               updateHUD();
               openShopModal();
+              alert(`✅ 成功購買「${it.icon} ${it.name}」！快去「寵物與背包」讓寶可夢穿戴吧！`);
             } catch (e) {
               alert(e.message);
             }
           };
         }
         grid.appendChild(card);
+      };
+
+      for (const it of normalItems) renderShopItem(it, false);
+
+      if (costumeItems.length) {
+        const hdr = document.createElement('div');
+        hdr.style.cssText = 'grid-column:1/-1;margin-top:10px;padding:8px 12px;border-radius:10px;background:rgba(126,34,206,0.28);border:1px solid #a855f7;font-weight:800;color:#fef08a;font-size:14px;';
+        hdr.textContent = '✨ 寶可夢特殊裝扮專區（3000～5000 金幣・穿戴在身上時不可再配戴一般道具）';
+        grid.appendChild(hdr);
+        for (const it of costumeItems) renderShopItem(it, true);
       }
       document.getElementById('shop-overlay').classList.remove('hidden');
     };
