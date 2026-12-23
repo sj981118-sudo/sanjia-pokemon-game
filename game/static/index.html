@@ -3655,7 +3655,7 @@
       const g = data.gym;
       document.getElementById('g-title').textContent = `${g.name}（第 ${g.round_no} 輪）`;
       document.getElementById('g-subtitle').textContent = g.subtitle;
-      document.getElementById('g-boss-name').textContent = `${g.boss_name} Lv.${g.boss_lv}`;
+      document.getElementById('g-boss-name').textContent = `${g.boss_name} Lv.${g.boss_lv}${g.boss_def ? ` (🛡️防禦 ${g.boss_def})` : ''}`;
       document.getElementById('g-boss-hp').textContent = g.current_hp;
       document.getElementById('g-boss-max').textContent = g.max_hp;
       document.getElementById('g-boss-bar').style.width = `${Math.round((g.current_hp / g.max_hp) * 100)}%`;
