@@ -618,8 +618,8 @@ async def pin_login(req: PinLoginReq):
 async def select_starter_pet(req: SelectPetReq):
     if req.pet_id not in PETS:
         raise HTTPException(status_code=400, detail="無效的寵物選擇")
-    if PETS[req.pet_id].get("rarity") in ("rare", "legendary"):
-        raise HTTPException(status_code=400, detail="稀有與傳說寶可夢無法直接選擇，必須透過對戰收服或達成目標解鎖！")
+    if PETS[req.pet_id].get("rarity") in ("rare", "legendary") or PETS[req.pet_id].get("catch_only"):
+        raise HTTPException(status_code=400, detail="此寶可夢無法在開局直接選擇，必須透過對戰收服或達成目標解鎖！")
     conn = get_conn()
     row = conn.execute("SELECT * FROM students WHERE token = ?", (req.token,)).fetchone()
     if not row:
