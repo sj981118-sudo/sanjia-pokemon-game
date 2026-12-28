@@ -69,14 +69,10 @@ function pxBox(ctx, x, y, w, h, fill, outline = '#334155', s = 1) {
   px(ctx, x, y, w, h, fill, s);
 }
 
-const gen1FrontSheet = new Image();
-gen1FrontSheet.src = '/static/gen1_front.png';
-const gen1BackSheet = new Image();
-gen1BackSheet.src = '/static/gen1_back.png';
-
 export function drawPetSprite(ctx, spriteId, cx, cy, size = 64, flip = false, bob = 0, equipped = [], dir = 'down') {
   ctx.save();
   ctx.translate(cx, cy + bob);
+  const isBack = dir === 'up';
   const effectiveFlip = dir === 'right' ? !flip : flip;
   if (effectiveFlip) ctx.scale(-1, 1);
   const s = size / 16; // 16x16 pixel grid
@@ -151,21 +147,7 @@ export function drawPetSprite(ctx, spriteId, cx, cy, size = 64, flip = false, bo
     }
   }
 
-  if (family === 'gen1') {
-    const dex = Math.max(1, Math.min(151, stage));
-    const idx = dex - 1;
-    const col = idx % 16;
-    const row = Math.floor(idx / 16);
-    const useBack = dir === 'up';
-    const sheet = useBack ? gen1BackSheet : gen1FrontSheet;
-    if (sheet.complete && sheet.naturalWidth > 0) {
-      ctx.save();
-      if (useBack && effectiveFlip) ctx.scale(-1, 1);
-      ctx.imageSmoothingEnabled = false;
-      ctx.drawImage(sheet, col * 48, row * 48, 48, 48, -size / 2, -size / 2, size, size);
-      ctx.restore();
-    }
-  } else if (family === 'flame') {
+  if (family === 'flame') {
     // Ears
     px(ctx, ox + 3, oy + 2 - (stage - 1), 2, 3 + (stage - 1), pal.dark, s);
     px(ctx, ox + 11, oy + 2 - (stage - 1), 2, 3 + (stage - 1), pal.dark, s);
@@ -190,11 +172,16 @@ export function drawPetSprite(ctx, spriteId, cx, cy, size = 64, flip = false, bo
     // Legs
     px(ctx, ox + 5, oy + 14, 2, 2, pal.dark, s);
     px(ctx, ox + 9, oy + 14, 2, 2, pal.dark, s);
-    // Eyes
-    px(ctx, ox + 5, oy + 6, 2, 2, pal.eye, s);
-    px(ctx, ox + 9, oy + 6, 2, 2, pal.eye, s);
-    px(ctx, ox + 5, oy + 6, 1, 1, '#fff', s);
-    px(ctx, ox + 9, oy + 6, 1, 1, '#fff', s);
+    if (!isBack) {
+      // Eyes
+      px(ctx, ox + 5, oy + 6, 2, 2, pal.eye, s);
+      px(ctx, ox + 9, oy + 6, 2, 2, pal.eye, s);
+      px(ctx, ox + 5, oy + 6, 1, 1, '#fff', s);
+      px(ctx, ox + 9, oy + 6, 1, 1, '#fff', s);
+    } else {
+      px(ctx, ox + 6, oy + 5, 4, 3, pal.dark, s);
+      px(ctx, ox + 6, oy + 10, 4, 3, pal.dark, s);
+    }
   } else if (family === 'aqua') {
     // Shell with multi-tone ribs & outline
     pxBox(ctx, ox + 3, oy + 7, 10, 6, pal.dark, '#0f172a', s);
@@ -211,15 +198,22 @@ export function drawPetSprite(ctx, spriteId, cx, cy, size = 64, flip = false, bo
     // Head with cheek & brow highlights
     pxBox(ctx, ox + 5, oy + 3, 6, 5, pal.main, '#0f172a', s);
     px(ctx, ox + 6, oy + 3.5, 4, 1.5, pal.light, s);
-    px(ctx, ox + 6, oy + 6.5, 4, 1, pal.dark, s);
+    if (!isBack) {
+      px(ctx, ox + 6, oy + 6.5, 4, 1, pal.dark, s);
+      // Eyes with white glint
+      px(ctx, ox + 6, oy + 5, 1.5, 2, pal.eye, s);
+      px(ctx, ox + 8.5, oy + 5, 1.5, 2, pal.eye, s);
+      px(ctx, ox + 6, oy + 5, 0.8, 0.8, '#fff', s);
+      px(ctx, ox + 8.5, oy + 5, 0.8, 0.8, '#fff', s);
+    } else {
+      // Back turtle shell dominates the back view
+      pxBox(ctx, ox + 3, oy + 7, 10, 6, '#92400e', '#0f172a', s);
+      px(ctx, ox + 4, oy + 8, 8, 4, '#b45309', s);
+      px(ctx, ox + 7.5, oy + 8, 1, 4, '#fef3c7', s);
+    }
     // Feet
     pxBox(ctx, ox + 4, oy + 13, 3, 2, pal.main, '#0f172a', s);
     pxBox(ctx, ox + 9, oy + 13, 3, 2, pal.main, '#0f172a', s);
-    // Eyes with white glint
-    px(ctx, ox + 6, oy + 5, 1.5, 2, pal.eye, s);
-    px(ctx, ox + 8.5, oy + 5, 1.5, 2, pal.eye, s);
-    px(ctx, ox + 6, oy + 5, 0.8, 0.8, '#fff', s);
-    px(ctx, ox + 8.5, oy + 5, 0.8, 0.8, '#fff', s);
   } else if (family === 'leaf') {
     // Leaf / wings with vein highlights
     pxBox(ctx, ox + 6, oy + 1, 4, 3, pal.accent, '#0f172a', s);
@@ -237,16 +231,21 @@ export function drawPetSprite(ctx, spriteId, cx, cy, size = 64, flip = false, bo
     pxBox(ctx, ox + 4, oy + 4, 8, 6, pal.main, '#0f172a', s);
     px(ctx, ox + 5, oy + 4.5, 4, 1.5, pal.light, s);
     pxBox(ctx, ox + 5, oy + 10, 6, 4, pal.dark, '#0f172a', s);
-    px(ctx, ox + 6, oy + 10, 4, 3, pal.light, s);
-    px(ctx, ox + 7, oy + 11, 2, 1, '#fff', s);
+    if (!isBack) {
+      px(ctx, ox + 6, oy + 10, 4, 3, pal.light, s);
+      px(ctx, ox + 7, oy + 11, 2, 1, '#fff', s);
+      // Eyes
+      px(ctx, ox + 5, oy + 6, 2, 2, pal.eye, s);
+      px(ctx, ox + 9, oy + 6, 2, 2, pal.eye, s);
+      px(ctx, ox + 5, oy + 6, 1, 1, '#fff', s);
+      px(ctx, ox + 9, oy + 6, 1, 1, '#fff', s);
+    } else {
+      px(ctx, ox + 6, oy + 6, 4, 4, pal.dark, s);
+      px(ctx, ox + 7, oy + 10, 2, 3, pal.main, s);
+    }
     // Legs
     pxBox(ctx, ox + 5, oy + 14, 2, 2, pal.dark, '#0f172a', s);
     pxBox(ctx, ox + 9, oy + 14, 2, 2, pal.dark, '#0f172a', s);
-    // Eyes
-    px(ctx, ox + 5, oy + 6, 2, 2, pal.eye, s);
-    px(ctx, ox + 9, oy + 6, 2, 2, pal.eye, s);
-    px(ctx, ox + 5, oy + 6, 1, 1, '#fff', s);
-    px(ctx, ox + 9, oy + 6, 1, 1, '#fff', s);
   } else if (family === 'spark') {
     // Long Pikachu-like ears
     pxBox(ctx, ox + 3, oy + 1, 2, 4, pal.main, '#0f172a', s);
@@ -266,15 +265,21 @@ export function drawPetSprite(ctx, spriteId, cx, cy, size = 64, flip = false, bo
     pxBox(ctx, ox + 4, oy + 4, 8, 6, pal.main, '#0f172a', s);
     pxBox(ctx, ox + 5, oy + 10, 6, 4, pal.main, '#0f172a', s);
     px(ctx, ox + 5, oy + 4.5, 4, 1.5, pal.light, s);
-    px(ctx, ox + 6, oy + 10.5, 4, 3, pal.light, s);
-    // Red cheeks
-    px(ctx, ox + 4, oy + 8, 2, 1.2, pal.accent, s);
-    px(ctx, ox + 10, oy + 8, 2, 1.2, pal.accent, s);
-    // Eyes
-    px(ctx, ox + 5, oy + 6, 2, 2, pal.eye, s);
-    px(ctx, ox + 9, oy + 6, 2, 2, pal.eye, s);
-    px(ctx, ox + 5, oy + 6, 1, 1, '#fff', s);
-    px(ctx, ox + 9, oy + 6, 1, 1, '#fff', s);
+    if (!isBack) {
+      px(ctx, ox + 6, oy + 10.5, 4, 3, pal.light, s);
+      // Red cheeks
+      px(ctx, ox + 4, oy + 8, 2, 1.2, pal.accent, s);
+      px(ctx, ox + 10, oy + 8, 2, 1.2, pal.accent, s);
+      // Eyes
+      px(ctx, ox + 5, oy + 6, 2, 2, pal.eye, s);
+      px(ctx, ox + 9, oy + 6, 2, 2, pal.eye, s);
+      px(ctx, ox + 5, oy + 6, 1, 1, '#fff', s);
+      px(ctx, ox + 9, oy + 6, 1, 1, '#fff', s);
+    } else {
+      // Back brown stripes like Pikachu
+      px(ctx, ox + 5.5, oy + 10.5, 5, 1, '#78350f', s);
+      px(ctx, ox + 5.5, oy + 12.5, 5, 1, '#78350f', s);
+    }
     // Feet
     pxBox(ctx, ox + 5, oy + 14, 2, 2, pal.dark, '#0f172a', s);
     pxBox(ctx, ox + 9, oy + 14, 2, 2, pal.dark, '#0f172a', s);
@@ -292,12 +297,16 @@ export function drawPetSprite(ctx, spriteId, cx, cy, size = 64, flip = false, bo
     px(ctx, ox + 5, oy + 4, 6, 5, pal.main, s);
     px(ctx, ox + 4, oy + 8, 8, 5, pal.main, s);
     px(ctx, ox + 6, oy + 9, 4, 4, pal.light, s);
-    // Beak & eyes
-    px(ctx, ox + 7, oy + 7, 2, 2, pal.accent, s);
-    px(ctx, ox + 5, oy + 5, 2, 2, pal.eye, s);
-    px(ctx, ox + 9, oy + 5, 2, 2, pal.eye, s);
-    px(ctx, ox + 5, oy + 5, 1, 1, '#fff', s);
-    px(ctx, ox + 9, oy + 5, 1, 1, '#fff', s);
+    if (!isBack) {
+      // Beak & eyes
+      px(ctx, ox + 7, oy + 7, 2, 2, pal.accent, s);
+      px(ctx, ox + 5, oy + 5, 2, 2, pal.eye, s);
+      px(ctx, ox + 9, oy + 5, 2, 2, pal.eye, s);
+      px(ctx, ox + 5, oy + 5, 1, 1, '#fff', s);
+      px(ctx, ox + 9, oy + 5, 1, 1, '#fff', s);
+    } else {
+      px(ctx, ox + 6, oy + 5, 4, 3, pal.dark, s);
+    }
     // Talons
     px(ctx, ox + 5, oy + 13, 2, 2, pal.accent, s);
     px(ctx, ox + 9, oy + 13, 2, 2, pal.accent, s);
@@ -315,11 +324,13 @@ export function drawPetSprite(ctx, spriteId, cx, cy, size = 64, flip = false, bo
     // Whale body
     px(ctx, ox + 3, oy + 5, 10, 7, pal.main, s);
     px(ctx, ox + 4, oy + 9, 8, 4, pal.light, s);
-    // Eyes
-    px(ctx, ox + 5, oy + 7, 2, 2, pal.eye, s);
-    px(ctx, ox + 9, oy + 7, 2, 2, pal.eye, s);
-    px(ctx, ox + 5, oy + 7, 1, 1, '#fff', s);
-    px(ctx, ox + 9, oy + 7, 1, 1, '#fff', s);
+    if (!isBack) {
+      // Eyes
+      px(ctx, ox + 5, oy + 7, 2, 2, pal.eye, s);
+      px(ctx, ox + 9, oy + 7, 2, 2, pal.eye, s);
+      px(ctx, ox + 5, oy + 7, 1, 1, '#fff', s);
+      px(ctx, ox + 9, oy + 7, 1, 1, '#fff', s);
+    }
   } else if (family === 'bug') {
     // Beetle Horn(s)
     px(ctx, ox + 7, oy + 0, 2, 4, pal.accent, s);
@@ -340,11 +351,13 @@ export function drawPetSprite(ctx, spriteId, cx, cy, size = 64, flip = false, bo
     px(ctx, ox + 12, oy + 9, 2, 2, pal.dark, s);
     px(ctx, ox + 2, oy + 12, 2, 2, pal.dark, s);
     px(ctx, ox + 12, oy + 12, 2, 2, pal.dark, s);
-    // Eyes
-    px(ctx, ox + 5, oy + 6, 2, 2, pal.eye, s);
-    px(ctx, ox + 9, oy + 6, 2, 2, pal.eye, s);
-    px(ctx, ox + 5, oy + 6, 1, 1, '#fff', s);
-    px(ctx, ox + 9, oy + 6, 1, 1, '#fff', s);
+    if (!isBack) {
+      // Eyes
+      px(ctx, ox + 5, oy + 6, 2, 2, pal.eye, s);
+      px(ctx, ox + 9, oy + 6, 2, 2, pal.eye, s);
+      px(ctx, ox + 5, oy + 6, 1, 1, '#fff', s);
+      px(ctx, ox + 9, oy + 6, 1, 1, '#fff', s);
+    }
   } else if (family === 'rock') {
     // Crystal spikes
     px(ctx, ox + 4, oy + 1, 2, 3, pal.accent, s);
@@ -359,9 +372,13 @@ export function drawPetSprite(ctx, spriteId, cx, cy, size = 64, flip = false, bo
     // Boulder body
     px(ctx, ox + 3, oy + 4, 10, 9, pal.main, s);
     px(ctx, ox + 5, oy + 5, 6, 4, pal.light, s);
-    // Eyes
-    px(ctx, ox + 5, oy + 7, 2, 2, pal.eye, s);
-    px(ctx, ox + 9, oy + 7, 2, 2, pal.eye, s);
+    if (!isBack) {
+      // Eyes
+      px(ctx, ox + 5, oy + 7, 2, 2, pal.eye, s);
+      px(ctx, ox + 9, oy + 7, 2, 2, pal.eye, s);
+    } else {
+      px(ctx, ox + 6, oy + 8, 4, 3, pal.dark, s);
+    }
     // Feet
     px(ctx, ox + 4, oy + 13, 3, 2, pal.dark, s);
     px(ctx, ox + 9, oy + 13, 3, 2, pal.dark, s);
@@ -503,16 +520,20 @@ export function drawPetSprite(ctx, spriteId, cx, cy, size = 64, flip = false, bo
     pxBox(ctx, ox + 3, oy + 3, 10, 8, '#1d4ed8', '#0f172a', s);
     px(ctx, ox + 5, oy + 2, 6, 2.5, '#60a5fa', s); // top highlight
     px(ctx, ox + 4, oy + 5, 8, 2, '#2563eb', s);
-    px(ctx, ox + 4, oy + 8, 8, 3, '#f8fafc', s); // white belly
-    px(ctx, ox + 5, oy + 10, 6, 1, '#cbd5e1', s); // belly shadow
+    if (!isBack) {
+      px(ctx, ox + 4, oy + 8, 8, 3, '#f8fafc', s); // white belly
+      px(ctx, ox + 5, oy + 10, 6, 1, '#cbd5e1', s); // belly shadow
+      px(ctx, ox + 5, oy + 6, 2, 1.2, '#fde047', s);
+      px(ctx, ox + 9, oy + 6, 2, 1.2, '#fde047', s);
+    } else {
+      px(ctx, ox + 4, oy + 7, 8, 3, '#1e40af', s);
+    }
     px(ctx, ox + 0, oy + 6.5, 3, 1, '#ef4444', s);
     px(ctx, ox + 13, oy + 6.5, 3, 1, '#ef4444', s);
     px(ctx, ox + 4, oy + 4, 2, 2, '#ef4444', s);
     px(ctx, ox + 10, oy + 4, 2, 2, '#ef4444', s);
     pxBox(ctx, ox + 5, oy + 12, 2, 2, '#1e40af', '#0f172a', s);
     pxBox(ctx, ox + 9, oy + 12, 2, 2, '#1e40af', '#0f172a', s);
-    px(ctx, ox + 5, oy + 6, 2, 1.2, '#fde047', s);
-    px(ctx, ox + 9, oy + 6, 2, 1.2, '#fde047', s);
   } else if (family === 'groudon') {
     // 赤焰地神龍 (multi-tone crimson armor, dark joints, glowing gold lines, white claws)
     pxBox(ctx, ox + 5, oy + 1, 2, 2, '#f8fafc', '#0f172a', s);
@@ -528,11 +549,18 @@ export function drawPetSprite(ctx, spriteId, cx, cy, size = 64, flip = false, bo
     px(ctx, ox + 6, oy + 7.5, 4, 1, '#fde047', s);
     px(ctx, ox + 1, oy + 10, 2, 1, '#f8fafc', s);
     px(ctx, ox + 13, oy + 10, 2, 1, '#f8fafc', s);
-    px(ctx, ox + 5, oy + 11, 6, 2, '#fef3c7', s);
     pxBox(ctx, ox + 4, oy + 12, 3, 3, '#991b1b', '#0f172a', s);
     pxBox(ctx, ox + 9, oy + 12, 3, 3, '#991b1b', '#0f172a', s);
-    px(ctx, ox + 5, oy + 4, 2, 2, '#fde047', s);
-    px(ctx, ox + 9, oy + 4, 2, 2, '#fde047', s);
+    if (!isBack) {
+      px(ctx, ox + 5, oy + 11, 6, 2, '#fef3c7', s);
+      px(ctx, ox + 5, oy + 4, 2, 2, '#fde047', s);
+      px(ctx, ox + 9, oy + 4, 2, 2, '#fde047', s);
+    } else {
+      // Back dorsal spikes
+      px(ctx, ox + 7, oy + 5, 2, 6, '#7f1d1d', s);
+      px(ctx, ox + 7, oy + 6, 2, 1, '#f8fafc', s);
+      px(ctx, ox + 7, oy + 9, 2, 1, '#f8fafc', s);
+    }
   } else if (family === 'lugia') {
     // 銀翼海神鳥 (silver-white body, grey wing shading, navy eye masks, blue belly)
     pxBox(ctx, ox + 0, oy + 4, 5, 4, '#f8fafc', '#0f172a', s);
@@ -541,12 +569,17 @@ export function drawPetSprite(ctx, spriteId, cx, cy, size = 64, flip = false, bo
     px(ctx, ox + 11.5, oy + 6.5, 4, 1.5, '#cbd5e1', s);
     pxBox(ctx, ox + 5, oy + 7, 6, 6, '#f8fafc', '#0f172a', s);
     pxBox(ctx, ox + 6, oy + 1, 4, 5, '#f8fafc', '#0f172a', s);
-    px(ctx, ox + 5, oy + 2, 2, 2, '#1e40af', s);
-    px(ctx, ox + 9, oy + 2, 2, 2, '#1e40af', s);
-    px(ctx, ox + 6, oy + 3, 1, 1, '#0f172a', s);
-    px(ctx, ox + 9, oy + 3, 1, 1, '#0f172a', s);
-    px(ctx, ox + 6, oy + 8, 4, 4, '#3b82f6', s);
-    px(ctx, ox + 7, oy + 8.5, 2, 2, '#60a5fa', s);
+    if (!isBack) {
+      px(ctx, ox + 5, oy + 2, 2, 2, '#1e40af', s);
+      px(ctx, ox + 9, oy + 2, 2, 2, '#1e40af', s);
+      px(ctx, ox + 6, oy + 3, 1, 1, '#0f172a', s);
+      px(ctx, ox + 9, oy + 3, 1, 1, '#0f172a', s);
+      px(ctx, ox + 6, oy + 8, 4, 4, '#3b82f6', s);
+      px(ctx, ox + 7, oy + 8.5, 2, 2, '#60a5fa', s);
+    } else {
+      // Back dorsal fins
+      px(ctx, ox + 7, oy + 6, 2, 5, '#1e40af', s);
+    }
     px(ctx, ox + 7, oy + 0, 2, 2, '#1e40af', s);
     pxBox(ctx, ox + 4, oy + 13, 3, 2, '#cbd5e1', '#0f172a', s);
     pxBox(ctx, ox + 9, oy + 13, 3, 2, '#cbd5e1', '#0f172a', s);
@@ -558,13 +591,17 @@ export function drawPetSprite(ctx, spriteId, cx, cy, size = 64, flip = false, bo
     pxBox(ctx, ox + 10, oy + 11, 3, 3, '#0369a1', '#0f172a', s);
     pxBox(ctx, ox + 4, oy + 4, 8, 6, '#0284c7', '#0f172a', s);
     px(ctx, ox + 5, oy + 3, 6, 8, '#38bdf8', s);
-    px(ctx, ox + 5, oy + 4, 2, 2, '#e2e8f0', s);
-    px(ctx, ox + 9, oy + 4, 2, 2, '#e2e8f0', s);
-    px(ctx, ox + 7, oy + 6, 2, 2, '#e2e8f0', s);
-    px(ctx, ox + 5, oy + 8, 2, 2, '#e2e8f0', s);
-    px(ctx, ox + 9, oy + 8, 2, 2, '#e2e8f0', s);
-    px(ctx, ox + 5, oy + 6, 2, 1, '#ef4444', s);
-    px(ctx, ox + 9, oy + 6, 2, 1, '#ef4444', s);
+    if (!isBack) {
+      px(ctx, ox + 5, oy + 4, 2, 2, '#e2e8f0', s);
+      px(ctx, ox + 9, oy + 4, 2, 2, '#e2e8f0', s);
+      px(ctx, ox + 7, oy + 6, 2, 2, '#e2e8f0', s);
+      px(ctx, ox + 5, oy + 8, 2, 2, '#e2e8f0', s);
+      px(ctx, ox + 9, oy + 8, 2, 2, '#e2e8f0', s);
+      px(ctx, ox + 5, oy + 6, 2, 1, '#ef4444', s);
+      px(ctx, ox + 9, oy + 6, 2, 1, '#ef4444', s);
+    } else {
+      px(ctx, ox + 6, oy + 5, 4, 4, '#0369a1', s);
+    }
   } else if (family === 'tyranitar') {
     // 岩鎧恐龍王 (olive-green armored dino, blue chest diamond, back spikes)
     pxBox(ctx, ox + 6, oy + 1, 4, 2, '#4d7c0f', '#0f172a', s);
@@ -572,13 +609,17 @@ export function drawPetSprite(ctx, spriteId, cx, cy, size = 64, flip = false, bo
     pxBox(ctx, ox + 13, oy + 7, 2, 4, '#4d7c0f', '#0f172a', s);
     pxBox(ctx, ox + 3, oy + 7, 10, 6, '#65a30d', '#0f172a', s);
     pxBox(ctx, ox + 4, oy + 3, 8, 4, '#65a30d', '#0f172a', s);
-    px(ctx, ox + 6, oy + 8, 4, 4, '#38bdf8', s);
+    if (!isBack) {
+      px(ctx, ox + 6, oy + 8, 4, 4, '#38bdf8', s);
+      px(ctx, ox + 5, oy + 4, 2, 2, '#0f172a', s);
+      px(ctx, ox + 9, oy + 4, 2, 2, '#0f172a', s);
+      px(ctx, ox + 5, oy + 4, 1, 1, '#ef4444', s);
+      px(ctx, ox + 9, oy + 4, 1, 1, '#ef4444', s);
+    } else {
+      px(ctx, ox + 7, oy + 5, 2, 7, '#3f6212', s);
+    }
     pxBox(ctx, ox + 4, oy + 13, 3, 2, '#3f6212', '#0f172a', s);
     pxBox(ctx, ox + 9, oy + 13, 3, 2, '#3f6212', '#0f172a', s);
-    px(ctx, ox + 5, oy + 4, 2, 2, '#0f172a', s);
-    px(ctx, ox + 9, oy + 4, 2, 2, '#0f172a', s);
-    px(ctx, ox + 5, oy + 4, 1, 1, '#ef4444', s);
-    px(ctx, ox + 9, oy + 4, 1, 1, '#ef4444', s);
   } else if (family === 'dragonite') {
     // 疾風胖胖龍 (orange-amber dragon, cream belly, teal wings)
     pxBox(ctx, ox + 1, oy + 5, 3, 4, '#0d9488', '#0f172a', s);
@@ -587,11 +628,15 @@ export function drawPetSprite(ctx, spriteId, cx, cy, size = 64, flip = false, bo
     pxBox(ctx, ox + 5, oy + 3, 6, 4, '#f59e0b', '#0f172a', s);
     px(ctx, ox + 5, oy + 1, 1, 2, '#eab308', s);
     px(ctx, ox + 10, oy + 1, 1, 2, '#eab308', s);
-    px(ctx, ox + 5, oy + 8, 6, 5, '#fef3c7', s);
+    if (!isBack) {
+      px(ctx, ox + 5, oy + 8, 6, 5, '#fef3c7', s);
+      px(ctx, ox + 6, oy + 4, 1, 2, '#0f172a', s);
+      px(ctx, ox + 9, oy + 4, 1, 2, '#0f172a', s);
+    } else {
+      px(ctx, ox + 6, oy + 8, 4, 4, '#d97706', s);
+    }
     pxBox(ctx, ox + 4, oy + 13, 3, 2, '#d97706', '#0f172a', s);
     pxBox(ctx, ox + 9, oy + 13, 3, 2, '#d97706', '#0f172a', s);
-    px(ctx, ox + 6, oy + 4, 1, 2, '#0f172a', s);
-    px(ctx, ox + 9, oy + 4, 1, 2, '#0f172a', s);
   } else if (family === 'salamence') {
     // 赤翼蒼龍 (blue dragon, large crimson wings, silver belly)
     pxBox(ctx, ox + 0, oy + 2, 5, 6, '#ef4444', '#0f172a', s);
@@ -600,11 +645,15 @@ export function drawPetSprite(ctx, spriteId, cx, cy, size = 64, flip = false, bo
     pxBox(ctx, ox + 5, oy + 3, 6, 4, '#0284c7', '#0f172a', s);
     px(ctx, ox + 4, oy + 4, 2, 2, '#ef4444', s);
     px(ctx, ox + 10, oy + 4, 2, 2, '#ef4444', s);
-    px(ctx, ox + 5, oy + 8, 6, 4, '#e2e8f0', s);
+    if (!isBack) {
+      px(ctx, ox + 5, oy + 8, 6, 4, '#e2e8f0', s);
+      px(ctx, ox + 6, oy + 4, 1, 2, '#fde047', s);
+      px(ctx, ox + 9, oy + 4, 1, 2, '#fde047', s);
+    } else {
+      px(ctx, ox + 6, oy + 8, 4, 4, '#0369a1', s);
+    }
     pxBox(ctx, ox + 4, oy + 13, 3, 2, '#0369a1', '#0f172a', s);
     pxBox(ctx, ox + 9, oy + 13, 3, 2, '#0369a1', '#0f172a', s);
-    px(ctx, ox + 6, oy + 4, 1, 2, '#fde047', s);
-    px(ctx, ox + 9, oy + 4, 1, 2, '#fde047', s);
   } else if (family === 'machamp') {
     // 四臂拳皇 (4-armed fighter, 3 gold crests, champion belt)
     pxBox(ctx, ox + 1, oy + 3, 3, 4, '#475569', '#0f172a', s);
@@ -617,11 +666,252 @@ export function drawPetSprite(ctx, spriteId, cx, cy, size = 64, flip = false, bo
     px(ctx, ox + 8, oy + 0, 1, 2, '#eab308', s);
     px(ctx, ox + 10, oy + 0, 1, 2, '#eab308', s);
     px(ctx, ox + 4, oy + 10, 8, 2, '#0f172a', s);
-    px(ctx, ox + 7, oy + 10, 2, 2, '#facc15', s);
+    if (!isBack) {
+      px(ctx, ox + 7, oy + 10, 2, 2, '#facc15', s);
+      px(ctx, ox + 6, oy + 3, 1, 2, '#ef4444', s);
+      px(ctx, ox + 9, oy + 3, 1, 2, '#ef4444', s);
+    } else {
+      px(ctx, ox + 6, oy + 6, 4, 3, '#475569', s);
+    }
     pxBox(ctx, ox + 4, oy + 12, 3, 3, '#475569', '#0f172a', s);
     pxBox(ctx, ox + 9, oy + 12, 3, 3, '#475569', '#0f172a', s);
-    px(ctx, ox + 6, oy + 3, 1, 2, '#ef4444', s);
-    px(ctx, ox + 9, oy + 3, 1, 2, '#ef4444', s);
+  } else if (family === 'gen1') {
+    const dex = stage;
+    if (dex >= 1 && dex <= 3) {
+      // 妙蛙草苗 -> 妙蛙花苞 -> 妙蛙花王 (unified 16-bit style)
+      const main = dex === 1 ? '#4ade80' : (dex === 2 ? '#22c55e' : '#14b8a6');
+      const dark = dex === 1 ? '#15803d' : '#166534';
+      // Back bulb / bud / flower
+      if (dex === 1) {
+        pxBox(ctx, ox + 5, oy + 1, 6, 4, '#16a34a', '#0f172a', s);
+        px(ctx, ox + 6, oy + 2, 2, 2, '#86efac', s);
+      } else if (dex === 2) {
+        pxBox(ctx, ox + 4, oy + 2, 8, 3, '#16a34a', '#0f172a', s);
+        pxBox(ctx, ox + 6, oy + 0, 4, 3, '#f43f5e', '#0f172a', s);
+      } else {
+        pxBox(ctx, ox + 3, oy + 2, 10, 3, '#15803d', '#0f172a', s);
+        pxBox(ctx, ox + 4, oy + 0, 8, 3, '#ec4899', '#0f172a', s);
+        px(ctx, ox + 7, oy + 0.5, 2, 1.5, '#fde047', s);
+      }
+      // Body & head
+      pxBox(ctx, ox + 4, oy + 5, 8, 8, main, '#0f172a', s);
+      px(ctx, ox + 5, oy + 5.5, 4, 1.5, '#bbf7d0', s);
+      px(ctx, ox + 10, oy + 9, 1.5, 2, dark, s);
+      if (!isBack) {
+        px(ctx, ox + 5, oy + 7, 2, 2, '#dc2626', s);
+        px(ctx, ox + 9, oy + 7, 2, 2, '#dc2626', s);
+        px(ctx, ox + 5, oy + 7, 1, 1, '#fff', s);
+        px(ctx, ox + 9, oy + 7, 1, 1, '#fff', s);
+      } else {
+        // Prominent bulb/flower on back
+        pxBox(ctx, ox + 5, oy + 5, 6, 5, dex === 1 ? '#15803d' : '#be185d', '#0f172a', s);
+        px(ctx, ox + 6, oy + 6, 4, 2, dex === 1 ? '#4ade80' : '#f472b6', s);
+      }
+      pxBox(ctx, ox + 4, oy + 13, 3, 2, dark, '#0f172a', s);
+      pxBox(ctx, ox + 9, oy + 13, 3, 2, dark, '#0f172a', s);
+    } else if (dex >= 4 && dex <= 6) {
+      // 小火龍仔 -> 火恐龍 -> 噴火龍皇
+      const main = dex === 5 ? '#dc2626' : '#f97316';
+      const dark = dex === 5 ? '#991b1b' : '#c2410c';
+      // Flame tail
+      pxBox(ctx, ox + 12, oy + 9, 3, 3, '#ef4444', '#0f172a', s);
+      px(ctx, ox + 12.5, oy + 8, 2, 2, '#fde047', s);
+      if (dex === 6) {
+        // Dragon wings & horns
+        pxBox(ctx, ox + 0, oy + 3, 4, 6, '#0d9488', '#0f172a', s);
+        pxBox(ctx, ox + 12, oy + 3, 4, 6, '#0d9488', '#0f172a', s);
+        px(ctx, ox + 5, oy + 1, 1.5, 2, main, s);
+        px(ctx, ox + 9.5, oy + 1, 1.5, 2, main, s);
+      } else if (dex === 5) {
+        px(ctx, ox + 7, oy + 1, 2, 2, main, s);
+      }
+      pxBox(ctx, ox + 4, oy + 3, 8, 6, main, '#0f172a', s);
+      pxBox(ctx, ox + 5, oy + 9, 6, 5, main, '#0f172a', s);
+      px(ctx, ox + 5, oy + 3.5, 4, 1.5, '#fdba74', s);
+      if (!isBack) {
+        px(ctx, ox + 6, oy + 9.5, 4, 4, '#fef08a', s);
+        px(ctx, ox + 5, oy + 5, 2, 2, '#0f172a', s);
+        px(ctx, ox + 9, oy + 5, 2, 2, '#0f172a', s);
+        px(ctx, ox + 5, oy + 5, 1, 1, '#fff', s);
+        px(ctx, ox + 9, oy + 5, 1, 1, '#fff', s);
+      } else {
+        px(ctx, ox + 6, oy + 5, 4, 4, dark, s);
+      }
+      pxBox(ctx, ox + 4, oy + 14, 3, 2, dark, '#0f172a', s);
+      pxBox(ctx, ox + 9, oy + 14, 3, 2, dark, '#0f172a', s);
+    } else if (dex >= 7 && dex <= 9) {
+      // 傑尼水龜 -> 卡咪水龜 -> 水箭重砲龜
+      const main = dex === 7 ? '#38bdf8' : (dex === 8 ? '#2563eb' : '#1d4ed8');
+      const dark = '#1e3a8a';
+      if (dex === 9) {
+        // Twin water cannons
+        pxBox(ctx, ox + 2, oy + 3, 2, 4, '#94a3b8', '#0f172a', s);
+        pxBox(ctx, ox + 12, oy + 3, 2, 4, '#94a3b8', '#0f172a', s);
+      } else if (dex === 8) {
+        pxBox(ctx, ox + 2, oy + 4, 2, 3, '#bae6fd', '#0f172a', s);
+        pxBox(ctx, ox + 12, oy + 4, 2, 3, '#bae6fd', '#0f172a', s);
+      }
+      pxBox(ctx, ox + 3, oy + 7, 10, 6, '#92400e', '#0f172a', s);
+      px(ctx, ox + 4, oy + 8, 8, 4, isBack ? '#b45309' : '#fef3c7', s);
+      if (isBack) px(ctx, ox + 7.5, oy + 8, 1, 4, '#fef3c7', s);
+      pxBox(ctx, ox + 5, oy + 3, 6, 5, main, '#0f172a', s);
+      px(ctx, ox + 6, oy + 3.5, 4, 1.5, '#bae6fd', s);
+      if (!isBack) {
+        px(ctx, ox + 5.5, oy + 5, 1.5, 2, '#0f172a', s);
+        px(ctx, ox + 9, oy + 5, 1.5, 2, '#0f172a', s);
+        px(ctx, ox + 5.5, oy + 5, 0.8, 0.8, '#fff', s);
+        px(ctx, ox + 9, oy + 5, 0.8, 0.8, '#fff', s);
+      }
+      pxBox(ctx, ox + 4, oy + 13, 3, 2, dark, '#0f172a', s);
+      pxBox(ctx, ox + 9, oy + 13, 3, 2, dark, '#0f172a', s);
+    } else if (dex >= 16 && dex <= 18) {
+      // 波波雛鳥 -> 比比鳥 -> 大比鳥王
+      const main = '#b45309';
+      const light = '#fef3c7';
+      if (dex >= 17) {
+        pxBox(ctx, ox + 6, oy + 0, 4, 3, '#ef4444', '#0f172a', s);
+        if (dex === 18) px(ctx, ox + 7, oy + 0, 2, 3, '#fde047', s);
+      }
+      pxBox(ctx, ox + 1, oy + 6, 3, 5, main, '#0f172a', s);
+      pxBox(ctx, ox + 12, oy + 6, 3, 5, main, '#0f172a', s);
+      pxBox(ctx, ox + 4, oy + 4, 8, 9, main, '#0f172a', s);
+      if (!isBack) {
+        px(ctx, ox + 5, oy + 8, 6, 4, light, s);
+        px(ctx, ox + 7, oy + 7, 2, 2, '#f59e0b', s);
+        px(ctx, ox + 5, oy + 5, 2, 2, '#0f172a', s);
+        px(ctx, ox + 9, oy + 5, 2, 2, '#0f172a', s);
+      } else {
+        px(ctx, ox + 5, oy + 5, 6, 4, '#92400e', s);
+      }
+      px(ctx, ox + 5, oy + 13, 2, 2, '#f59e0b', s);
+      px(ctx, ox + 9, oy + 13, 2, 2, '#f59e0b', s);
+    } else if (dex >= 63 && dex <= 65) {
+      // 凱西念獸 -> 勇基拉 -> 胡地智者
+      const main = '#facc15';
+      const dark = '#92400e';
+      pxBox(ctx, ox + 4, oy + 1, 2, 3, main, '#0f172a', s);
+      pxBox(ctx, ox + 10, oy + 1, 2, 3, main, '#0f172a', s);
+      if (dex >= 64) {
+        // Silver psychic spoon(s)
+        pxBox(ctx, ox + 1, oy + 6, 2, 5, '#cbd5e1', '#0f172a', s);
+        if (dex === 65) pxBox(ctx, ox + 13, oy + 6, 2, 5, '#cbd5e1', '#0f172a', s);
+      }
+      pxBox(ctx, ox + 4, oy + 4, 8, 5, main, '#0f172a', s);
+      pxBox(ctx, ox + 5, oy + 9, 6, 5, dark, '#0f172a', s);
+      if (!isBack) {
+        px(ctx, ox + 6, oy + 9.5, 4, 3, main, s);
+        if (dex >= 64) px(ctx, ox + 7.5, oy + 4.5, 1, 1, '#ef4444', s);
+        px(ctx, ox + 5, oy + 6, 2, 1.5, '#0f172a', s);
+        px(ctx, ox + 9, oy + 6, 2, 1.5, '#0f172a', s);
+      } else {
+        px(ctx, ox + 6, oy + 5, 4, 3, '#ca8a04', s);
+      }
+      pxBox(ctx, ox + 5, oy + 14, 2, 2, dark, '#0f172a', s);
+      pxBox(ctx, ox + 9, oy + 14, 2, 2, dark, '#0f172a', s);
+    } else if (dex >= 92 && dex <= 94) {
+      // 鬼斯幽靈 -> 鬼斯通靈 -> 耿鬼冥王
+      const main = dex === 92 ? '#312e81' : (dex === 93 ? '#6b21a8' : '#7e22ce');
+      const aura = '#a855f7';
+      px(ctx, ox + 2, oy + 3, 12, 10, 'rgba(168, 85, 247, 0.28)', s);
+      if (dex >= 93) {
+        pxBox(ctx, ox + 1, oy + 7, 2, 3, main, '#0f172a', s);
+        pxBox(ctx, ox + 13, oy + 7, 2, 3, main, '#0f172a', s);
+        pxBox(ctx, ox + 4, oy + 1, 2, 3, main, '#0f172a', s);
+        pxBox(ctx, ox + 10, oy + 1, 2, 3, main, '#0f172a', s);
+      }
+      pxBox(ctx, ox + 4, oy + 4, 8, 8, main, '#0f172a', s);
+      if (dex === 94) {
+        pxBox(ctx, ox + 4, oy + 12, 3, 3, main, '#0f172a', s);
+        pxBox(ctx, ox + 9, oy + 12, 3, 3, main, '#0f172a', s);
+      }
+      if (!isBack) {
+        px(ctx, ox + 5, oy + 6, 2, 2, '#ef4444', s);
+        px(ctx, ox + 9, oy + 6, 2, 2, '#ef4444', s);
+        px(ctx, ox + 5.5, oy + 9, 5, 1.5, '#f8fafc', s);
+      } else {
+        px(ctx, ox + 7, oy + 4, 2, 6, aura, s);
+      }
+    } else if (dex === 123) {
+      // 飛天螳螂刃 (Scyther)
+      pxBox(ctx, ox + 0, oy + 5, 3, 6, '#e2e8f0', '#0f172a', s);
+      pxBox(ctx, ox + 13, oy + 5, 3, 6, '#e2e8f0', '#0f172a', s);
+      px(ctx, ox + 5, oy + 1, 2, 2, '#22c55e', s);
+      px(ctx, ox + 9, oy + 1, 2, 2, '#22c55e', s);
+      pxBox(ctx, ox + 4, oy + 3, 8, 5, '#22c55e', '#0f172a', s);
+      pxBox(ctx, ox + 5, oy + 8, 6, 5, '#15803d', '#0f172a', s);
+      if (!isBack) {
+        px(ctx, ox + 6, oy + 8.5, 4, 3, '#fef3c7', s);
+        px(ctx, ox + 5, oy + 5, 2, 2, '#0f172a', s);
+        px(ctx, ox + 9, oy + 5, 2, 2, '#0f172a', s);
+      } else {
+        pxBox(ctx, ox + 5, oy + 7, 6, 4, '#bbf7d0', '#0f172a', s);
+      }
+      pxBox(ctx, ox + 4, oy + 13, 3, 2, '#15803d', '#0f172a', s);
+      pxBox(ctx, ox + 9, oy + 13, 3, 2, '#15803d', '#0f172a', s);
+    } else if (dex === 127) {
+      // 凱羅斯巨角 (Pinsir)
+      pxBox(ctx, ox + 3, oy + 0, 2, 4, '#f8fafc', '#0f172a', s);
+      pxBox(ctx, ox + 11, oy + 0, 2, 4, '#f8fafc', '#0f172a', s);
+      pxBox(ctx, ox + 3, oy + 4, 10, 9, '#a16207', '#0f172a', s);
+      px(ctx, ox + 5, oy + 4.5, 6, 2, '#d97706', s);
+      if (!isBack) {
+        px(ctx, ox + 5, oy + 6, 2, 2, '#0f172a', s);
+        px(ctx, ox + 9, oy + 6, 2, 2, '#0f172a', s);
+        px(ctx, ox + 6, oy + 9, 4, 3, '#f8fafc', s);
+      } else {
+        px(ctx, ox + 6, oy + 6, 4, 5, '#78350f', s);
+      }
+      pxBox(ctx, ox + 4, oy + 13, 3, 2, '#78350f', '#0f172a', s);
+      pxBox(ctx, ox + 9, oy + 13, 3, 2, '#78350f', '#0f172a', s);
+    } else if (dex === 130) {
+      // 暴鯉海龍王 (Gyarados)
+      px(ctx, ox + 5, oy + 0, 2, 3, '#38bdf8', s);
+      px(ctx, ox + 7.5, oy + 0, 1, 3, '#38bdf8', s);
+      px(ctx, ox + 9, oy + 0, 2, 3, '#38bdf8', s);
+      pxBox(ctx, ox + 2, oy + 7, 3, 5, '#1d4ed8', '#0f172a', s);
+      pxBox(ctx, ox + 11, oy + 7, 3, 5, '#1d4ed8', '#0f172a', s);
+      pxBox(ctx, ox + 4, oy + 3, 8, 10, '#2563eb', '#0f172a', s);
+      if (!isBack) {
+        px(ctx, ox + 5, oy + 8, 6, 5, '#fef08a', s);
+        px(ctx, ox + 5, oy + 5, 2, 2, '#ef4444', s);
+        px(ctx, ox + 9, oy + 5, 2, 2, '#ef4444', s);
+      } else {
+        px(ctx, ox + 6, oy + 5, 4, 7, '#1e3a8a', s);
+      }
+      pxBox(ctx, ox + 5, oy + 13, 6, 2, '#1e3a8a', '#0f172a', s);
+    } else if (dex === 131) {
+      // 拉普拉斯海龍 (Lapras)
+      pxBox(ctx, ox + 3, oy + 7, 10, 6, '#94a3b8', '#0f172a', s);
+      px(ctx, ox + 5, oy + 6, 2, 2, '#cbd5e1', s);
+      px(ctx, ox + 9, oy + 6, 2, 2, '#cbd5e1', s);
+      pxBox(ctx, ox + 5, oy + 2, 6, 6, '#38bdf8', '#0f172a', s);
+      px(ctx, ox + 7, oy + 0, 2, 2, '#bae6fd', s);
+      if (!isBack) {
+        px(ctx, ox + 6, oy + 7, 4, 5, '#fef3c7', s);
+        px(ctx, ox + 5.5, oy + 4, 1.5, 2, '#0f172a', s);
+        px(ctx, ox + 9, oy + 4, 1.5, 2, '#0f172a', s);
+      } else {
+        px(ctx, ox + 5, oy + 8, 6, 4, '#64748b', s);
+      }
+      pxBox(ctx, ox + 2, oy + 12, 4, 2, '#0284c7', '#0f172a', s);
+      pxBox(ctx, ox + 10, oy + 12, 4, 2, '#0284c7', '#0f172a', s);
+    } else if (dex === 142) {
+      // 化石翼龍王 (Aerodactyl)
+      pxBox(ctx, ox + 0, oy + 3, 4, 6, '#7c3aed', '#0f172a', s);
+      pxBox(ctx, ox + 12, oy + 3, 4, 6, '#7c3aed', '#0f172a', s);
+      px(ctx, ox + 4, oy + 1, 2, 2, '#94a3b8', s);
+      px(ctx, ox + 10, oy + 1, 2, 2, '#94a3b8', s);
+      pxBox(ctx, ox + 4, oy + 3, 8, 9, '#94a3b8', '#0f172a', s);
+      if (!isBack) {
+        px(ctx, ox + 5, oy + 5, 2, 2, '#0f172a', s);
+        px(ctx, ox + 9, oy + 5, 2, 2, '#0f172a', s);
+        px(ctx, ox + 5.5, oy + 8, 5, 3, '#cbd5e1', s);
+      } else {
+        px(ctx, ox + 6, oy + 5, 4, 6, '#64748b', s);
+      }
+      pxBox(ctx, ox + 5, oy + 12, 2, 3, '#475569', '#0f172a', s);
+      pxBox(ctx, ox + 9, oy + 12, 2, 3, '#475569', '#0f172a', s);
+    }
   } else {
     // Gym Bosses (Dragon, Titan, Star God)
     const bossColors = {
@@ -651,21 +941,7 @@ export function drawPetSprite(ctx, spriteId, cx, cy, size = 64, flip = false, bo
   f(9.5, 11.5, 1.5, 0.5, 'rgba(0,0,0,0.22)');
   f(9.0, 12.0, 2.0, 0.5, 'rgba(0,0,0,0.22)');
 
-  if (family === 'gen1') {
-    const dex = Math.max(1, Math.min(151, stage));
-    const idx = dex - 1;
-    const col = idx % 16;
-    const row = Math.floor(idx / 16);
-    const useBack = dir === 'up';
-    const sheet = useBack ? gen1BackSheet : gen1FrontSheet;
-    if (sheet.complete && sheet.naturalWidth > 0) {
-      ctx.save();
-      if (useBack && effectiveFlip) ctx.scale(-1, 1);
-      ctx.imageSmoothingEnabled = false;
-      ctx.drawImage(sheet, col * 48, row * 48, 48, 48, -size / 2, -size / 2, size, size);
-      ctx.restore();
-    }
-  } else if (family === 'flame') {
+  if (family === 'flame') {
     f(4.5, 4.5, 1, 0.5, '#fef08a'); f(6, 5, 1.5, 0.5, pal.light);
     f(4.5, 7.5, 1, 0.5, '#fb7185'); f(10.5, 7.5, 1, 0.5, '#fb7185'); // blush
     f(6.5, 10.5, 1, 0.5, '#fff'); f(7, 11.5, 2, 0.5, pal.accent); // belly fur
@@ -724,18 +1000,6 @@ export function drawPetSprite(ctx, spriteId, cx, cy, size = 64, flip = false, bo
     f(5.5, 10.5, 4, 0.5, 'rgba(0,0,0,0.22)');
   }
 
-  // Back-view overlay when companion pet is facing away ('up') with the player
-  if (dir === 'up' && family !== 'gen1') {
-    const backColMap = {
-      kyogre: '#1d4ed8', groudon: '#b91c1c', lugia: '#e2e8f0',
-      metagross: '#0284c7', tyranitar: '#4d7c0f', dragonite: '#d97706',
-      salamence: '#0284c7', machamp: '#475569',
-    };
-    const backCol = backColMap[family] || pal.dark || '#475569';
-    px(ctx, ox + 4.5, oy + 4, 7, 5, backCol, s);
-    px(ctx, ox + 5.5, oy + 5, 5, 3, pal.main || backCol, s);
-  }
-
   // Draw equipped items directly on the pet!
   if (Array.isArray(equipped) && equipped.length > 0) {
     if (equipped.includes('wind_boots')) {
@@ -750,11 +1014,15 @@ export function drawPetSprite(ctx, spriteId, cx, cy, size = 64, flip = false, bo
       px(ctx, ox + 1, oy + 5, 2, 1, '#dc2626', s);
     }
     if (equipped.includes('wise_glasses')) {
-      px(ctx, ox + 4, oy + 6, 3, 2, '#0f172a', s);
-      px(ctx, ox + 9, oy + 6, 3, 2, '#0f172a', s);
-      px(ctx, ox + 7, oy + 6, 2, 1, '#38bdf8', s);
-      px(ctx, ox + 5, oy + 6, 1, 1, '#bae6fd', s);
-      px(ctx, ox + 10, oy + 6, 1, 1, '#bae6fd', s);
+      if (!isBack) {
+        px(ctx, ox + 4, oy + 6, 3, 2, '#0f172a', s);
+        px(ctx, ox + 9, oy + 6, 3, 2, '#0f172a', s);
+        px(ctx, ox + 7, oy + 6, 2, 1, '#38bdf8', s);
+        px(ctx, ox + 5, oy + 6, 1, 1, '#bae6fd', s);
+        px(ctx, ox + 10, oy + 6, 1, 1, '#bae6fd', s);
+      } else {
+        px(ctx, ox + 4, oy + 6, 8, 1, '#0f172a', s);
+      }
     }
     if (equipped.includes('lucky_clover')) {
       px(ctx, ox + 11, oy + 2, 2, 2, '#22c55e', s);
@@ -790,16 +1058,22 @@ export function drawPetSprite(ctx, spriteId, cx, cy, size = 64, flip = false, bo
       px(ctx, ox + 13, oy + 10, 1, 2, '#78350f', s);
     }
     if (equipped.includes('costume_mecha')) {
-      // Mecha visor, antenna, titanium shoulder pads & chest reactor
+      // Mecha visor/helmet, antenna, titanium shoulder pads & chest/back reactor
       px(ctx, ox + 7, oy + 0, 2, 2, '#38bdf8', s);
-      px(ctx, ox + 4, oy + 5, 8, 2, '#0ea5e9', s);
-      px(ctx, ox + 5, oy + 5, 6, 1, '#e0f2fe', s);
+      if (!isBack) {
+        px(ctx, ox + 4, oy + 5, 8, 2, '#0ea5e9', s);
+        px(ctx, ox + 5, oy + 5, 6, 1, '#e0f2fe', s);
+        px(ctx, ox + 7, oy + 10, 2, 2, '#22d3ee', s);
+      } else {
+        pxBox(ctx, ox + 4, oy + 4, 8, 2, '#475569', '#0f172a', s);
+        pxBox(ctx, ox + 4, oy + 8, 8, 4, '#64748b', '#0f172a', s);
+        px(ctx, ox + 6, oy + 9, 4, 2, '#38bdf8', s);
+      }
       px(ctx, ox + 3, oy + 9, 3, 2, '#94a3b8', s);
       px(ctx, ox + 10, oy + 9, 3, 2, '#94a3b8', s);
-      px(ctx, ox + 7, oy + 10, 2, 2, '#22d3ee', s);
     }
     if (equipped.includes('costume_angel')) {
-      // Floating golden halo & sacred chest crest
+      // Floating golden halo & sacred chest/back sash
       px(ctx, ox + 5, oy - 1, 6, 1, '#facc15', s);
       px(ctx, ox + 6, oy - 2, 4, 1, '#fef08a', s);
       px(ctx, ox + 5, oy + 10, 6, 2, '#f8fafc', s);
@@ -816,11 +1090,18 @@ export function drawPetSprite(ctx, spriteId, cx, cy, size = 64, flip = false, bo
       px(ctx, ox + 7, oy + 10, 2, 2, '#f97316', s);
     }
     if (equipped.includes('costume_cosmic')) {
-      // Cosmic crescent star crown & galaxy chest orb
+      // Cosmic crescent star crown & galaxy chest/cape
       px(ctx, ox + 5, oy + 0, 6, 1, '#a855f7', s);
       px(ctx, ox + 7, oy - 1, 2, 2, '#fde047', s);
-      px(ctx, ox + 7, oy + 10, 2, 2, '#38bdf8', s);
-      px(ctx, ox + 6, oy + 11, 4, 1, '#c084fc', s);
+      if (isBack) {
+        pxBox(ctx, ox + 3, oy + 8, 10, 6, '#5b21b6', '#0f172a', s);
+        px(ctx, ox + 4, oy + 9, 8, 4, '#7c3aed', s);
+        px(ctx, ox + 5, oy + 10, 1, 1, '#fef08a', s);
+        px(ctx, ox + 10, oy + 11, 1, 1, '#38bdf8', s);
+      } else {
+        px(ctx, ox + 7, oy + 10, 2, 2, '#38bdf8', s);
+        px(ctx, ox + 6, oy + 11, 4, 1, '#c084fc', s);
+      }
     }
     if (equipped.includes('costume_dragon')) {
       // Imperial dragon-horn crown & golden scale armor
