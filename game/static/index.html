@@ -1153,6 +1153,10 @@
     }
 
     window.showStarterPicker = function showStarterPicker() {
+      if (STUDENT && (STUDENT.pet_id || (STUDENT.unlocked_pets && STUDENT.unlocked_pets.length > 0))) {
+        alert('你已經選擇過初始夥伴了，不能再重新選擇喔！');
+        return;
+      }
       document.getElementById('starter-overlay').classList.remove('hidden');
       const grid = document.getElementById('starter-grid');
       grid.innerHTML = '';
@@ -3859,8 +3863,8 @@
           return `
             <div class="sub-card active">
               <div style="font-size:26px;">🥚</div>
-              <div style="font-weight:800;color:#4ade80;">第 ${slotIdx + 1} 隻已解鎖！</div>
-              <button onclick="closeModal('pet-overlay'); showStarterPicker();" style="background:#22c55e;color:#0f172a;padding:6px 12px;width:100%;">✨ 領養新寵物</button>
+              <div style="font-weight:800;color:#4ade80;">第 ${slotIdx + 1} 隻欄位已解鎖！</div>
+              <div style="font-size:12px;color:#cbd5e1;">快去關卡對戰用精靈球收服新夥伴吧！</div>
             </div>
           `;
         }
@@ -3947,6 +3951,10 @@
     };
 
     window.sellPet = async (petId, sellGold = 50) => {
+      if ((STUDENT.unlocked_pets || []).length <= 1) {
+        alert('至少要保留 1 隻夥伴寵物，不能賣掉最後一隻喔！');
+        return;
+      }
       const name = CONFIG.pets[petId].evolutions[0].name;
       if (!confirm(`確定要出售「${name}」換取 ${sellGold} 金幣嗎？`)) return;
       try {
