@@ -453,6 +453,8 @@ def check_legendary_unlocks(
         "kyogre": total_correct >= 150 and len(badges) >= 3,
         "groudon": len(cleared_stages) >= 11 and total_correct >= 180,
         "lugia": total_correct >= 220 and len(unlocked_pets) >= 6,
+        "rayquaza": total_correct >= 260 and len(badges) >= 4,
+        "dialga": len(cleared_stages) >= 15 and total_correct >= 300,
     }
     for pid, met in goals.items():
         if met and pid not in unlocked_pets and pid in PETS:
@@ -463,6 +465,22 @@ def check_legendary_unlocks(
                 "name": PETS[pid]["evolutions"][0]["name"],
                 "goal": PETS[pid].get("unlock_goal", ""),
             })
+    # Check cosmic Arceus after legendary unlocks so newly unlocked legendaries count toward the 12-pet threshold
+    if (
+        total_correct >= 450
+        and len(badges) >= 5
+        and len(unlocked_pets) >= 12
+        and len(cleared_stages) >= 18
+        and "arceus" not in unlocked_pets
+        and "arceus" in PETS
+    ):
+        unlocked_pets.append("arceus")
+        pet_exps["arceus"] = max(pet_exps.get("arceus", 0), LEVEL_EXP_TABLE[6])
+        newly_unlocked.append({
+            "pet_id": "arceus",
+            "name": PETS["arceus"]["evolutions"][0]["name"],
+            "goal": PETS["arceus"].get("unlock_goal", ""),
+        })
     return newly_unlocked
 
 
@@ -634,7 +652,7 @@ async def pin_login(req: PinLoginReq):
 async def select_starter_pet(req: SelectPetReq):
     if req.pet_id not in PETS:
         raise HTTPException(status_code=400, detail="無效的寵物選擇")
-    if PETS[req.pet_id].get("rarity") in ("rare", "legendary") or PETS[req.pet_id].get("catch_only"):
+    if PETS[req.pet_id].get("rarity") in ("rare", "legendary", "cosmic") or PETS[req.pet_id].get("catch_only"):
         raise HTTPException(status_code=400, detail="此寶可夢無法在開局直接選擇，必須透過對戰收服或達成目標解鎖！")
     conn = get_conn()
     row = conn.execute("SELECT * FROM students WHERE token = ?", (req.token,)).fetchone()
@@ -784,7 +802,9 @@ async def catch_pet(req: CatchPetReq):
     balls[req.ball_id] -= 1
     target_pet = PETS[req.target_pet_id]
     rarity = target_pet.get("rarity", "normal")
-    if rarity == "legendary":
+    if rarity == "cosmic":
+        catch_rate = max(1, ball.get("legend_rate", ball["rate"]) // 3)
+    elif rarity == "legendary":
         catch_rate = ball.get("legend_rate", ball["rate"])
     elif rarity == "rare":
         catch_rate = ball.get("rare_rate", ball["rate"])
@@ -1504,7 +1524,7 @@ async def get_gym_state(gym_id: str, token: Optional[str] = None):
     conn.close()
     legendary_encounter = None
     if gym_row["status"] == "active" and random.randint(1, 100) <= 3:
-        leg_id = random.choice(["kyogre", "groudon", "lugia"])
+        leg_id = random.choice(["kyogre", "groudon", "lugia", "rayquaza", "dialga"])
         leg = PETS[leg_id]
         legendary_encounter = {
             "pet_id": leg_id,
