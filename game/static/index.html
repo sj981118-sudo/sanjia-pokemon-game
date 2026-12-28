@@ -3091,48 +3091,58 @@
             else skillMsg = ' 🌪️【空中爆破】1.55 倍銀翼衝擊！';
           }
         } else if (p.pet_id === 'bulba_seed') {
-          const heal = Math.max(6, Math.round(dmg * 0.3));
+          dmg = Math.round(dmg * 1.15);
+          const heal = Math.max(8, Math.round(bs.playerMaxHp * 0.08));
           bs.playerHp = Math.min(bs.playerMaxHp, bs.playerHp + heal);
-          skillMsg = ` 🌿【陽光烈焰】吸取 ${heal} HP！`;
-        } else if (p.pet_id === 'char_lizard' && bs.streak % 3 === 0) {
-          dmg = Math.round(dmg * 2.2);
-          skillMsg = ' 🔥【爆炎龍息】2.2 倍龍炎大招！';
+          skillMsg = ` 🌸【花海共生】+15% 傷害＋回復 ${heal} HP！`;
+        } else if (p.pet_id === 'char_lizard') {
+          const stackBonus = Math.min(0.75, bs.streak * 0.15);
+          dmg = Math.round(dmg * (1 + stackBonus));
+          skillMsg = ` ☄️【蒼穹龍炎破】連對 ${bs.streak} 層熾炎加成 +${Math.round(stackBonus * 100)}%！`;
         } else if (p.pet_id === 'squirtle_shell') {
-          bs.playerHp = Math.min(bs.playerMaxHp, bs.playerHp + 12);
-          skillMsg = ' 💧【水砲連擊】回復 12 HP！';
-        } else if (p.pet_id === 'pidgy_sky' && Math.random() < 0.35) {
-          const bonus = Math.round(dmg * 0.5);
-          dmg += bonus;
-          skillMsg = ` 🌪️【神速暴風】追加 ${bonus} 傷害！`;
-        } else if (p.pet_id === 'abra_psy' && bs.correctCount % 2 === 0) {
-          dmg = Math.round(dmg * 1.45);
-          skillMsg = ' 🔮【精神強念】念力爆發 1.45 倍傷害！';
-        } else if (p.pet_id === 'gastly_ghost') {
-          dmg = Math.round(dmg * 1.3);
-          if (Math.random() < 0.25) { bs.enemyFrozen = true; skillMsg = ' 👻【暗影球】+30% 傷害＋驚嚇對手！'; }
-          else skillMsg = ' 👻【暗影球】+30% 幽靈傷害！';
-        } else if (p.pet_id === 'scyther_blade') {
-          dmg = Math.round(dmg * 1.45);
-          skillMsg = ' ⚔️【連斬居合】雙鐮刀 1.45 倍斬擊！';
-        } else if (p.pet_id === 'pinsir_horn') {
-          dmg = Math.round(dmg * 1.4);
-          skillMsg = ' 🪲【剪刀斷頭台】破甲 1.4 倍傷害！';
-        } else if (p.pet_id === 'gyarados_sea') {
-          if (bs.streak % 2 === 0) {
-            dmg = Math.round(dmg * 1.55);
+          dmg = Math.round(dmg * 1.2);
+          skillMsg = ' 🛡️【鎮海雙砲反制】1.2 倍水砲轟擊！';
+        } else if (p.pet_id === 'pidgy_sky') {
+          dmg = Math.round(dmg * 1.2) + 15;
+          skillMsg = ' 🪶【亂羽急襲】雙段斬擊 1.2 倍＋15 真實風傷！';
+        } else if (p.pet_id === 'abra_psy') {
+          if (Math.random() < 0.30) {
+            dmg = Math.round(dmg * 1.9);
             bs.playerHp = Math.min(bs.playerMaxHp, bs.playerHp + 10);
-            skillMsg = ' 🌊【狂暴破壞光】1.55 倍海龍怒濤＋回復 10 HP！';
-          } else {
-            dmg = Math.round(dmg * 1.25);
-            skillMsg = ' 🌊【狂暴破壞光】+25% 海龍傷害！';
+            skillMsg = ' ⏳【時空折躍】觸發時空重擊 1.9 倍＋回復 10 HP！';
           }
+        } else if (p.pet_id === 'gastly_ghost') {
+          dmg = Math.round(dmg * 1.25);
+          if (isCrit) {
+            const leech = Math.max(8, Math.round(dmg * 0.4));
+            bs.playerHp = Math.min(bs.playerMaxHp, bs.playerHp + leech);
+            skillMsg = ` 🌙【夜幕吸魂】暴擊吸取 ${leech} HP！`;
+          } else {
+            skillMsg = ' 🌙【夜幕吸魂】+25% 幽冥傷害！';
+          }
+        } else if (p.pet_id === 'scyther_blade') {
+          if (bs.streak >= 2 && !isCrit) {
+            dmg = Math.round(dmg * 1.5 * 1.5);
+            skillMsg = ' ⚡【疾風居合斬】連對必暴擊＋1.5 倍斬擊！';
+          } else {
+            dmg = Math.round(dmg * 1.5);
+            skillMsg = ' ⚡【疾風居合斬】雙鐮刀 1.5 倍斬擊！';
+          }
+        } else if (p.pet_id === 'pinsir_horn') {
+          dmg = Math.round(dmg * 1.35) + 20;
+          skillMsg = ' 💥【碎甲重鉗】1.35 倍＋20 無視防禦傷害！';
+        } else if (p.pet_id === 'gyarados_sea') {
+          const lowHp = bs.playerHp < bs.playerMaxHp * 0.7;
+          dmg = Math.round(dmg * (lowHp ? 1.8 : 1.3));
+          skillMsg = lowHp ? ' 🌀【海嘯狂瀾】背水狂暴 1.8 倍怒濤！' : ' 🌀【海嘯狂瀾】1.3 倍海龍衝擊！';
         } else if (p.pet_id === 'lapras_sea') {
-          bs.playerHp = Math.min(bs.playerMaxHp, bs.playerHp + 15);
-          if (bs.correctCount % 2 === 0) { bs.enemyFrozen = true; skillMsg = ' ❄️【極光冰束】回復 15 HP＋冰凍對手！'; }
-          else skillMsg = ' ❄️【極光冰束】回復 15 HP！';
+          bs.playerHp = Math.min(bs.playerMaxHp, bs.playerHp + 18);
+          if (Math.random() < 0.45) { bs.enemyFrozen = true; skillMsg = ' 🎶【冰晶搖籃曲】回復 18 HP＋怪獸沉睡冰凍！'; }
+          else skillMsg = ' 🎶【冰晶搖籃曲】回復 18 HP！';
         } else if (p.pet_id === 'aerodactyl_wing') {
-          dmg = Math.round(dmg * 1.45);
-          skillMsg = ' 🪨【原始岩石崩】1.45 倍太古重擊！';
+          dmg = Math.round(dmg * 1.55);
+          if (Math.random() < 0.25) { bs.enemyFrozen = true; skillMsg = ' 🦅【隕星俯衝】1.55 倍俯衝＋震暈對手！'; }
+          else skillMsg = ' 🦅【隕星俯衝】1.55 倍太古俯衝！';
         }
 
         bs.enemyHp = Math.max(0, bs.enemyHp - dmg);
@@ -3164,8 +3174,11 @@
           dmg = Math.max(3, Math.round(dmg * 0.6));
           skillMsg = ' 🛡️【深海護盾】減傷 40%！';
         } else if (p.pet_id === 'squirtle_shell') {
-          dmg = Math.max(3, Math.round(dmg * 0.65));
-          skillMsg = ' 🛡️【水盾防禦】減傷 35%！';
+          dmg = Math.max(3, Math.round(dmg * 0.55));
+          bs.enemyHp = Math.max(0, bs.enemyHp - 25);
+          if (bs.catchablePetId && !bs.catchOffered && bs.enemyHp <= 0) bs.enemyHp = 1;
+          skillMsg = ' 🛡️【鎮海雙砲反制】減傷 45%＋水壓反彈 25 傷害！';
+          if (bs.enemyHp <= 0) bs.monstersDefeated++;
         } else if (p.pet_id === 'rock_golem') {
           bs.enemyHp = Math.max(0, bs.enemyHp - 15);
           if (bs.catchablePetId && !bs.catchOffered && bs.enemyHp <= 0) {
