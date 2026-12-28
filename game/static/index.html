@@ -565,7 +565,7 @@
     function getActiveHouses() { return activeMapId === 2 ? MAP2_HOUSES : MAP1_HOUSES; }
     function getActiveNpcs() { return activeMapId === 2 ? MAP2_NPCS : MAP1_NPCS; }
     function getActiveStages() { return (CONFIG ? CONFIG.stages : []).filter(s => (s.map_id || 1) === activeMapId); }
-    function getActiveGyms() { return (CONFIG ? CONFIG.gyms : []).filter(g => activeMapId === 1 || g.id === 'gym_champion'); }
+    function getActiveGyms() { return (CONFIG ? CONFIG.gyms : []).filter(g => (g.map_id || 1) === activeMapId); }
     function getActiveChests() { return (CONFIG ? CONFIG.chests : []).filter(() => activeMapId === 1); }
 
     window.canEnterMap2 = () => {
@@ -670,13 +670,13 @@
       }
 
       if (CONFIG) {
-        for (const s of getActiveStages()) {
+        for (const s of CONFIG.stages) {
           const tm = (s.map_id || 1) === 2 ? TILE_MAP_2 : TILE_MAP_1;
           tm[s.map_y][s.map_x] = 2;
         }
-        for (const g of getActiveGyms()) {
-          TILE_MAP_1[g.map_y][g.map_x] = 2;
-          if (g.id === 'gym_champion') TILE_MAP_2[g.map_y][g.map_x] = 2;
+        for (const g of CONFIG.gyms) {
+          const tm = (g.map_id || 1) === 2 ? TILE_MAP_2 : TILE_MAP_1;
+          tm[g.map_y][g.map_x] = 2;
         }
         for (const c of CONFIG.chests) TILE_MAP_1[c.map_y][c.map_x] = 0;
       }
@@ -1966,17 +1966,39 @@
           mctx.fillStyle = '#67e8f9';
           mctx.beginPath(); mctx.arc(gx + 16, gy - 4, 7, 0, Math.PI * 2); mctx.fill();
           mctx.fillStyle = '#0f172a'; mctx.fillRect(gx + 9, gy + 14, 14, 16);
+        } else if (g.id === 'gym_desert_chi') {
+          // 🏛️ Ornate Golden Sandstone Grand Palace with twin minarets & emerald dome
+          mctx.fillStyle = '#78350f'; mctx.fillRect(gx - 18, gy + 2, 68, 28);
+          mctx.fillStyle = '#d97706'; mctx.fillRect(gx - 16, gy + 4, 64, 24);
+          mctx.fillStyle = '#fbbf24'; mctx.fillRect(gx - 22, gy - 20, 12, 50); mctx.fillRect(gx + 42, gy - 20, 12, 50); // twin minarets
+          mctx.fillStyle = '#ef4444'; mctx.fillRect(gx - 20, gy - 26, 8, 6); mctx.fillRect(gx + 44, gy - 26, 8, 6); // ruby tips
+          mctx.fillStyle = '#10b981'; mctx.beginPath(); mctx.arc(gx + 16, gy + 2, 16, Math.PI, 0); mctx.fill(); // emerald dome
+          mctx.fillStyle = '#fde047'; mctx.fillRect(gx + 13, gy - 20, 6, 8);
+          mctx.fillStyle = '#fef3c7'; mctx.fillRect(gx + 6, gy + 12, 20, 18); // grand arched gate
+        } else if (g.id === 'gym_desert_math') {
+          // 🔮 Ornate Oasis Starlight Observatory & Rotating Astrolabe Halo
+          mctx.fillStyle = '#312e81'; mctx.fillRect(gx - 16, gy + 4, 64, 26);
+          mctx.fillStyle = '#4f46e5';
+          mctx.beginPath(); mctx.moveTo(gx - 20, gy + 6); mctx.lineTo(gx + 16, gy - 28); mctx.lineTo(gx + 52, gy + 6); mctx.fill();
+          mctx.strokeStyle = '#fde047'; mctx.lineWidth = 2.5;
+          mctx.beginPath(); mctx.arc(gx + 16, gy - 6, 15 + Math.sin(tSec * 4) * 2, 0, Math.PI * 2); mctx.stroke();
+          mctx.fillStyle = '#38bdf8'; mctx.beginPath(); mctx.arc(gx + 16, gy - 6, 8, 0, Math.PI * 2); mctx.fill();
+          mctx.fillStyle = '#fde047'; mctx.fillRect(gx - 18, gy - 12, 6, 42); mctx.fillRect(gx + 44, gy - 12, 6, 42);
+          mctx.fillStyle = '#fef08a'; mctx.fillRect(gx + 8, gy + 13, 16, 17);
         } else {
-          // 👑 Grand Royal Crimson & Gold Castle (Champion Gym)
-          mctx.fillStyle = '#991b1b'; mctx.fillRect(gx - 16, gy - 6, 64, 36);
+          // 👑 Ultra-Ornate Royal Crimson & Gold Desert Citadel (Champion Gym)
+          mctx.strokeStyle = '#fde047'; mctx.lineWidth = 3;
+          mctx.beginPath(); mctx.arc(gx + 16, gy - 4, 34 + Math.sin(tSec * 5) * 2, 0, Math.PI * 2); mctx.stroke();
+          mctx.fillStyle = '#7f1d1d'; mctx.fillRect(gx - 20, gy - 6, 72, 36);
           mctx.fillStyle = '#dc2626';
-          mctx.fillRect(gx - 20, gy - 18, 16, 48); // left tower
-          mctx.fillRect(gx + 36, gy - 18, 16, 48); // right tower
+          mctx.fillRect(gx - 24, gy - 22, 16, 52); // left royal tower
+          mctx.fillRect(gx + 40, gy - 22, 16, 52); // right royal tower
           mctx.fillStyle = '#facc15';
-          mctx.fillRect(gx - 20, gy - 22, 16, 6);
-          mctx.fillRect(gx + 36, gy - 22, 16, 6);
-          mctx.fillRect(gx + 8, gy - 24, 16, 8); // center crown
-          mctx.fillStyle = '#fef08a'; mctx.fillRect(gx + 6, gy + 12, 20, 18); // grand gate
+          mctx.fillRect(gx - 24, gy - 27, 16, 7);
+          mctx.fillRect(gx + 40, gy - 27, 16, 7);
+          mctx.fillRect(gx + 6, gy - 28, 20, 10); // center triple crown
+          mctx.fillStyle = '#38bdf8'; mctx.fillRect(gx + 13, gy - 25, 6, 4); // sapphire gem
+          mctx.fillStyle = '#fef08a'; mctx.fillRect(gx + 5, gy + 11, 22, 19); // grand gate
         }
 
         // Bold high-contrast banner
@@ -4371,13 +4393,17 @@
       };
       const map1Stages = CONFIG.stages.filter(s => (s.map_id || 1) === 1).map(renderStageCard).join('');
       const map2Stages = CONFIG.stages.filter(s => (s.map_id || 1) === 2).map(renderStageCard).join('');
-      const gymsHtml = CONFIG.gyms.map(g => `
-        <div class="sub-card" style="border-color:#ef4444;">
-          <div style="font-weight:800;color:#fde047;">${g.name}</div>
+      const gymsHtml = CONFIG.gyms.map(g => {
+        const gMap = g.map_id || 1;
+        const lockedG = gMap === 2 && !canEnterMap2().ok;
+        return `
+        <div class="sub-card" style="border-color:${gMap === 2 ? '#f59e0b' : '#ef4444'};${lockedG ? 'opacity:0.65;' : ''}">
+          <div style="font-weight:800;color:#fde047;">${g.name} <span class="tag" style="background:${gMap === 2 ? '#b45309' : '#15803d'};">${gMap === 2 ? '中手村' : '新手村'}</span></div>
           <div style="font-size:12px;color:#cbd5e1;">${g.subtitle}</div>
-          <button onclick="activeMapId=1; switchMode('map'); warpTo(${g.map_x}, ${g.map_y}); closeModal('stages-overlay')" style="background:#ef4444;color:#fff;padding:6px 10px;width:100%;">傳送至道館</button>
+          <button onclick="if(${gMap}===2){const c=canEnterMap2();if(!c.ok){alert('🔒 請先完成新手村全部關卡達 '+c.reqPct+'% 以上再前往中手村道館！');return;}} activeMapId=${gMap}; switchMode('map'); warpTo(${g.map_x}, ${g.map_y}); closeModal('stages-overlay')" style="background:${lockedG ? '#475569' : '#ef4444'};color:#fff;padding:6px 10px;width:100%;">${lockedG ? '🔒 需解鎖中手村' : '傳送至道館'}</button>
         </div>
-      `).join('');
+      `;
+      }).join('');
 
       body.innerHTML = `
         <h3 style="margin:6px 0;">🏟️ 多人合作道館</h3>
