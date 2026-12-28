@@ -1160,7 +1160,7 @@
       document.getElementById('starter-overlay').classList.remove('hidden');
       const grid = document.getElementById('starter-grid');
       grid.innerHTML = '';
-      for (const pet of Object.values(CONFIG.pets).filter(p => !p.rarity || p.rarity === 'normal')) {
+      for (const pet of Object.values(CONFIG.pets).filter(p => (!p.rarity || p.rarity === 'normal') && !p.catch_only)) {
         const card = document.createElement('div');
         card.className = 'sub-card';
         const cid = `starter-${pet.id}`;
@@ -2838,7 +2838,7 @@
 
       const pc = document.getElementById('player-battle-canvas');
       pc.getContext('2d').clearRect(0, 0, 230, 230);
-      drawPetSprite(pc.getContext('2d'), p.sprite, 115, 115, 180, false, 0, STUDENT.equipped);
+      drawPetSprite(pc.getContext('2d'), p.sprite, 115, 115, 180, false, 0, STUDENT.equipped, 'up');
 
       updateBattleBars();
       updateBattleBallStrip();
@@ -2954,7 +2954,7 @@
         document.getElementById('b-player-skill').textContent = p.ult_unlocked ? `${p.ult_icon} ${p.ult_name} (終極)` : `${p.skill_icon} ${p.skill_name}`;
         const pc = document.getElementById('player-battle-canvas');
         pc.getContext('2d').clearRect(0, 0, 230, 230);
-        drawPetSprite(pc.getContext('2d'), p.sprite, 115, 115, 180, false, 0, STUDENT.equipped);
+        drawPetSprite(pc.getContext('2d'), p.sprite, 115, 115, 180, false, 0, STUDENT.equipped, 'up');
         updateBattleBars();
         document.getElementById('b-feedback').style.color = '#0284c7';
         document.getElementById('b-feedback').textContent = `✨ 就決定是你了！【${p.name}】登場出戰！`;
@@ -3090,6 +3090,49 @@
             if (Math.random() < 0.30) { bs.enemyFrozen = true; skillMsg = ' 🌪️【空中爆破】1.55 倍風暴＋吹飛對手！'; }
             else skillMsg = ' 🌪️【空中爆破】1.55 倍銀翼衝擊！';
           }
+        } else if (p.pet_id === 'bulba_seed') {
+          const heal = Math.max(6, Math.round(dmg * 0.3));
+          bs.playerHp = Math.min(bs.playerMaxHp, bs.playerHp + heal);
+          skillMsg = ` 🌿【陽光烈焰】吸取 ${heal} HP！`;
+        } else if (p.pet_id === 'char_lizard' && bs.streak % 3 === 0) {
+          dmg = Math.round(dmg * 2.2);
+          skillMsg = ' 🔥【爆炎龍息】2.2 倍龍炎大招！';
+        } else if (p.pet_id === 'squirtle_shell') {
+          bs.playerHp = Math.min(bs.playerMaxHp, bs.playerHp + 12);
+          skillMsg = ' 💧【水砲連擊】回復 12 HP！';
+        } else if (p.pet_id === 'pidgy_sky' && Math.random() < 0.35) {
+          const bonus = Math.round(dmg * 0.5);
+          dmg += bonus;
+          skillMsg = ` 🌪️【神速暴風】追加 ${bonus} 傷害！`;
+        } else if (p.pet_id === 'abra_psy' && bs.correctCount % 2 === 0) {
+          dmg = Math.round(dmg * 1.45);
+          skillMsg = ' 🔮【精神強念】念力爆發 1.45 倍傷害！';
+        } else if (p.pet_id === 'gastly_ghost') {
+          dmg = Math.round(dmg * 1.3);
+          if (Math.random() < 0.25) { bs.enemyFrozen = true; skillMsg = ' 👻【暗影球】+30% 傷害＋驚嚇對手！'; }
+          else skillMsg = ' 👻【暗影球】+30% 幽靈傷害！';
+        } else if (p.pet_id === 'scyther_blade') {
+          dmg = Math.round(dmg * 1.45);
+          skillMsg = ' ⚔️【連斬居合】雙鐮刀 1.45 倍斬擊！';
+        } else if (p.pet_id === 'pinsir_horn') {
+          dmg = Math.round(dmg * 1.4);
+          skillMsg = ' 🪲【剪刀斷頭台】破甲 1.4 倍傷害！';
+        } else if (p.pet_id === 'gyarados_sea') {
+          if (bs.streak % 2 === 0) {
+            dmg = Math.round(dmg * 1.55);
+            bs.playerHp = Math.min(bs.playerMaxHp, bs.playerHp + 10);
+            skillMsg = ' 🌊【狂暴破壞光】1.55 倍海龍怒濤＋回復 10 HP！';
+          } else {
+            dmg = Math.round(dmg * 1.25);
+            skillMsg = ' 🌊【狂暴破壞光】+25% 海龍傷害！';
+          }
+        } else if (p.pet_id === 'lapras_sea') {
+          bs.playerHp = Math.min(bs.playerMaxHp, bs.playerHp + 15);
+          if (bs.correctCount % 2 === 0) { bs.enemyFrozen = true; skillMsg = ' ❄️【極光冰束】回復 15 HP＋冰凍對手！'; }
+          else skillMsg = ' ❄️【極光冰束】回復 15 HP！';
+        } else if (p.pet_id === 'aerodactyl_wing') {
+          dmg = Math.round(dmg * 1.45);
+          skillMsg = ' 🪨【原始岩石崩】1.45 倍太古重擊！';
         }
 
         bs.enemyHp = Math.max(0, bs.enemyHp - dmg);
@@ -3120,6 +3163,9 @@
         } else if (p.pet_id === 'ocean_whale') {
           dmg = Math.max(3, Math.round(dmg * 0.6));
           skillMsg = ' 🛡️【深海護盾】減傷 40%！';
+        } else if (p.pet_id === 'squirtle_shell') {
+          dmg = Math.max(3, Math.round(dmg * 0.65));
+          skillMsg = ' 🛡️【水盾防禦】減傷 35%！';
         } else if (p.pet_id === 'rock_golem') {
           bs.enemyHp = Math.max(0, bs.enemyHp - 15);
           if (bs.catchablePetId && !bs.catchOffered && bs.enemyHp <= 0) {
@@ -3547,7 +3593,7 @@
       if (STUDENT && STUDENT.pet) {
         const pBob = Math.sin(t * 5) * 2;
         const px = 140, py = H - 72 + pBob;
-        drawPetSprite(ctx, STUDENT.pet.sprite, px, py, 82, true, 0, STUDENT.equipped);
+        drawPetSprite(ctx, STUDENT.pet.sprite, px, py, 82, false, 0, STUDENT.equipped, 'up');
         ctx.font = 'bold 13px sans-serif';
         ctx.textAlign = 'center';
         ctx.fillStyle = '#fde047';

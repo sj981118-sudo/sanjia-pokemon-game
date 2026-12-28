@@ -69,6 +69,11 @@ function pxBox(ctx, x, y, w, h, fill, outline = '#334155', s = 1) {
   px(ctx, x, y, w, h, fill, s);
 }
 
+const gen1FrontSheet = new Image();
+gen1FrontSheet.src = '/static/gen1_front.png';
+const gen1BackSheet = new Image();
+gen1BackSheet.src = '/static/gen1_back.png';
+
 export function drawPetSprite(ctx, spriteId, cx, cy, size = 64, flip = false, bob = 0, equipped = [], dir = 'down') {
   ctx.save();
   ctx.translate(cx, cy + bob);
@@ -146,7 +151,21 @@ export function drawPetSprite(ctx, spriteId, cx, cy, size = 64, flip = false, bo
     }
   }
 
-  if (family === 'flame') {
+  if (family === 'gen1') {
+    const dex = Math.max(1, Math.min(151, stage));
+    const idx = dex - 1;
+    const col = idx % 16;
+    const row = Math.floor(idx / 16);
+    const useBack = dir === 'up';
+    const sheet = useBack ? gen1BackSheet : gen1FrontSheet;
+    if (sheet.complete && sheet.naturalWidth > 0) {
+      ctx.save();
+      if (useBack && effectiveFlip) ctx.scale(-1, 1);
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(sheet, col * 48, row * 48, 48, 48, -size / 2, -size / 2, size, size);
+      ctx.restore();
+    }
+  } else if (family === 'flame') {
     // Ears
     px(ctx, ox + 3, oy + 2 - (stage - 1), 2, 3 + (stage - 1), pal.dark, s);
     px(ctx, ox + 11, oy + 2 - (stage - 1), 2, 3 + (stage - 1), pal.dark, s);
@@ -632,7 +651,21 @@ export function drawPetSprite(ctx, spriteId, cx, cy, size = 64, flip = false, bo
   f(9.5, 11.5, 1.5, 0.5, 'rgba(0,0,0,0.22)');
   f(9.0, 12.0, 2.0, 0.5, 'rgba(0,0,0,0.22)');
 
-  if (family === 'flame') {
+  if (family === 'gen1') {
+    const dex = Math.max(1, Math.min(151, stage));
+    const idx = dex - 1;
+    const col = idx % 16;
+    const row = Math.floor(idx / 16);
+    const useBack = dir === 'up';
+    const sheet = useBack ? gen1BackSheet : gen1FrontSheet;
+    if (sheet.complete && sheet.naturalWidth > 0) {
+      ctx.save();
+      if (useBack && effectiveFlip) ctx.scale(-1, 1);
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(sheet, col * 48, row * 48, 48, 48, -size / 2, -size / 2, size, size);
+      ctx.restore();
+    }
+  } else if (family === 'flame') {
     f(4.5, 4.5, 1, 0.5, '#fef08a'); f(6, 5, 1.5, 0.5, pal.light);
     f(4.5, 7.5, 1, 0.5, '#fb7185'); f(10.5, 7.5, 1, 0.5, '#fb7185'); // blush
     f(6.5, 10.5, 1, 0.5, '#fff'); f(7, 11.5, 2, 0.5, pal.accent); // belly fur
@@ -692,7 +725,7 @@ export function drawPetSprite(ctx, spriteId, cx, cy, size = 64, flip = false, bo
   }
 
   // Back-view overlay when companion pet is facing away ('up') with the player
-  if (dir === 'up') {
+  if (dir === 'up' && family !== 'gen1') {
     const backColMap = {
       kyogre: '#1d4ed8', groudon: '#b91c1c', lugia: '#e2e8f0',
       metagross: '#0284c7', tyranitar: '#4d7c0f', dragonite: '#d97706',
