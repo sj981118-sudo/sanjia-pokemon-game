@@ -588,6 +588,78 @@ export function drawPetSprite(ctx, spriteId, cx, cy, size = 64, flip = false, bo
     px(ctx, ox + 7, oy + 0, 2, 2, '#1e40af', s);
     pxBox(ctx, ox + 4, oy + 13, 3, 2, '#cbd5e1', '#0f172a', s);
     pxBox(ctx, ox + 9, oy + 13, 3, 2, '#cbd5e1', '#0f172a', s);
+  } else if (family === 'rayquaza') {
+    // 翡翠裂空龍 (emerald serpentine dragon, golden rings/streamers, crimson fin trim)
+    pxBox(ctx, ox + 1, oy + 4, 3, 3, '#10b981', '#0f172a', s); // left wing fin
+    pxBox(ctx, ox + 12, oy + 4, 3, 3, '#10b981', '#0f172a', s); // right wing fin
+    px(ctx, ox + 1, oy + 6.2, 2.5, 0.8, '#ef4444', s);
+    px(ctx, ox + 12.5, oy + 6.2, 2.5, 0.8, '#ef4444', s);
+    // Serpentine coiled body
+    pxBox(ctx, ox + 4, oy + 6, 8, 5, '#059669', '#0f172a', s);
+    pxBox(ctx, ox + 3, oy + 10, 10, 4, '#047857', '#0f172a', s);
+    px(ctx, ox + 5, oy + 7, 6, 1.5, '#facc15', s); // golden chest ring
+    px(ctx, ox + 4, oy + 11.2, 8, 1.4, '#facc15', s); // lower golden ring
+    // Dragon head + horns + golden whisker streamers
+    pxBox(ctx, ox + 5, oy + 1, 6, 5, '#10b981', '#0f172a', s);
+    px(ctx, ox + 4, oy + 0, 2, 2, '#facc15', s);
+    px(ctx, ox + 10, oy + 0, 2, 2, '#facc15', s);
+    px(ctx, ox + 1, oy + 2, 2, 1, '#fde047', s);
+    px(ctx, ox + 13, oy + 2, 2, 1, '#fde047', s);
+    if (!isBack) {
+      px(ctx, ox + 6, oy + 3, 1.5, 1.2, '#fde047', s);
+      px(ctx, ox + 8.5, oy + 3, 1.5, 1.2, '#fde047', s);
+      px(ctx, ox + 6.5, oy + 4.8, 3, 1, '#ef4444', s);
+    } else {
+      px(ctx, ox + 7, oy + 2, 2, 9, '#065f46', s);
+      px(ctx, ox + 7.4, oy + 3, 1.2, 7, '#facc15', s);
+    }
+  } else if (family === 'dialga') {
+    // 星鑽時空龍 (deep navy armored dragon, silver back crest & glowing cyan chest diamond)
+    pxBox(ctx, ox + 2, oy + 3, 3, 5, '#cbd5e1', '#0f172a', s); // left silver fin
+    pxBox(ctx, ox + 11, oy + 3, 3, 5, '#cbd5e1', '#0f172a', s); // right silver fin
+    pxBox(ctx, ox + 3, oy + 6, 10, 6, '#1e3a8a', '#0f172a', s); // torso
+    px(ctx, ox + 4, oy + 6.5, 8, 1.2, '#38bdf8', s); // cyan stripe
+    pxBox(ctx, ox + 5, oy + 1, 6, 5, '#1e40af', '#0f172a', s); // head
+    px(ctx, ox + 7, oy + 0, 2, 2.5, '#e2e8f0', s); // silver head crest
+    if (!isBack) {
+      pxBox(ctx, ox + 6.5, oy + 7.5, 3, 3, '#38bdf8', '#f8fafc', s); // chest diamond!
+      px(ctx, ox + 6, oy + 3, 1.4, 1.2, '#ef4444', s);
+      px(ctx, ox + 8.6, oy + 3, 1.4, 1.2, '#ef4444', s);
+    } else {
+      px(ctx, ox + 6.5, oy + 4, 3, 6, '#94a3b8', s);
+    }
+    pxBox(ctx, ox + 4, oy + 12, 3, 3, '#172554', '#0f172a', s);
+    pxBox(ctx, ox + 9, oy + 12, 3, 3, '#172554', '#0f172a', s);
+    px(ctx, ox + 4.5, oy + 14, 2, 1, '#cbd5e1', s);
+    px(ctx, ox + 9.5, oy + 14, 2, 1, '#cbd5e1', s);
+  } else if (family === 'arceus') {
+    // 創世宇宙神 (pure white cosmic deity, golden wheel with emerald gems, tall head crest)
+    // Golden cosmic wheel behind/around torso
+    pxBox(ctx, ox + 1, oy + 5, 14, 6, '#eab308', '#0f172a', s);
+    px(ctx, ox + 2, oy + 6, 12, 4, '#fef08a', s);
+    px(ctx, ox + 1.5, oy + 5.5, 1.5, 1.5, '#10b981', s); // wheel emerald gem
+    px(ctx, ox + 13, oy + 5.5, 1.5, 1.5, '#10b981', s);
+    px(ctx, ox + 1.5, oy + 9, 1.5, 1.5, '#10b981', s);
+    px(ctx, ox + 13, oy + 9, 1.5, 1.5, '#10b981', s);
+    // White & slate body
+    pxBox(ctx, ox + 4, oy + 5, 8, 7, '#f8fafc', '#0f172a', s);
+    px(ctx, ox + 6, oy + 7, 4, 3, '#334155', s); // dark slate underbelly
+    // Tall noble head + sweeping crest
+    pxBox(ctx, ox + 5.5, oy + 0.5, 5, 5, '#f8fafc', '#0f172a', s);
+    px(ctx, ox + 7, oy + 0, 4, 1.5, '#e2e8f0', s);
+    if (!isBack) {
+      px(ctx, ox + 6, oy + 2.2, 4, 2, '#334155', s);
+      px(ctx, ox + 6.5, oy + 2.8, 1, 1, '#ef4444', s);
+      px(ctx, ox + 8.5, oy + 2.8, 1, 1, '#ef4444', s);
+      px(ctx, ox + 7.5, oy + 1.2, 1, 1.2, '#facc15', s); // forehead gold crest
+    } else {
+      px(ctx, ox + 6.5, oy + 1.5, 3, 3, '#cbd5e1', s);
+    }
+    // Slender white legs + golden hooves
+    pxBox(ctx, ox + 4.5, oy + 12, 2.5, 3, '#f8fafc', '#0f172a', s);
+    pxBox(ctx, ox + 9, oy + 12, 2.5, 3, '#f8fafc', '#0f172a', s);
+    px(ctx, ox + 4.5, oy + 14, 2.5, 1, '#facc15', s);
+    px(ctx, ox + 9, oy + 14, 2.5, 1, '#facc15', s);
   } else if (family === 'metagross') {
     // 星鋼巨蟹 (modeled after 傳奇寶可夢的圖鑑.jpg: steel-blue disc, silver X, 4 legs, red eyes)
     pxBox(ctx, ox + 1, oy + 7, 3, 5, '#0369a1', '#0f172a', s);
@@ -979,6 +1051,16 @@ export function drawPetSprite(ctx, spriteId, cx, cy, size = 64, flip = false, bo
     f(1, 4.5, 3, 0.5, '#fff'); f(12, 4.5, 3, 0.5, '#fff');
     f(1, 6, 3.5, 0.5, '#e2e8f0'); f(11.5, 6, 3.5, 0.5, '#e2e8f0');
     f(6.5, 8.5, 1.5, 0.5, '#93c5fd'); f(8, 10, 1.5, 0.5, '#1d4ed8');
+  } else if (family === 'rayquaza') {
+    f(5.5, 1.5, 3, 0.5, '#6ee7b7'); f(5, 7.2, 6, 0.5, '#fef08a');
+    f(4.5, 11.4, 7, 0.5, '#fde047'); f(1.5, 4.5, 1.5, 0.5, '#34d399'); f(13, 4.5, 1.5, 0.5, '#34d399');
+  } else if (family === 'dialga') {
+    f(6, 1.5, 2.5, 0.5, '#93c5fd'); f(2.5, 4, 1.5, 0.5, '#fff'); f(12, 4, 1.5, 0.5, '#fff');
+    f(7, 8, 2, 0.5, '#e0f2fe'); f(4.5, 6.8, 7, 0.5, '#7dd3fc');
+  } else if (family === 'arceus') {
+    f(6, 1, 2.5, 0.5, '#fff'); f(5, 5.5, 6, 0.5, '#fff');
+    f(2, 6.2, 1.5, 0.5, '#fef9c3'); f(12.5, 6.2, 1.5, 0.5, '#fef9c3');
+    f(7, 4.5, 2, 0.5, '#facc15');
   } else if (family === 'metagross') {
     f(5, 3.5, 2.5, 0.5, '#bae6fd'); f(8.5, 3.5, 2, 0.5, '#7dd3fc');
     f(5.5, 4.5, 1, 0.5, '#fff'); f(9.5, 4.5, 1, 0.5, '#fff'); // silver X glint

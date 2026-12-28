@@ -1416,7 +1416,7 @@
       mctx.fillStyle = '#334155'; mctx.fillRect(pedX - 44, pedY - 22, 88, 48);
       mctx.fillStyle = '#facc15'; mctx.fillRect(pedX - 44, pedY - 22, 88, 6);
       mctx.fillStyle = '#1e293b'; mctx.fillRect(pedX - 38, pedY - 14, 76, 34);
-      const showcaseList = ['kyogre', 'groudon', 'lugia'];
+      const showcaseList = ['kyogre', 'groudon', 'lugia', 'rayquaza', 'dialga', 'arceus'];
       const showId = showcaseList[Math.floor(tSec / 3) % showcaseList.length];
       drawPetSprite(mctx, showId, pedX, pedY - 4 + Math.sin(tSec * 4) * 2, 46);
       mctx.font = 'bold 11px sans-serif'; mctx.textAlign = 'center';
@@ -2610,13 +2610,14 @@
         }
       } else if (currentInteract.type === 'showcase') {
         const owned = STUDENT.unlocked_pets || [];
-        const lines = ['kyogre', 'groudon', 'lugia'].map(id => {
+        const lines = ['kyogre', 'groudon', 'lugia', 'rayquaza', 'dialga', 'arceus'].map(id => {
           const p = CONFIG.pets[id];
           if (!p) return '';
           const has = owned.includes(id) ? '✅ 已獲得' : '🔒 未解鎖';
-          return `${has} 【${p.evolutions[0].name}】(${p.element}屬性・上限Lv.${p.max_level || 15})\n   技能：${p.skill_icon} ${p.skill_name} — ${p.skill_desc}\n   目標：${p.unlock_goal}（或在道館 3% 機率野生遇見）`;
+          const tier = p.rarity === 'cosmic' ? '🌌 宇宙級' : '🌟 傳說級';
+          return `${has} ${tier}【${p.evolutions[0].name}】(${p.element}屬性・上限Lv.${p.max_level || 15})\n   技能：${p.skill_icon} ${p.skill_name} — ${p.skill_desc}\n   目標：${p.unlock_goal}${p.rarity === 'cosmic' ? '' : '（或在道館 3% 機率野生遇見）'}`;
         }).join('\n\n');
-        alert(`🏆 傳說寶可夢展示台 🏆\n目前累積答對：${STUDENT.total_correct} 題｜徽章：${STUDENT.badges.length} 個｜通關：${Object.keys(STUDENT.cleared_stages).length} 關\n\n${lines}`);
+        alert(`🏆 傳說＆宇宙級寶可夢展示台 🏆\n目前累積答對：${STUDENT.total_correct} 題｜徽章：${STUDENT.badges.length} 個｜通關：${Object.keys(STUDENT.cleared_stages).length} 關\n\n${lines}`);
       } else if (currentInteract.type === 'house') {
         if (currentInteract.data.action === 'lobby') switchMode('lobby');
         else if (currentInteract.data.action === 'shop') openShopModal();
@@ -2749,6 +2750,9 @@
         machamp:     { type: 'slash',     c1: '#ef4444', c2: '#f472b6', c3: '#ffffff' }, // triple claw slash (images-4.jpeg)
         dragonite:   { type: 'dragon',    c1: '#d97706', c2: '#f59e0b', c3: '#fef08a' },
         salamence:   { type: 'slash',     c1: '#dc2626', c2: '#f43f5e', c3: '#ffffff' },
+        rayquaza:    { type: 'emerald_beam', c1: '#059669', c2: '#34d399', c3: '#facc15' },
+        dialga:      { type: 'spacetime',    c1: '#1d4ed8', c2: '#38bdf8', c3: '#e0f2fe' },
+        arceus:      { type: 'cosmic',       c1: '#eab308', c2: '#a855f7', c3: '#ffffff' },
       };
       return map[petId] || { type: 'fireball', c1: fallbackColor || '#dc2626', c2: '#f97316', c3: '#fef08a' };
     }
@@ -2889,6 +2893,76 @@
             ctx.strokeStyle = theme.c2;
             ctx.lineWidth = isCrit ? 7 : 4;
             ctx.stroke();
+            ctx.restore();
+          } else if (theme.type === 'emerald_beam') {
+            // Emerald-gold sky dragon spiral beam
+            ctx.save();
+            ctx.strokeStyle = theme.c1;
+            ctx.lineWidth = isCrit ? 22 : 14;
+            ctx.lineCap = 'round';
+            ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(cx, cy); ctx.stroke();
+            ctx.strokeStyle = theme.c2;
+            ctx.lineWidth = isCrit ? 10 : 6;
+            ctx.stroke();
+            ctx.strokeStyle = theme.c3;
+            ctx.lineWidth = 3;
+            ctx.beginPath();
+            for (let k = 0; k <= 10; k++) {
+              const t = k / 10;
+              const bx = sx + (cx - sx) * t;
+              const by = sy + (cy - sy) * t + Math.sin(t * 10 + frame * 0.6) * 14;
+              if (k === 0) ctx.moveTo(bx, by); else ctx.lineTo(bx, by);
+            }
+            ctx.stroke();
+            ctx.restore();
+          } else if (theme.type === 'spacetime') {
+            // Rotating spacetime diamond clockwork + cyan energy lance
+            ctx.save();
+            ctx.strokeStyle = theme.c1;
+            ctx.lineWidth = isCrit ? 14 : 9;
+            ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(cx, cy); ctx.stroke();
+            ctx.strokeStyle = theme.c2;
+            ctx.lineWidth = 4;
+            ctx.stroke();
+            ctx.translate(tx, ty);
+            ctx.rotate(frame * 0.25);
+            ctx.strokeStyle = theme.c3;
+            ctx.lineWidth = 3;
+            const dR = (isCrit ? 34 : 24) * prog;
+            ctx.strokeRect(-dR, -dR, dR * 2, dR * 2);
+            ctx.rotate(Math.PI / 4);
+            ctx.strokeStyle = theme.c2;
+            ctx.strokeRect(-dR * 0.85, -dR * 0.85, dR * 1.7, dR * 1.7);
+            ctx.restore();
+          } else if (theme.type === 'cosmic') {
+            // Arceus Cosmic Judgment: prism aurora rays + golden star wheel + supernova!
+            ctx.save();
+            const cols = ['#facc15', '#f472b6', '#a855f7', '#38bdf8', '#4ade80'];
+            for (let r = 0; r < cols.length; r++) {
+              ctx.strokeStyle = cols[r];
+              ctx.globalAlpha = 0.85;
+              ctx.lineWidth = isCrit ? 6 : 4;
+              ctx.beginPath();
+              ctx.moveTo(sx, sy);
+              ctx.quadraticCurveTo((sx + tx) / 2 + (r - 2) * 26, (sy + ty) / 2 - 50 + r * 18, cx, cy);
+              ctx.stroke();
+            }
+            // Golden cosmic wheel at target
+            ctx.translate(tx, ty);
+            ctx.rotate(frame * 0.3);
+            ctx.strokeStyle = '#facc15';
+            ctx.lineWidth = isCrit ? 6 : 4;
+            const cR = (isCrit ? 44 : 30) * prog;
+            ctx.beginPath(); ctx.arc(0, 0, cR, 0, Math.PI * 2); ctx.stroke();
+            for (let g = 0; g < 4; g++) {
+              const ga = (Math.PI / 2) * g;
+              ctx.fillStyle = '#10b981';
+              ctx.beginPath(); ctx.arc(Math.cos(ga) * cR, Math.sin(ga) * cR, 5, 0, Math.PI * 2); ctx.fill();
+            }
+            // Star cross flash
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(-cR * 1.2, -3, cR * 2.4, 6);
+            ctx.fillRect(-3, -cR * 1.2, 6, cR * 2.4);
             ctx.restore();
           } else {
             ctx.fillStyle = theme.c1;
@@ -3252,7 +3326,8 @@
       if (correct) {
         bs.correctCount++;
         bs.streak++;
-        const isCrit = Math.random() * 100 < p.crit_pct;
+        const effCritPct = p.crit_pct + (p.pet_id === 'rayquaza' ? 20 : (p.pet_id === 'arceus' && p.skill_lv10_unlocked ? 25 : 0));
+        const isCrit = Math.random() * 100 < effCritPct;
         let dmg = Math.max(22, Math.round((p.atk * 0.85) * (isCrit ? 1.5 : 1.0)));
         let skillMsg = '';
 
@@ -3327,6 +3402,44 @@
             if (Math.random() < 0.30) { bs.enemyFrozen = true; skillMsg = ' 🌪️【空中爆破】1.55 倍風暴＋吹飛對手！'; }
             else skillMsg = ' 🌪️【空中爆破】1.55 倍銀翼衝擊！';
           }
+        } else if (p.pet_id === 'rayquaza') {
+          if (p.ult_unlocked) {
+            dmg = Math.round(dmg * 2.55);
+            bs.enemyFrozen = true;
+            skillMsg = ' 🌠【Lv.15 終極大招・蒼穹裂空】2.55 倍翡翠星隕＋100% 震撼冰凍！';
+          } else {
+            dmg = Math.round(dmg * 1.65);
+            skillMsg = ' 🐉【畫龍點睛】傳說翡翠龍破 1.65 倍傷害（暴擊率 +20%）！';
+          }
+        } else if (p.pet_id === 'dialga') {
+          if (p.ult_unlocked) {
+            dmg = Math.round(dmg * 2.6);
+            bs.playerHp = Math.min(bs.playerMaxHp, bs.playerHp + 30);
+            skillMsg = ' 💎【Lv.15 終極大招・永恆星鑽】2.6 倍時空崩解＋回復 30 HP！';
+          } else {
+            dmg = Math.round(dmg * 1.6);
+            skillMsg = ' ⏳【時光咆哮】傳說時空震盪 1.6 倍傷害！';
+          }
+        } else if (p.pet_id === 'arceus') {
+          if (p.ult_unlocked) {
+            dmg = Math.round(dmg * 3.2) + 45;
+            bs.enemyFrozen = true;
+            bs.playerHp = Math.min(bs.playerMaxHp, bs.playerHp + 60);
+            skillMsg = ' ☀️【Lv.20 宇宙終極大招・創世終焉裁決】3.2 倍神罰＋45 真實傷害＋100% 凍結＋回復 60 HP！';
+          } else if (p.skill_lv15_unlocked) {
+            dmg = Math.round(dmg * 2.5);
+            bs.enemyFrozen = true;
+            bs.playerHp = Math.min(bs.playerMaxHp, bs.playerHp + 35);
+            skillMsg = ' 🌌【Lv.15 超越技・次元裂空制裁】2.5 倍次元審判＋100% 凍結＋回復 35 HP！';
+          } else if (p.skill_lv10_unlocked) {
+            dmg = Math.round(dmg * 2.1);
+            bs.playerHp = Math.min(bs.playerMaxHp, bs.playerHp + 25);
+            skillMsg = ' 🌟【Lv.10 覺醒技・萬象星環審判】2.1 倍星環傷害＋暴擊 +25%＋回復 25 HP！';
+          } else {
+            dmg = Math.round(dmg * 1.8);
+            bs.playerHp = Math.min(bs.playerMaxHp, bs.playerHp + 20);
+            skillMsg = ' ✨【星辰光輪】宇宙級 1.8 倍神聖傷害＋回復 20 HP！';
+          }
         } else if (p.pet_id === 'bulba_seed') {
           dmg = Math.round(dmg * 1.15);
           const heal = Math.max(8, Math.round(bs.playerMaxHp * 0.08));
@@ -3387,8 +3500,12 @@
         if (bs.catchablePetId && !bs.catchOffered && bs.enemyHp <= 0) {
           bs.enemyHp = 1;
         }
-        const vfxPet = p.ult_unlocked ? { ...p, skill_name: p.ult_name, skill_icon: p.ult_icon } : p;
-        playAttackVFX(true, p.color || '#facc15', dmg, isCrit || p.ult_unlocked, vfxPet);
+        const vfxPet = p.ult_unlocked
+          ? { ...p, skill_name: p.ult_name, skill_icon: p.ult_icon }
+          : (p.skill_lv15_unlocked
+            ? { ...p, skill_name: p.skill_lv15_name, skill_icon: p.skill_lv15_icon }
+            : (p.skill_lv10_unlocked ? { ...p, skill_name: p.skill_lv10_name, skill_icon: p.skill_lv10_icon } : p));
+        playAttackVFX(true, p.color || '#facc15', dmg, isCrit || p.ult_unlocked || p.rarity === 'cosmic', vfxPet);
         document.getElementById('enemy-battle-canvas').classList.add('shake');
         setTimeout(() => document.getElementById('enemy-battle-canvas').classList.remove('shake'), 400);
         let extra = '';
@@ -3416,6 +3533,9 @@
           if (bs.catchablePetId && !bs.catchOffered && bs.enemyHp <= 0) bs.enemyHp = 1;
           skillMsg = ' 🛡️【鎮海雙砲反制】減傷 45%＋水壓反彈 25 傷害！';
           if (bs.enemyHp <= 0) bs.monstersDefeated++;
+        } else if (p.pet_id === 'dialga') {
+          dmg = Math.max(3, Math.round(dmg * 0.45));
+          skillMsg = ' ⏳【時空壁壘】減傷 55%！';
         } else if (p.pet_id === 'rock_golem') {
           bs.enemyHp = Math.max(0, bs.enemyHp - 15);
           if (bs.catchablePetId && !bs.catchOffered && bs.enemyHp <= 0) {
@@ -3558,7 +3678,7 @@
     function openCatchPanel() {
       const bs = battleState;
       const petDef = CONFIG.pets[bs.catchablePetId];
-      const rarityLabel = petDef.rarity === 'legendary' ? '🌟 傳說寶可夢' : (petDef.rarity === 'rare' ? '✨ 稀有寶可夢' : '野生寶可夢');
+      const rarityLabel = petDef.rarity === 'cosmic' ? '🌌 宇宙級寶可夢' : (petDef.rarity === 'legendary' ? '🌟 傳說寶可夢' : (petDef.rarity === 'rare' ? '✨ 稀有寶可夢' : '野生寶可夢'));
       document.getElementById('catch-target-desc').textContent = `${rarityLabel}・${petDef.evolutions[0].name}（${petDef.element}屬性）`;
       document.getElementById('catch-status-txt').textContent = '抓準光圈縮小的時機，點擊下方精靈球丟出收服！';
       document.getElementById('catch-skip-btn').disabled = false;
@@ -3568,7 +3688,9 @@
       ballsDiv.innerHTML = '';
       for (const b of Object.values(CONFIG.balls)) {
         const count = (STUDENT.balls && STUDENT.balls[b.id]) || 0;
-        const rate = petDef.rarity === 'legendary' ? (b.legend_rate || b.rate) : (petDef.rarity === 'rare' ? (b.rare_rate || b.rate) : b.rate);
+        const rate = petDef.rarity === 'cosmic'
+          ? Math.max(1, Math.floor((b.legend_rate || b.rate) / 3))
+          : (petDef.rarity === 'legendary' ? (b.legend_rate || b.rate) : (petDef.rarity === 'rare' ? (b.rare_rate || b.rate) : b.rate));
         const btn = document.createElement('button');
         btn.disabled = count <= 0;
         btn.style.cssText = `background:${count > 0 ? '#0f172a' : '#334155'};border:2px solid #facc15;color:#fff;padding:8px 6px;opacity:${count > 0 ? 1 : 0.5};`;
@@ -4066,7 +4188,7 @@
     window.closeModal = (id) => document.getElementById(id).classList.add('hidden');
 
     function sortPetsByRarity(petIds) {
-      const rank = { normal: 0, rare: 1, legendary: 2 };
+      const rank = { normal: 0, rare: 1, legendary: 2, cosmic: 3 };
       return [...(petIds || [])].sort((a, b) => {
         const ra = rank[(CONFIG.pets[a] && CONFIG.pets[a].rarity) || 'normal'] ?? 0;
         const rb = rank[(CONFIG.pets[b] && CONFIG.pets[b].rarity) || 'normal'] ?? 0;
@@ -4210,9 +4332,19 @@
             <div style="margin-top:6px;font-size:13px;color:#38bdf8;">
               ${p.skill_icon} 專屬技能【<b>${p.skill_name}</b>】：${p.skill_desc}
             </div>
+            ${p.skill_lv10_name ? `
+              <div style="margin-top:4px;font-size:13px;color:${p.skill_lv10_unlocked ? '#4ade80' : '#94a3b8'};">
+                ${p.skill_lv10_unlocked ? '🔓' : '🔒'} Lv.10 覺醒技【<b>${p.skill_lv10_icon} ${p.skill_lv10_name}</b>】：${p.skill_lv10_desc}
+              </div>
+            ` : ''}
+            ${p.skill_lv15_name ? `
+              <div style="margin-top:4px;font-size:13px;color:${p.skill_lv15_unlocked ? '#c084fc' : '#94a3b8'};">
+                ${p.skill_lv15_unlocked ? '🔓' : '🔒'} Lv.15 超越技【<b>${p.skill_lv15_icon} ${p.skill_lv15_name}</b>】：${p.skill_lv15_desc}
+              </div>
+            ` : ''}
             ${p.ult_name ? `
               <div style="margin-top:4px;font-size:13px;color:${p.ult_unlocked ? '#facc15' : '#94a3b8'};">
-                ${p.ult_unlocked ? '🔓' : '🔒'} Lv.15 終極大招【<b>${p.ult_icon} ${p.ult_name}</b>】：${p.ult_desc}
+                ${p.ult_unlocked ? '🔓' : '🔒'} Lv.${p.ult_min_level || 15} 終極大招【<b>${p.ult_icon} ${p.ult_name}</b>】：${p.ult_desc}
               </div>
             ` : ''}
             <div style="margin-top:6px;font-size:13px;color:#fde047;">
