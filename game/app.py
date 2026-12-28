@@ -166,6 +166,7 @@ def init_db():
             room_owned_json TEXT NOT NULL DEFAULT '[]',
             room_placed_json TEXT NOT NULL DEFAULT '[]',
             cleared_stages_json TEXT NOT NULL DEFAULT '{}',
+            stage_pcts_json TEXT NOT NULL DEFAULT '{}',
             opened_chests_json TEXT NOT NULL DEFAULT '[]',
             badges_json TEXT NOT NULL DEFAULT '[]',
             pos_x INTEGER NOT NULL DEFAULT 18,
@@ -188,6 +189,8 @@ def init_db():
         cur.execute("ALTER TABLE students ADD COLUMN total_correct INTEGER NOT NULL DEFAULT 0")
     if "unlocked_pets_json" not in existing_cols:
         cur.execute("ALTER TABLE students ADD COLUMN unlocked_pets_json TEXT NOT NULL DEFAULT '[]'")
+    if "stage_pcts_json" not in existing_cols:
+        cur.execute("ALTER TABLE students ADD COLUMN stage_pcts_json TEXT NOT NULL DEFAULT '{}'")
     if "balls_json" not in existing_cols:
         cur.execute("ALTER TABLE students ADD COLUMN balls_json TEXT NOT NULL DEFAULT '{\"poke_ball\": 1, \"great_ball\": 0, \"master_ball\": 0}'")
     if "pet_exps_json" not in existing_cols:
@@ -396,6 +399,16 @@ def serialize_student(row: sqlite3.Row) -> dict:
     today = datetime.date.today()
     current_week = f"{today.isocalendar()[0]}-W{today.isocalendar()[1]:02d}"
     last_claim = row["last_weekly_claim"] if "last_weekly_claim" in row.keys() else None
+    stage_pcts = json.loads(row["stage_pcts_json"]) if ("stage_pcts_json" in row.keys() and row["stage_pcts_json"]) else {}
+    seat_no = row["seat_no"]
+    if seat_no in (15, 16):
+        map2_required_pct = 0
+    elif seat_no in (1, 2, 4, 8, 10, 14):
+        map2_required_pct = 60
+    else:
+        map2_required_pct = 85
+    map1_ids = [s["id"] for s in STAGES if s.get("map_id", 1) == 1]
+    map2_unlocked = (map2_required_pct == 0) or all(stage_pcts.get(sid, 0) >= map2_required_pct for sid in map1_ids)
     return {
         "id": row["id"],
         "seat_no": row["seat_no"],
@@ -416,6 +429,9 @@ def serialize_student(row: sqlite3.Row) -> dict:
         "room_owned": room_owned,
         "room_placed": room_placed,
         "cleared_stages": cleared,
+        "stage_pcts": stage_pcts,
+        "map2_required_pct": map2_required_pct,
+        "map2_unlocked": map2_unlocked,
         "opened_chests": chests,
         "badges": badges,
         "pos_x": row["pos_x"],
@@ -1357,6 +1373,9 @@ async def complete_stage(req: StageCompleteReq):
 
     inventory = json.loads(row["inventory_json"])
     cleared = json.loads(row["cleared_stages_json"])
+    stage_pcts = json.loads(row["stage_pcts_json"]) if ("stage_pcts_json" in row.keys() and row["stage_pcts_json"]) else {}
+    pct = int(round(req.correct_count * 100 / max(1, req.total_count)))
+    stage_pcts[req.stage_id] = max(stage_pcts.get(req.stage_id, 0), pct)
     dropped_item = None
 
     if req.won:
@@ -1374,10 +1393,10 @@ async def complete_stage(req: StageCompleteReq):
     conn.execute(
         """
         UPDATE students
-        SET pet_exp = ?, pet_exps_json = ?, unlocked_pets_json = ?, total_correct = ?, gold = ?, inventory_json = ?, cleared_stages_json = ?
+        SET pet_exp = ?, pet_exps_json = ?, unlocked_pets_json = ?, total_correct = ?, gold = ?, inventory_json = ?, cleared_stages_json = ?, stage_pcts_json = ?
         WHERE token = ?
         """,
-        (new_exp, json.dumps(pet_exps), json.dumps(unlocked), new_total_correct, row["gold"] + gained_gold, json.dumps(inventory), json.dumps(cleared), req.token),
+        (new_exp, json.dumps(pet_exps), json.dumps(unlocked), new_total_correct, row["gold"] + gained_gold, json.dumps(inventory), json.dumps(cleared), json.dumps(stage_pcts), req.token),
     )
     conn.commit()
     updated = conn.execute("SELECT * FROM students WHERE token = ?", (req.token,)).fetchone()
@@ -1726,6 +1745,12 @@ async def teacher_overview(request: Request):
     recent_logs = conn.execute(
         "SELECT * FROM answer_logs ORDER BY id DESC LIMIT 40"
     ).fetchall()
+    wrong_logs = conn.execute(
+        "SELECT * FROM answer_logs WHERE is_correct = 0 ORDER BY id DESC LIMIT 80"
+    ).fetchall()
+    correct_logs = conn.execute(
+        "SELECT * FROM answer_logs WHERE is_correct = 1 ORDER BY id DESC LIMIT 80"
+    ).fetchall()
     conn.close()
 
     stat_map = {r["student_id"]: {"total_q": r["total_q"], "correct_q": r["correct_q"] or 0} for r in ans_stats}
@@ -1745,6 +1770,8 @@ async def teacher_overview(request: Request):
         "students": student_list,
         "gyms": [dict(g) for g in gyms],
         "recent_answers": [dict(r) for r in recent_logs],
+        "wrong_answers": [dict(r) for r in wrong_logs],
+        "correct_answers": [dict(r) for r in correct_logs],
     }
 
 
