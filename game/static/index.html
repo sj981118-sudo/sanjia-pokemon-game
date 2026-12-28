@@ -4460,8 +4460,8 @@
         grid.appendChild(card);
       }
       const allItems = Object.values(CONFIG.items);
-      const normalItems = allItems.filter(it => !it.is_costume);
-      const costumeItems = allItems.filter(it => it.is_costume);
+      const normalItems = allItems.filter(it => !it.is_costume).sort((a, b) => (a.price || 0) - (b.price || 0));
+      const costumeItems = allItems.filter(it => it.is_costume).sort((a, b) => (a.price || 0) - (b.price || 0));
 
       const renderShopItem = (it, isCostume) => {
         const owned = STUDENT.inventory.includes(it.id);
