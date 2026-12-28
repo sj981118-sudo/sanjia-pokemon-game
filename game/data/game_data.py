@@ -352,9 +352,9 @@ PETS = {
         "skill_icon": "🌿",
         "skill_desc": "答對時吸取造成傷害 30% 的生命值，續戰力超強！",
         "evolutions": [
-            {"stage": 1, "min_level": 1, "name": "妙蛙草苗", "title": "高血回復型", "hp_bonus": 0, "atk_bonus": 0, "sprite": "gen1_1"},
-            {"stage": 2, "min_level": 4, "name": "妙蛙花苞", "title": "二階進化", "hp_bonus": 55, "atk_bonus": 11, "sprite": "gen1_2"},
-            {"stage": 3, "min_level": 8, "name": "妙蛙花王", "title": "三階究極進化", "hp_bonus": 135, "atk_bonus": 25, "sprite": "gen1_3"},
+            {"stage": 1, "min_level": 1, "name": "翠芽森蛙", "title": "高血回復型", "hp_bonus": 0, "atk_bonus": 0, "sprite": "gen1_1"},
+            {"stage": 2, "min_level": 4, "name": "緋蕾花獸", "title": "二階進化", "hp_bonus": 55, "atk_bonus": 11, "sprite": "gen1_2"},
+            {"stage": 3, "min_level": 8, "name": "幻花古樹王", "title": "三階究極進化", "hp_bonus": 135, "atk_bonus": 25, "sprite": "gen1_3"},
         ],
     },
     "char_lizard": {
@@ -371,9 +371,9 @@ PETS = {
         "skill_icon": "🔥",
         "skill_desc": "每連續答對 3 題，發動 2.2 倍超高傷害火焰大招！",
         "evolutions": [
-            {"stage": 1, "min_level": 1, "name": "小火龍仔", "title": "高攻爆發型", "hp_bonus": 0, "atk_bonus": 0, "sprite": "gen1_4"},
-            {"stage": 2, "min_level": 4, "name": "火恐龍", "title": "二階進化", "hp_bonus": 28, "atk_bonus": 19, "sprite": "gen1_5"},
-            {"stage": 3, "min_level": 8, "name": "噴火龍皇", "title": "三階究極進化", "hp_bonus": 75, "atk_bonus": 44, "sprite": "gen1_6"},
+            {"stage": 1, "min_level": 1, "name": "火星小蜥", "title": "高攻爆發型", "hp_bonus": 0, "atk_bonus": 0, "sprite": "gen1_4"},
+            {"stage": 2, "min_level": 4, "name": "赤焰戰龍", "title": "二階進化", "hp_bonus": 28, "atk_bonus": 19, "sprite": "gen1_5"},
+            {"stage": 3, "min_level": 8, "name": "蒼穹熾炎龍", "title": "三階究極進化", "hp_bonus": 75, "atk_bonus": 44, "sprite": "gen1_6"},
         ],
     },
     "squirtle_shell": {
@@ -390,9 +390,9 @@ PETS = {
         "skill_icon": "💧",
         "skill_desc": "答對回復 12 HP，答錯時水盾減傷 35%！",
         "evolutions": [
-            {"stage": 1, "min_level": 1, "name": "傑尼水龜", "title": "高防坦克型", "hp_bonus": 0, "atk_bonus": 0, "sprite": "gen1_7"},
-            {"stage": 2, "min_level": 4, "name": "卡咪水龜", "title": "二階進化", "hp_bonus": 65, "atk_bonus": 10, "sprite": "gen1_8"},
-            {"stage": 3, "min_level": 8, "name": "水箭重砲龜", "title": "三階究極進化", "hp_bonus": 150, "atk_bonus": 22, "sprite": "gen1_9"},
+            {"stage": 1, "min_level": 1, "name": "碧波小龜", "title": "高防坦克型", "hp_bonus": 0, "atk_bonus": 0, "sprite": "gen1_7"},
+            {"stage": 2, "min_level": 4, "name": "浪鎧甲龜", "title": "二階進化", "hp_bonus": 65, "atk_bonus": 10, "sprite": "gen1_8"},
+            {"stage": 3, "min_level": 8, "name": "鎮海重砲龜", "title": "三階究極進化", "hp_bonus": 150, "atk_bonus": 22, "sprite": "gen1_9"},
         ],
     },
     "pidgy_sky": {
@@ -409,9 +409,9 @@ PETS = {
         "skill_icon": "🌪️",
         "skill_desc": "35% 機率觸發暴風連擊，額外追加 50% 傷害！",
         "evolutions": [
-            {"stage": 1, "min_level": 1, "name": "波波雛鳥", "title": "敏捷連擊型", "hp_bonus": 0, "atk_bonus": 0, "sprite": "gen1_16"},
-            {"stage": 2, "min_level": 4, "name": "比比鳥", "title": "二階進化", "hp_bonus": 40, "atk_bonus": 15, "sprite": "gen1_17"},
-            {"stage": 3, "min_level": 8, "name": "大比鳥王", "title": "三階究極進化", "hp_bonus": 95, "atk_bonus": 34, "sprite": "gen1_18"},
+            {"stage": 1, "min_level": 1, "name": "微風小雀", "title": "敏捷連擊型", "hp_bonus": 0, "atk_bonus": 0, "sprite": "gen1_16"},
+            {"stage": 2, "min_level": 4, "name": "烈羽獵隼", "title": "二階進化", "hp_bonus": 40, "atk_bonus": 15, "sprite": "gen1_17"},
+            {"stage": 3, "min_level": 8, "name": "疾風天翔鷹", "title": "三階究極進化", "hp_bonus": 95, "atk_bonus": 34, "sprite": "gen1_18"},
         ],
     },
     "abra_psy": {
@@ -428,9 +428,9 @@ PETS = {
         "skill_icon": "🔮",
         "skill_desc": "每 2 題必觸發念力爆發，造成 1.45 倍傷害！",
         "evolutions": [
-            {"stage": 1, "min_level": 1, "name": "凱西念獸", "title": "極限法師型", "hp_bonus": 0, "atk_bonus": 0, "sprite": "gen1_63"},
-            {"stage": 2, "min_level": 4, "name": "勇基拉", "title": "二階進化", "hp_bonus": 25, "atk_bonus": 20, "sprite": "gen1_64"},
-            {"stage": 3, "min_level": 8, "name": "胡地智者", "title": "三階究極進化", "hp_bonus": 70, "atk_bonus": 45, "sprite": "gen1_65"},
+            {"stage": 1, "min_level": 1, "name": "星眠幻狐", "title": "極限法師型", "hp_bonus": 0, "atk_bonus": 0, "sprite": "gen1_63"},
+            {"stage": 2, "min_level": 4, "name": "銀匙念師", "title": "二階進化", "hp_bonus": 25, "atk_bonus": 20, "sprite": "gen1_64"},
+            {"stage": 3, "min_level": 8, "name": "賢者時空尊", "title": "三階究極進化", "hp_bonus": 70, "atk_bonus": 45, "sprite": "gen1_65"},
         ],
     },
     "gastly_ghost": {
@@ -447,9 +447,9 @@ PETS = {
         "skill_icon": "👻",
         "skill_desc": "攻擊額外 +30% 傷害，25% 機率驚嚇對手使其無法反擊！",
         "evolutions": [
-            {"stage": 1, "min_level": 1, "name": "鬼斯幽靈", "title": "暴擊奇襲型", "hp_bonus": 0, "atk_bonus": 0, "sprite": "gen1_92"},
-            {"stage": 2, "min_level": 4, "name": "鬼斯通靈", "title": "二階進化", "hp_bonus": 30, "atk_bonus": 17, "sprite": "gen1_93"},
-            {"stage": 3, "min_level": 8, "name": "耿鬼冥王", "title": "三階究極進化", "hp_bonus": 85, "atk_bonus": 40, "sprite": "gen1_94"},
+            {"stage": 1, "min_level": 1, "name": "霧影小靈", "title": "暴擊奇襲型", "hp_bonus": 0, "atk_bonus": 0, "sprite": "gen1_92"},
+            {"stage": 2, "min_level": 4, "name": "幽冥幻爪", "title": "二階進化", "hp_bonus": 30, "atk_bonus": 17, "sprite": "gen1_93"},
+            {"stage": 3, "min_level": 8, "name": "夜幕噬魂王", "title": "三階究極進化", "hp_bonus": 85, "atk_bonus": 40, "sprite": "gen1_94"},
         ],
     },
     # ====== Catch-only Gen-1 Rare 1-Stage Pets (max Lv.12) ======
@@ -468,7 +468,7 @@ PETS = {
         "skill_icon": "⚔️",
         "skill_desc": "【稀有】高速雙鐮刀連斬，每次攻擊造成 1.45 倍傷害！",
         "evolutions": [
-            {"stage": 1, "min_level": 6, "name": "飛天螳螂刃", "title": "稀有寶可夢・疾風劍豪", "hp_bonus": 35, "atk_bonus": 22, "sprite": "gen1_123"},
+            {"stage": 1, "min_level": 6, "name": "碧影雙鐮使", "title": "稀有寶可夢・疾風劍豪", "hp_bonus": 35, "atk_bonus": 22, "sprite": "gen1_123"},
         ],
     },
     "pinsir_horn": {
@@ -486,7 +486,7 @@ PETS = {
         "skill_icon": "🪲",
         "skill_desc": "【稀有】無視防禦的巨角夾擊，造成 1.4 倍破甲傷害！",
         "evolutions": [
-            {"stage": 1, "min_level": 6, "name": "凱羅斯巨角", "title": "稀有寶可夢・力之王者", "hp_bonus": 45, "atk_bonus": 20, "sprite": "gen1_127"},
+            {"stage": 1, "min_level": 6, "name": "鋼顎破甲皇", "title": "稀有寶可夢・力之王者", "hp_bonus": 45, "atk_bonus": 20, "sprite": "gen1_127"},
         ],
     },
     "gyarados_sea": {
@@ -504,7 +504,7 @@ PETS = {
         "skill_icon": "🌊",
         "skill_desc": "【稀有】連擊時觸發 1.55 倍海龍怒濤，並回復 10 HP！",
         "evolutions": [
-            {"stage": 1, "min_level": 6, "name": "暴鯉海龍王", "title": "稀有寶可夢・怒海霸主", "hp_bonus": 55, "atk_bonus": 19, "sprite": "gen1_130"},
+            {"stage": 1, "min_level": 6, "name": "蒼藍怒濤龍", "title": "稀有寶可夢・怒海霸主", "hp_bonus": 55, "atk_bonus": 19, "sprite": "gen1_130"},
         ],
     },
     "lapras_sea": {
@@ -522,7 +522,7 @@ PETS = {
         "skill_icon": "❄️",
         "skill_desc": "【稀有】每 2 題冰凍對手 1 回合，且每次回復 15 HP！",
         "evolutions": [
-            {"stage": 1, "min_level": 6, "name": "拉普拉斯海龍", "title": "稀有寶可夢・極光守護者", "hp_bonus": 65, "atk_bonus": 15, "sprite": "gen1_131"},
+            {"stage": 1, "min_level": 6, "name": "極光詠嘆龍", "title": "稀有寶可夢・極光守護者", "hp_bonus": 65, "atk_bonus": 15, "sprite": "gen1_131"},
         ],
     },
     "aerodactyl_wing": {
@@ -540,7 +540,7 @@ PETS = {
         "skill_icon": "🪨",
         "skill_desc": "【稀有】太古翼龍俯衝，造成 1.45 倍重擊！",
         "evolutions": [
-            {"stage": 1, "min_level": 6, "name": "化石翼龍王", "title": "稀有寶可夢・太古天空霸主", "hp_bonus": 40, "atk_bonus": 22, "sprite": "gen1_142"},
+            {"stage": 1, "min_level": 6, "name": "太古蒼穹翼", "title": "稀有寶可夢・太古天空霸主", "hp_bonus": 40, "atk_bonus": 22, "sprite": "gen1_142"},
         ],
     },
 }
