@@ -236,7 +236,8 @@
     </div>
     <div class="hud-btns">
       <button class="btn-hud btn-mode-active" id="tab-lobby-btn" onclick="switchMode('lobby')">🏛️ 遊戲大廳</button>
-      <button class="btn-hud" id="tab-map-btn" onclick="switchMode('map')">🗺️ 冒險地圖</button>
+      <button class="btn-hud" id="tab-map-btn" onclick="switchMode('map')">🌱 地圖1:新手村</button>
+      <button class="btn-hud" id="tab-map2-btn" onclick="enterMap(2)" style="background:#d97706;color:#fff;">🏜️ 地圖2:中手村</button>
       <button class="btn-hud" id="tab-room-btn" onclick="switchMode('room')">🏠 我的小屋</button>
       <button class="btn-hud" onclick="openPetModal()">🐾 寵物裝備</button>
       <button class="btn-hud" onclick="openShopModal()">🛒 道具店</button>
@@ -546,6 +547,7 @@
     let CONFIG = null;
     let STUDENT = null;
     let currentMode = 'lobby'; // 'lobby', 'map', or 'room'
+    let activeMapId = 1; // 1 = 新手村, 2 = 沙漠中手村 (2.jpeg)
     let lobbyX = 12, lobbyY = 10, lobbyPrevX = 12, lobbyPrevY = 11, lobbyDir = 'down', lobbyFrame = 0;
     let playerX = 18, playerY = 13;
     let prevX = 18, prevY = 12;
@@ -557,8 +559,27 @@
     let currentGymQuestion = null;
     let pendingPinStudent = null;
 
-    const TILE_MAP = [];
+    const TILE_MAP_1 = [];
+    const TILE_MAP_2 = [];
+    function getTileMap() { return activeMapId === 2 ? TILE_MAP_2 : TILE_MAP_1; }
+    function getActiveHouses() { return activeMapId === 2 ? MAP2_HOUSES : MAP1_HOUSES; }
+    function getActiveNpcs() { return activeMapId === 2 ? MAP2_NPCS : MAP1_NPCS; }
+    function getActiveStages() { return (CONFIG ? CONFIG.stages : []).filter(s => (s.map_id || 1) === activeMapId); }
+    function getActiveGyms() { return (CONFIG ? CONFIG.gyms : []).filter(g => activeMapId === 1 || g.id === 'gym_champion'); }
+    function getActiveChests() { return (CONFIG ? CONFIG.chests : []).filter(() => activeMapId === 1); }
+
+    window.enterMap = (mapId) => {
+      activeMapId = mapId === 2 ? 2 : 1;
+      playerX = activeMapId === 2 ? 18 : 18;
+      playerY = 13;
+      prevX = playerX; prevY = 12;
+      switchMode('map');
+      checkNearbyInteract();
+    };
+
     function buildMap() {
+      TILE_MAP_1.length = 0;
+      TILE_MAP_2.length = 0;
       for (let y = 0; y < MAP_H; y++) {
         const row = [];
         for (let x = 0; x < MAP_W; x++) {
@@ -568,10 +589,10 @@
           else if (x <= 10 && y >= 14) t = 4; // SW sandy palm beach (主要.png)
           else if (x <= 6 && y <= 5) t = (x >= 2 && x <= 4 && y >= 2 && y <= 3) ? 3 : 8; // NW snow & ice pond (主要.png)
           else if (x === 19 && y >= 7 && y <= 22) t = (y === 11 || y === 17) ? 5 : 3; // river & bridges
-          else if (y === 11 && x >= 4 && x <= 32) t = 2;
+          else if (y === 11 && x >= 4 && x <= 34) t = 2;
           else if (y === 17 && x >= 9 && x <= 28) t = 2;
           else if (x === 18 && y >= 3 && y <= 18) t = 2;
-          else if (x === 5 && y >= 5 && y <= 14) t = 2;
+          else if (x === 5 && y >= 5 && y <= 15) t = 2;
           else if (x === 11 && y >= 8 && y <= 17) t = 2;
           else if (x === 16 && y >= 5 && y <= 11) t = 2;
           else if (x === 22 && y >= 5 && y <= 17) t = 2;
@@ -582,36 +603,68 @@
           else if ((x * 3 + y * 7) % 13 === 0) t = 7;
           row.push(t);
         }
-        TILE_MAP.push(row);
+        TILE_MAP_1.push(row);
       }
       // Place large 15-20 tile rock cluster formations in off-road highland/canyon zones
       const largeRockClusters = [
-        // NE Highland Rock Cluster (17 tiles)
         [24,2],[25,2],[26,2],[27,2],[23,3],[24,3],[25,3],[26,3],[27,3],[28,3],[24,4],[25,4],[26,4],[27,4],[25,5],[26,5],[27,5],
-        // SE Canyon Rock Cluster (17 tiles)
         [29,18],[30,18],[31,18],[32,18],[29,19],[30,19],[31,19],[32,19],[33,19],[29,20],[30,20],[31,20],[32,20],[33,20],[30,21],[31,21],[32,21],
-        // Mid-South Valley Rock Cluster (16 tiles)
         [11,19],[12,19],[13,19],[14,19],[11,20],[12,20],[13,20],[14,20],[15,20],[11,21],[12,21],[13,21],[14,21],[15,21],[12,22],[13,22],
       ];
       for (const [rx, ry] of largeRockClusters) {
-        if (TILE_MAP[ry] && TILE_MAP[ry][rx] === 0) TILE_MAP[ry][rx] = 9;
+        if (TILE_MAP_1[ry] && TILE_MAP_1[ry][rx] === 0) TILE_MAP_1[ry][rx] = 9;
       }
-      // Plus a few smaller 2-3 tile rock outcrops
       for (let y = 2; y < MAP_H - 3; y++) {
         for (let x = 2; x < MAP_W - 3; x++) {
-          if (TILE_MAP[y][x] === 0 && (x * 11 + y * 17) % 29 === 0 && ![10, 11, 12, 14, 15, 16, 17].includes(y) && ![18, 19].includes(x)) {
-            TILE_MAP[y][x] = 9;
-            if (TILE_MAP[y][x + 1] === 0) TILE_MAP[y][x + 1] = 9;
-            if (TILE_MAP[y + 1][x] === 0) TILE_MAP[y + 1][x] = 9;
+          if (TILE_MAP_1[y][x] === 0 && (x * 11 + y * 17) % 29 === 0 && ![10, 11, 12, 14, 15, 16, 17].includes(y) && ![18, 19].includes(x)) {
+            TILE_MAP_1[y][x] = 9;
+            if (TILE_MAP_1[y][x + 1] === 0) TILE_MAP_1[y][x + 1] = 9;
+            if (TILE_MAP_1[y + 1][x] === 0) TILE_MAP_1[y + 1][x] = 9;
           }
         }
       }
-      if (CONFIG) {
-        for (const s of CONFIG.stages) TILE_MAP[s.map_y][s.map_x] = 2;
-        for (const g of CONFIG.gyms) TILE_MAP[g.map_y][g.map_x] = 2;
-        for (const c of CONFIG.chests) TILE_MAP[c.map_y][c.map_x] = 0;
+
+      // Build Map 2: Desert Canyon & Terracotta Plateaus (inspired by 2.jpeg)
+      for (let y = 0; y < MAP_H; y++) {
+        const row2 = [];
+        for (let x = 0; x < MAP_W; x++) {
+          let t = 0;
+          if (x === 0 || y === 0 || x === MAP_W - 1 || y === MAP_H - 1) t = 9; // canyon rim
+          else if (x >= 29 && y >= 18 && x <= 33 && y <= 21) t = 3; // SE desert oasis pool
+          else if (x === 19 && y >= 7 && y <= 22) t = (y === 11 || y === 17) ? 5 : 3; // desert canal & bridges
+          else if (y === 11 && x >= 1 && x <= 32) t = 2;
+          else if (y === 17 && x >= 9 && x <= 28) t = 2;
+          else if (x === 18 && y >= 3 && y <= 18) t = 2;
+          else if (x === 5 && y >= 5 && y <= 14) t = 2;
+          else if (x === 11 && y >= 8 && y <= 17) t = 2;
+          else if (x === 16 && y >= 5 && y <= 11) t = 2;
+          else if (x === 22 && y >= 5 && y <= 17) t = 2;
+          else if (x === 27 && y >= 6 && y <= 15) t = 2;
+          else if (x === 31 && y >= 6 && y <= 11) t = 2;
+          else if ((x >= 3 && x <= 9 && y >= 14 && y <= 20) || (x >= 13 && x <= 17 && y >= 13 && y <= 16) || (x >= 24 && x <= 29 && y >= 18 && y <= 21)) t = 10; // raised terracotta sand plateaus (2.jpeg)
+          else if ((x * 7 + y * 13) % 19 === 0) t = 11; // desert green cactus (2.jpeg)
+          else if ((x * 5 + y * 11) % 23 === 0) t = 12; // desert palm tree (2.jpeg)
+          row2.push(t);
+        }
+        TILE_MAP_2.push(row2);
       }
-      TILE_MAP[13][18] = 2;
+      for (const [rx, ry] of largeRockClusters) {
+        if (TILE_MAP_2[ry] && TILE_MAP_2[ry][rx] === 0) TILE_MAP_2[ry][rx] = 9;
+      }
+
+      if (CONFIG) {
+        for (const s of getActiveStages()) {
+          const tm = (s.map_id || 1) === 2 ? TILE_MAP_2 : TILE_MAP_1;
+          tm[s.map_y][s.map_x] = 2;
+        }
+        for (const g of getActiveGyms()) {
+          TILE_MAP_1[g.map_y][g.map_x] = 2;
+          if (g.id === 'gym_champion') TILE_MAP_2[g.map_y][g.map_x] = 2;
+        }
+        for (const c of CONFIG.chests) TILE_MAP_1[c.map_y][c.map_x] = 0;
+      }
+      TILE_MAP_1[13][18] = 2;
+      TILE_MAP_2[13][18] = 2;
     }
 
     async function api(url, method = 'GET', body = null) {
@@ -845,9 +898,11 @@
       const roomView = document.getElementById('room-view');
       const tabLobby = document.getElementById('tab-lobby-btn');
       const tabMap = document.getElementById('tab-map-btn');
+      const tabMap2 = document.getElementById('tab-map2-btn');
       const tabRoom = document.getElementById('tab-room-btn');
       tabLobby.classList.remove('btn-mode-active');
       tabMap.classList.remove('btn-mode-active');
+      if (tabMap2) tabMap2.classList.remove('btn-mode-active');
       tabRoom.classList.remove('btn-mode-active');
 
       const overviewBtn = document.getElementById('hud-overview-btn');
@@ -867,7 +922,8 @@
       } else {
         roomView.classList.add('hidden');
         mapWrap.classList.remove('hidden');
-        tabMap.classList.add('btn-mode-active');
+        if (activeMapId === 2 && tabMap2) tabMap2.classList.add('btn-mode-active');
+        else tabMap.classList.add('btn-mode-active');
         const vw = mapCanvas.width / MAP_ZOOM, vh = mapCanvas.height / MAP_ZOOM;
         camX = Math.max(0, Math.min(MAP_W * TILE - vw, playerX * TILE + 16 - vw / 2));
         camY = Math.max(0, Math.min(MAP_H * TILE - vh, playerY * TILE + 16 - vh / 2));
@@ -1404,13 +1460,19 @@
       mctx.textAlign = 'left';
     }
 
-    const MAP_HOUSES = [
+    const MAP1_HOUSES = [
       { id: 'h_center', x: 14, y: 12, w: 2, h: 2, floors: 2, roof: '#ef4444', darkRoof: '#b91c1c', type: 'pokecenter', label: '🏥 冒險大廳', action: 'lobby' },
       { id: 'h_shop',   x: 20, y: 12, w: 2, h: 2, floors: 2, roof: '#2563eb', darkRoof: '#1d4ed8', type: 'shop',       label: '🛒 道具商店', action: 'shop' },
       { id: 'h_school', x: 12, y: 6,  w: 2, h: 1, floors: 1, roof: '#eab308', darkRoof: '#ca8a04', type: 'house',      label: '🏫 三甲學堂', action: null },
       { id: 'h_wood',   x: 6,  y: 14, w: 2, h: 1, floors: 1, roof: '#d97706', darkRoof: '#92400e', type: 'wood',       label: '🏡 林間小屋', action: null },
       { id: 'h_lab',    x: 24, y: 13, w: 2, h: 2, floors: 2, roof: '#7c3aed', darkRoof: '#5b21b6', type: 'house',      label: '🔬 數理研究屋', action: null },
       { id: 'h_beach',  x: 30, y: 14, w: 2, h: 1, floors: 1, roof: '#10b981', darkRoof: '#047857', type: 'wood',       label: '🏖️ 海濱小屋', action: null },
+    ];
+    const MAP2_HOUSES = [
+      { id: 'h2_center', x: 14, y: 12, w: 2, h: 2, floors: 2, roof: '#ea580c', darkRoof: '#9a3412', type: 'pokecenter', label: '🏥 沙漠旅站（回大廳）', action: 'lobby' },
+      { id: 'h2_shop',   x: 20, y: 12, w: 2, h: 2, floors: 2, roof: '#0284c7', darkRoof: '#0369a1', type: 'shop',       label: '🛒 綠洲市集（道具店）', action: 'shop' },
+      { id: 'h2_temple', x: 25, y: 13, w: 2, h: 2, floors: 2, roof: '#d97706', darkRoof: '#92400e', type: 'house',      label: '🏜️ 古道神殿', action: null },
+      { id: 'h2_camp',   x: 7,  y: 12, w: 2, h: 1, floors: 1, roof: '#ca8a04', darkRoof: '#854d0e', type: 'wood',       label: '⛺ 沙海營地', action: null },
     ];
 
     function drawPixelHouse(ctx, h) {
@@ -1556,26 +1618,65 @@
       mctx.scale(MAP_ZOOM, MAP_ZOOM);
       mctx.translate(-camX, -camY);
 
+      const tm = getTileMap();
       for (let y = 0; y < MAP_H; y++) {
         for (let x = 0; x < MAP_W; x++) {
-          const t = TILE_MAP[y][x];
+          const t = tm[y][x];
           const px = x * TILE;
           const py = y * TILE;
-          const tU = y > 0 ? TILE_MAP[y - 1][x] : t;
-          const tD = y < MAP_H - 1 ? TILE_MAP[y + 1][x] : t;
-          const tL = x > 0 ? TILE_MAP[y][x - 1] : t;
-          const tR = x < MAP_W - 1 ? TILE_MAP[y][x + 1] : t;
+          const tU = y > 0 ? tm[y - 1][x] : t;
+          const tD = y < MAP_H - 1 ? tm[y + 1][x] : t;
+          const tL = x > 0 ? tm[y][x - 1] : t;
+          const tR = x < MAP_W - 1 ? tm[y][x + 1] : t;
 
-          // Warm sunlit olive-green grass with subtle pixel grass blades (主要.png)
-          mctx.fillStyle = (x + y) % 2 === 0 ? '#a3c953' : '#99bf4a';
-          mctx.fillRect(px, py, TILE, TILE);
-          if (t === 0 && (x * 13 + y * 7) % 5 === 0) {
-            mctx.fillStyle = '#89b03b';
-            mctx.fillRect(px + 7, py + 12, 3, 2);
-            mctx.fillRect(px + 20, py + 23, 3, 2);
+          if (activeMapId === 2) {
+            // Map 2 (2.jpeg): Sunlit golden desert sand base
+            mctx.fillStyle = (x + y) % 2 === 0 ? '#fde68a' : '#fef08a';
+            mctx.fillRect(px, py, TILE, TILE);
+            if (t === 0 && (x * 13 + y * 7) % 5 === 0) {
+              mctx.fillStyle = '#eab308';
+              mctx.fillRect(px + 8, py + 14, 3, 2);
+              mctx.fillRect(px + 20, py + 22, 3, 2);
+            }
+          } else {
+            // Map 1: Warm sunlit olive-green grass with subtle pixel grass blades (主要.png)
+            mctx.fillStyle = (x + y) % 2 === 0 ? '#a3c953' : '#99bf4a';
+            mctx.fillRect(px, py, TILE, TILE);
+            if (t === 0 && (x * 13 + y * 7) % 5 === 0) {
+              mctx.fillStyle = '#89b03b';
+              mctx.fillRect(px + 7, py + 12, 3, 2);
+              mctx.fillRect(px + 20, py + 23, 3, 2);
+            }
           }
 
-          if (t === 8) {
+          if (t === 10) {
+            // Map 2 (2.jpeg): Raised terracotta/ochre sand plateau with rocky cliff edge
+            mctx.fillStyle = (x + y) % 2 === 0 ? '#fbbf24' : '#f59e0b';
+            mctx.fillRect(px, py, TILE, TILE);
+            mctx.fillStyle = '#d97706';
+            if ((x * 5 + y * 3) % 3 === 0) { mctx.fillRect(px + 7, py + 9, 4, 2); mctx.fillRect(px + 19, py + 20, 4, 2); }
+            if (tU !== 10) { mctx.fillStyle = '#78350f'; mctx.fillRect(px, py, TILE, 3); }
+            if (tD !== 10) { mctx.fillStyle = '#78350f'; mctx.fillRect(px, py + TILE - 6, TILE, 6); mctx.fillStyle = '#b45309'; mctx.fillRect(px + 2, py + TILE - 5, 12, 4); mctx.fillRect(px + 17, py + TILE - 5, 13, 4); }
+            if (tL !== 10) { mctx.fillStyle = '#78350f'; mctx.fillRect(px, py, 3, TILE); }
+            if (tR !== 10) { mctx.fillStyle = '#78350f'; mctx.fillRect(px + TILE - 3, py, 3, TILE); }
+          } else if (t === 11) {
+            // Map 2 (2.jpeg): Tall green desert cactus
+            mctx.fillStyle = 'rgba(0,0,0,0.16)'; mctx.fillRect(px + 10, py + 26, 12, 3);
+            mctx.fillStyle = '#0f172a'; mctx.fillRect(px + 12, py + 5, 8, 22);
+            mctx.fillStyle = '#15803d'; mctx.fillRect(px + 13, py + 6, 6, 20);
+            mctx.fillStyle = '#22c55e'; mctx.fillRect(px + 14, py + 7, 3, 18);
+            mctx.fillStyle = '#0f172a'; mctx.fillRect(px + 7, py + 11, 5, 6); mctx.fillRect(px + 20, py + 9, 5, 6);
+            mctx.fillStyle = '#16a34a'; mctx.fillRect(px + 8, py + 12, 4, 4); mctx.fillRect(px + 20, py + 10, 4, 4);
+            mctx.fillStyle = '#bbf7d0'; mctx.fillRect(px + 15, py + 9, 1, 2); mctx.fillRect(px + 16, py + 16, 1, 2);
+          } else if (t === 12) {
+            // Map 2 (2.jpeg): Tall curved desert palm tree
+            mctx.fillStyle = 'rgba(0,0,0,0.18)';
+            mctx.beginPath(); mctx.ellipse(px + 16, py + 28, 10, 3, 0, 0, Math.PI * 2); mctx.fill();
+            mctx.fillStyle = '#78350f'; mctx.fillRect(px + 14, py + 10, 4, 18);
+            mctx.fillStyle = '#b45309'; mctx.fillRect(px + 14, py + 12, 2, 14);
+            mctx.fillStyle = '#15803d'; mctx.fillRect(px + 3, py + 6, 26, 5); mctx.fillRect(px + 7, py + 2, 18, 6);
+            mctx.fillStyle = '#4ade80'; mctx.fillRect(px + 9, py + 4, 14, 4);
+          } else if (t === 8) {
             // NW Snow biome with crisp frost edge & segmented cliff ledge
             mctx.fillStyle = (x + y) % 2 === 0 ? '#f8fafc' : '#eef2f6';
             mctx.fillRect(px, py, TILE, TILE);
@@ -1744,13 +1845,32 @@
         }
       }
 
-      // Draw 6 Pixel Town Houses!
-      for (const h of MAP_HOUSES) {
+      // Draw Map Houses!
+      for (const h of getActiveHouses()) {
         drawPixelHouse(mctx, h);
       }
 
+      // Draw Map Portal Sign between Map 1 & Map 2
+      {
+        const ptx = activeMapId === 1 ? 34 : 1;
+        const pty = 11;
+        const px = ptx * TILE + 16, py = pty * TILE + 16;
+        mctx.save();
+        mctx.fillStyle = activeMapId === 1 ? '#f59e0b' : '#22c55e';
+        mctx.beginPath(); mctx.arc(px, py, 14, 0, Math.PI * 2); mctx.fill();
+        mctx.strokeStyle = '#ffffff'; mctx.lineWidth = 3; mctx.stroke();
+        mctx.font = 'bold 11px sans-serif';
+        const lbl = activeMapId === 1 ? '🏜️ 前往地圖2:中手村' : '🌱 返回地圖1:新手村';
+        const tw = mctx.measureText(lbl).width;
+        mctx.fillStyle = 'rgba(15,23,42,0.88)';
+        mctx.fillRect(px - tw / 2 - 5, py - 30, tw + 10, 16);
+        mctx.fillStyle = '#fde047';
+        mctx.fillText(lbl, px - tw / 2, py - 18);
+        mctx.restore();
+      }
+
       if (STUDENT) {
-        for (const ch of CONFIG.chests) {
+        for (const ch of getActiveChests()) {
           const opened = STUDENT.opened_chests.includes(ch.id);
           const cx = ch.map_x * TILE + 6;
           const cy = ch.map_y * TILE + 8;
@@ -1761,7 +1881,7 @@
         }
       }
 
-      for (const s of CONFIG.stages) {
+      for (const s of getActiveStages()) {
         const sx = s.map_x * TILE + 16;
         const sy = s.map_y * TILE + 16;
         const cleared = STUDENT && STUDENT.cleared_stages[s.id];
@@ -1780,7 +1900,7 @@
         mctx.fillText(label, sx - tw / 2, sy - 19);
       }
 
-      for (const g of CONFIG.gyms) {
+      for (const g of getActiveGyms()) {
         const gx = g.map_x * TILE;
         const gy = g.map_y * TILE;
         const pulse = 0.55 + Math.sin(tSec * 4) * 0.35;
@@ -1834,7 +1954,7 @@
 
       // Map NPCs
       updateMapNPCs(ts);
-      for (const npc of MAP_NPCS) {
+      for (const npc of getActiveNpcs()) {
         const nx = npc.x * TILE + 16;
         const ny = npc.y * TILE + 16;
         drawNPCSprite(mctx, npc.sheet, npc.char, nx, ny, 44, npc.dir, npc.frame);
@@ -1865,25 +1985,30 @@
       ctx.clearRect(0, 0, c.width, c.height);
 
       // Draw simplified world terrain
+      const tm = getTileMap();
       for (let y = 0; y < MAP_H; y++) {
         for (let x = 0; x < MAP_W; x++) {
-          const t = TILE_MAP[y][x];
-          let col = (x + y) % 2 === 0 ? '#a3c953' : '#99bf4a';
+          const t = tm[y][x];
+          let col = activeMapId === 2
+            ? ((x + y) % 2 === 0 ? '#fde68a' : '#fef08a')
+            : ((x + y) % 2 === 0 ? '#a3c953' : '#99bf4a');
           if (t === 1) col = (x <= 7 && y <= 6) ? '#cbd5e1' : '#2f7a3e';
           else if (t === 2) col = '#f3d997';
-          else if (t === 3) col = (x <= 6 && y <= 5) ? '#7dd3fc' : '#2563eb';
+          else if (t === 3) col = (activeMapId === 1 && x <= 6 && y <= 5) ? '#7dd3fc' : '#2563eb';
           else if (t === 4) col = '#edd086';
           else if (t === 5) col = '#cbd5e1';
           else if (t === 6) col = '#4d9e44';
           else if (t === 8) col = '#f8fafc';
           else if (t === 9) col = '#9a5422';
+          else if (t === 10) col = '#f59e0b';
+          else if (t === 11 || t === 12) col = '#15803d';
           ctx.fillStyle = col;
           ctx.fillRect(x * TILE * sx, y * TILE * sy, Math.ceil(TILE * sx), Math.ceil(TILE * sy));
         }
       }
 
       // Draw houses
-      for (const h of MAP_HOUSES) {
+      for (const h of getActiveHouses()) {
         ctx.fillStyle = h.roof;
         ctx.fillRect(h.x * TILE * sx, h.y * TILE * sy, h.w * TILE * sx, h.h * TILE * sy);
         ctx.strokeStyle = '#0f172a'; ctx.lineWidth = 1.5;
@@ -1892,7 +2017,7 @@
 
       // Draw unopened chests
       if (STUDENT) {
-        for (const ch of CONFIG.chests) {
+        for (const ch of getActiveChests()) {
           if (STUDENT.opened_chests.includes(ch.id)) continue;
           ctx.fillStyle = '#facc15';
           ctx.fillRect((ch.map_x * TILE + 8) * sx, (ch.map_y * TILE + 8) * sy, 10, 8);
@@ -1900,7 +2025,7 @@
       }
 
       // Draw stages
-      for (const s of CONFIG.stages) {
+      for (const s of getActiveStages()) {
         const px = (s.map_x * TILE + 16) * sx;
         const py = (s.map_y * TILE + 16) * sy;
         const cleared = STUDENT && STUDENT.cleared_stages[s.id];
@@ -1910,7 +2035,7 @@
       }
 
       // Draw Gyms
-      for (const g of CONFIG.gyms) {
+      for (const g of getActiveGyms()) {
         const px = (g.map_x * TILE + 16) * sx;
         const py = (g.map_y * TILE + 16) * sy;
         ctx.fillStyle = '#facc15';
@@ -1945,22 +2070,22 @@
       document.getElementById('worldmap-overlay').classList.remove('hidden');
     };
 
-    // ====== Map NPCs (2 Walking + 2 Stationary) & Dialogue/Quests ======
-    const MAP_NPCS = [
+    // ====== Map NPCs (Map 1 & Map 2 have distinct NPCs!) ======
+    const MAP1_NPCS = [
       {
         id: 'npc_ash', name: '🎒 冒險家阿智', sheet: 1, char: 0,
         x: 16, y: 11, minX: 13, maxX: 18, dx: -1, patrol: true, dir: 'left', frame: 0, cooldownUntil: 0,
         lines: [
-          '「嗨！聽說累積答對 45 題和 95 題，就能免費解鎖第 2、第 3 隻夥伴欄位喔！」',
-          '「過橋往右邊走，可以去挑戰數學關卡和海濱區域！」',
-          '「記得多帶幾顆精靈球，關卡有時候會遇到稀有的星鋼巨蟹或疾風胖胖龍呢！」',
+          '「歡迎來到新手村！這裡的國語主打字詞意，數學是基礎概念，最適合暖身！」',
+          '「往右邊走到底（34, 11）可以前往『第二地圖：沙漠中手村』賺更多金幣和經驗喔！」',
+          '「記得多帶幾顆精靈球，關卡有時候會遇到稀有的星鋼巨蟹或翠芽森蛙呢！」',
         ],
       },
       {
         id: 'npc_ranger', name: '🧭 森林探險家', sheet: 2, char: 3,
         x: 22, y: 11, minX: 21, maxX: 26, dx: 1, patrol: true, dir: 'right', frame: 0, cooldownUntil: 0,
         lines: [
-          '「大廳的補給員每週都會免費送 1 顆菁英球和 2 顆一般球，別忘了去領！」',
+          '「大廳的補給員每週都會免費送 1 顆菁英球、2 顆一般球和 25 金幣，別忘了去領！」',
           '「聽說挑戰道館時，天空偶爾會出現傳說中的銀翼海神鳥或深海滄鯨王！」',
           '「把道具裝備到寵物身上，寵物外觀真的會穿戴上去喔！」',
         ],
@@ -1969,7 +2094,7 @@
         id: 'npc_prof', name: '🔬 助手小楓', sheet: 2, char: 4,
         x: 25, y: 15, minX: 25, maxX: 25, dx: 0, patrol: false, dir: 'down', frame: 0, cooldownUntil: 0,
         lines: [
-          '「一般寶可夢最高可以升到 Lv.10，稀有和傳說寶可夢更能突破到 Lv.12！」',
+          '「一般寶可夢最高可以升到 Lv.10，稀有可以升到 Lv.12，傳說更能突破到 Lv.15！」',
           '「三階進化後的寶可夢數值會大幅提升，打道館首領超有力！」',
           '「大廳中央的展示台可以隨時查看三大傳說寶可夢的解鎖目標喔！」',
         ],
@@ -1978,9 +2103,45 @@
         id: 'npc_sailor', name: '⚓ 港口水手', sheet: 1, char: 3,
         x: 30, y: 15, minX: 30, maxX: 30, dx: 0, patrol: false, dir: 'down', frame: 0, cooldownUntil: 0,
         lines: [
-          '「海風真舒服～右邊的海邊藏著強大的水系與數學關卡！」',
+          '「右邊的傳送門可以直達『沙漠中手村』，那裡的素養題獎勵更豐厚喔！」',
           '「如果抓到重複的寶可夢，除了經驗值外，還可以視需要出售換金幣！」',
           '「大家一起打道館是最快的升級方式，快揪同學一起組隊吧！」',
+        ],
+      },
+    ];
+    const MAP2_NPCS = [
+      {
+        id: 'npc_nomad', name: '🐪 沙漠旅人阿凱', sheet: 1, char: 2,
+        x: 16, y: 11, minX: 13, maxX: 18, dx: -1, patrol: true, dir: 'left', frame: 0, cooldownUntil: 0,
+        lines: [
+          '「歡迎來到沙漠中手村！這裡的國數素養題比較有挑戰性，金幣和經驗也更豐厚！」',
+          '「沙漠高台（紅褐色砂岩）是可以走上去探索的喔，小心別撞到仙人掌了！」',
+          '「往左走到底（1, 11）可以隨時傳送回新手村！」',
+        ],
+      },
+      {
+        id: 'npc_scholar', name: '🏺 古道學者琳琳', sheet: 2, char: 1,
+        x: 23, y: 11, minX: 21, maxX: 26, dx: 1, patrol: true, dir: 'right', frame: 0, cooldownUntil: 0,
+        lines: [
+          '「在沙漠中手村答題時，記得仔細讀完生活情境題的題意再作答！」',
+          '「這裡每關會從 25+ 題庫裡隨機抽 8 或 10 題，每次挑戰都會遇到新題目！」',
+          '「存夠 3000～5000 金幣的話，可以去綠洲市集買超強的寶可夢特殊裝扮！」',
+        ],
+      },
+      {
+        id: 'npc_oasis', name: '🌵 綠洲守衛阿泰', sheet: 1, char: 4,
+        x: 26, y: 15, minX: 26, maxX: 26, dx: 0, patrol: false, dir: 'down', frame: 0, cooldownUntil: 0,
+        lines: [
+          '「我守在這座沙漠綠洲旁，祝每位三甲小勇士都能順利通過中手村的試煉！」',
+          '「傳說中的『太古蒼穹翼』和『碧影雙鐮使』偶爾也會在關卡現身喔！」',
+        ],
+      },
+      {
+        id: 'npc_gem', name: '💎 寶石商人小美', sheet: 2, char: 5,
+        x: 30, y: 15, minX: 30, maxX: 30, dx: 0, patrol: false, dir: 'down', frame: 0, cooldownUntil: 0,
+        lines: [
+          '「三甲王者皇冠、三甲究極神劍、還有五大特殊裝扮都在綠洲市集等著你！」',
+          '「記得常按右上角的『儲存進度』，才不會漏掉任何一顆金幣和寶可夢喔！」',
         ],
       },
     ];
@@ -1988,9 +2149,9 @@
 
     function canNpcWalk(nx, ny) {
       if (nx < 1 || ny < 1 || nx >= MAP_W - 1 || ny >= MAP_H - 1) return false;
-      const tile = TILE_MAP[ny]?.[nx];
-      if (tile === undefined || tile === 1 || tile === 3 || tile === 9) return false;
-      for (const h of MAP_HOUSES) {
+      const tile = getTileMap()[ny]?.[nx];
+      if (tile === undefined || tile === 1 || tile === 3 || tile === 9 || tile === 11 || tile === 12) return false;
+      for (const h of getActiveHouses()) {
         if (nx >= h.x && nx < h.x + h.w && ny >= h.y && ny < h.y + h.h) return false;
       }
       return true;
@@ -1999,7 +2160,7 @@
     function updateMapNPCs(ts) {
       if (ts - lastNpcMoveTs < 700) return;
       lastNpcMoveTs = ts;
-      for (const npc of MAP_NPCS) {
+      for (const npc of getActiveNpcs()) {
         if (!npc.patrol) continue;
         const nextX = npc.x + npc.dx;
         if (nextX < npc.minX || nextX > npc.maxX || !canNpcWalk(nextX, npc.y)) {
@@ -2063,10 +2224,10 @@
       const nx = playerX + dx;
       const ny = playerY + dy;
       if (nx < 0 || ny < 0 || nx >= MAP_W || ny >= MAP_H) return;
-      const tile = TILE_MAP[ny][nx];
-      if (tile === 1 || tile === 3 || tile === 9) return;
+      const tile = getTileMap()[ny][nx];
+      if (tile === 1 || tile === 3 || tile === 9 || tile === 11 || tile === 12) return;
       // Block walking through house roofs/walls
-      for (const h of MAP_HOUSES) {
+      for (const h of getActiveHouses()) {
         if (nx >= h.x && nx < h.x + h.w && ny >= h.y && ny < h.y + h.h) return;
       }
 
@@ -2292,14 +2453,20 @@
       currentInteract = null;
       const dist = (ax, ay, bx, by) => Math.abs(ax - bx) + Math.abs(ay - by);
 
-      for (const s of CONFIG.stages) {
-        if (dist(playerX, playerY, s.map_x, s.map_y) <= 1) {
-          currentInteract = { type: 'stage', data: s };
-          break;
+      const portalX = activeMapId === 1 ? 34 : 1;
+      if (dist(playerX, playerY, portalX, 11) <= 1) {
+        currentInteract = { type: 'portal', targetMap: activeMapId === 1 ? 2 : 1 };
+      }
+      if (!currentInteract) {
+        for (const s of getActiveStages()) {
+          if (dist(playerX, playerY, s.map_x, s.map_y) <= 1) {
+            currentInteract = { type: 'stage', data: s };
+            break;
+          }
         }
       }
       if (!currentInteract) {
-        for (const g of CONFIG.gyms) {
+        for (const g of getActiveGyms()) {
           if (dist(playerX, playerY, g.map_x, g.map_y) <= 1) {
             currentInteract = { type: 'gym', data: g };
             break;
@@ -2307,7 +2474,7 @@
         }
       }
       if (!currentInteract) {
-        for (const c of CONFIG.chests) {
+        for (const c of getActiveChests()) {
           if (dist(playerX, playerY, c.map_x, c.map_y) <= 1 && !STUDENT.opened_chests.includes(c.id)) {
             currentInteract = { type: 'chest', data: c };
             break;
@@ -2315,7 +2482,7 @@
         }
       }
       if (!currentInteract) {
-        for (const h of MAP_HOUSES) {
+        for (const h of getActiveHouses()) {
           if (h.action && playerX >= h.x - 1 && playerX <= h.x + h.w && playerY >= h.y - 1 && playerY <= h.y + h.h) {
             currentInteract = { type: 'house', data: h };
             break;
@@ -2323,7 +2490,7 @@
         }
       }
       if (!currentInteract) {
-        for (const npc of MAP_NPCS) {
+        for (const npc of getActiveNpcs()) {
           if (dist(playerX, playerY, npc.x, npc.y) <= 1) {
             currentInteract = { type: 'npc', data: npc };
             break;
@@ -2336,9 +2503,15 @@
         banner.classList.remove('hidden');
         const txt = document.getElementById('interact-text');
         const btn = document.getElementById('interact-btn');
-        if (currentInteract.type === 'stage') {
+        if (currentInteract.type === 'portal') {
+          txt.textContent = currentInteract.targetMap === 2
+            ? '🏜️ 傳送門：前往「第二地圖：沙漠中手村」（素養題・高獎勵）'
+            : '🌱 傳送門：返回「第一地圖：三甲新手村」（字詞意與基礎概念）';
+          btn.textContent = currentInteract.targetMap === 2 ? '前往中手村！' : '返回新手村！';
+        } else if (currentInteract.type === 'stage') {
           const s = currentInteract.data;
-          txt.textContent = `⚔️ ${s.subject} ${s.lesson}《${s.title}》（${s.questions.length} 題隨機抽 8 或 10 題）`;
+          const qInfo = (s.map_id || 1) === 1 ? `${s.questions.length} 題` : `${s.questions.length} 題隨機抽 8 或 10 題`;
+          txt.textContent = `⚔️ ${s.subject} ${s.lesson}《${s.title}》（${qInfo}）`;
           btn.textContent = '挑戰關卡！';
         } else if (currentInteract.type === 'gym') {
           const g = currentInteract.data;
@@ -2396,6 +2569,8 @@
           const line = lines[Math.floor(Math.random() * lines.length)];
           alert(`💬 ${npc.name}：\n${line}`);
         }
+      } else if (currentInteract.type === 'portal') {
+        enterMap(currentInteract.targetMap);
       } else if (currentInteract.type === 'stage') {
         startStageBattle(currentInteract.data);
       } else if (currentInteract.type === 'gym') {
@@ -4134,30 +4309,34 @@
 
     window.openStageListModal = () => {
       const body = document.getElementById('stages-modal-body');
-      const stagesHtml = CONFIG.stages.map(s => {
+      const renderStageCard = (s) => {
         const cleared = STUDENT.cleared_stages[s.id];
         return `
           <div class="sub-card ${cleared ? 'active' : ''}">
             <div style="font-size:12px;color:${s.subject === '國語' ? '#4ade80' : '#60a5fa'};font-weight:800;">${s.subject}・${s.lesson}</div>
             <div style="font-weight:800;">${s.title}</div>
             <div style="font-size:12px;color:#94a3b8;">${cleared ? `⭐ 已通關 (最高 ${cleared}/${s.questions.length} 題)` : '尚未通關'}</div>
-            <button onclick="switchMode('map'); warpTo(${s.map_x}, ${s.map_y}); closeModal('stages-overlay')" style="background:#3b82f6;color:#fff;padding:6px 10px;width:100%;">傳送前往</button>
+            <button onclick="activeMapId=${s.map_id || 1}; switchMode('map'); warpTo(${s.map_x}, ${s.map_y}); closeModal('stages-overlay')" style="background:#3b82f6;color:#fff;padding:6px 10px;width:100%;">傳送前往</button>
           </div>
         `;
-      }).join('');
+      };
+      const map1Stages = CONFIG.stages.filter(s => (s.map_id || 1) === 1).map(renderStageCard).join('');
+      const map2Stages = CONFIG.stages.filter(s => (s.map_id || 1) === 2).map(renderStageCard).join('');
       const gymsHtml = CONFIG.gyms.map(g => `
         <div class="sub-card" style="border-color:#ef4444;">
           <div style="font-weight:800;color:#fde047;">${g.name}</div>
           <div style="font-size:12px;color:#cbd5e1;">${g.subtitle}</div>
-          <button onclick="switchMode('map'); warpTo(${g.map_x}, ${g.map_y}); closeModal('stages-overlay')" style="background:#ef4444;color:#fff;padding:6px 10px;width:100%;">傳送至道館</button>
+          <button onclick="activeMapId=1; switchMode('map'); warpTo(${g.map_x}, ${g.map_y}); closeModal('stages-overlay')" style="background:#ef4444;color:#fff;padding:6px 10px;width:100%;">傳送至道館</button>
         </div>
       `).join('');
 
       body.innerHTML = `
         <h3 style="margin:6px 0;">🏟️ 多人合作道館</h3>
         <div class="grid-2" style="margin-bottom:14px;">${gymsHtml}</div>
-        <h3 style="margin:6px 0;">📚 一課一關卡（國語＋數學共11課・每課10題）</h3>
-        <div class="grid-4">${stagesHtml}</div>
+        <h3 style="margin:6px 0;color:#4ade80;">🌱 第一地圖：三甲新手村（字詞意與數學基礎・6～8 題・較少金幣經驗）</h3>
+        <div class="grid-4" style="margin-bottom:14px;">${map1Stages}</div>
+        <h3 style="margin:6px 0;color:#fbbf24;">🏜️ 第二地圖：沙漠中手村（國數進階＋素養題・8～10 題・高獎勵）</h3>
+        <div class="grid-4">${map2Stages}</div>
       `;
       document.getElementById('stages-overlay').classList.remove('hidden');
     };
