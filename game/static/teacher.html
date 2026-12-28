@@ -99,6 +99,28 @@
       </div>
     </div>
 
+    <!-- Separate Wrong vs Correct Answer Logs -->
+    <div class="panel no-print">
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:10px;">
+        <h2 style="margin:0;font-size:18px;">📋 學生答題分類檢視（錯誤題目 vs 正確題目）</h2>
+        <label style="font-size:13px;color:#cbd5e1;">篩選學生：
+          <select id="log-student-filter" onchange="renderAnswerBreakdown()">
+            <option value="">全部學生</option>
+          </select>
+        </label>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:14px;">
+        <div style="background:#0f172a;border:2px solid #ef4444;border-radius:12px;padding:12px;">
+          <h3 style="margin:0 0 8px;color:#f87171;font-size:15px;">❌ 學生錯誤題目（需加強）</h3>
+          <div id="wrong-logs-body" style="max-height:300px;overflow-y:auto;font-size:13px;"></div>
+        </div>
+        <div style="background:#0f172a;border:2px solid #22c55e;border-radius:12px;padding:12px;">
+          <h3 style="margin:0 0 8px;color:#4ade80;font-size:15px;">✅ 學生正確題目（已精熟）</h3>
+          <div id="correct-logs-body" style="max-height:300px;overflow-y:auto;font-size:13px;"></div>
+        </div>
+      </div>
+    </div>
+
     <!-- Question Editor -->
     <div class="panel no-print">
       <h2 style="margin-top:0;font-size:18px;">📝 題庫內容修改（coco 老師可自訂修改任何一題）</h2>
@@ -284,7 +306,7 @@
             <td>${s.has_pin ? '<span style="color:#4ade80;">已設定</span>' : '<span style="color:#94a3b8;">未設定</span>'}</td>
             <td>${petTxt}</td>
             <td>💰 ${s.gold}</td>
-            <td>${clears} / 11</td>
+            <td>${clears} / ${CONFIG.stages.length}</td>
             <td>${st.correct_q} / ${st.total_q}</td>
             <td><b>${rate}</b></td>
             <td style="display:flex;gap:6px;flex-wrap:wrap;">
@@ -294,6 +316,16 @@
           </tr>
         `;
       }).join('');
+
+      // Student filter & Wrong/Correct breakdown
+      const fSel = document.getElementById('log-student-filter');
+      if (fSel) {
+        const prevF = fSel.value;
+        fSel.innerHTML = '<option value="">全部學生</option>' +
+          OVERVIEW.students.map(s => `<option value="${s.id}">${s.seat_no}號 ${s.name}</option>`).join('');
+        if (prevF) fSel.value = prevF;
+      }
+      renderAnswerBreakdown();
 
       // Gyms
       const gymEl = document.getElementById('gym-list');
@@ -322,6 +354,41 @@
           </div>
         </div>
       `).join('');
+    }
+
+    function renderAnswerBreakdown() {
+      if (!OVERVIEW) return;
+      const filterSid = (document.getElementById('log-student-filter') || {}).value || '';
+      const wrongList = (OVERVIEW.wrong_answers || []).filter(r => !filterSid || r.student_id === filterSid);
+      const correctList = (OVERVIEW.correct_answers || []).filter(r => !filterSid || r.student_id === filterSid);
+
+      const wEl = document.getElementById('wrong-logs-body');
+      const cEl = document.getElementById('correct-logs-body');
+      if (wEl) {
+        wEl.innerHTML = wrongList.length
+          ? wrongList.map(l => `
+              <div style="border-bottom:1px solid #334155;padding:7px 0;">
+                <div><b style="color:#fde047;">${l.student_name}</b> <span style="color:#94a3b8;">[${l.stage_title}]</span></div>
+                <div style="margin:3px 0;color:#e2e8f0;">${l.question_text}</div>
+                <div style="font-size:12px;">
+                  <span style="color:#f87171;">❌ 學生選：${l.selected_text}</span> ｜
+                  <span style="color:#4ade80;">✅ 正解：${l.correct_text}</span>
+                </div>
+              </div>
+            `).join('')
+          : '<div style="color:#94a3b8;">目前沒有錯誤題目紀錄！</div>';
+      }
+      if (cEl) {
+        cEl.innerHTML = correctList.length
+          ? correctList.map(l => `
+              <div style="border-bottom:1px solid #334155;padding:7px 0;">
+                <div><b style="color:#fde047;">${l.student_name}</b> <span style="color:#94a3b8;">[${l.stage_title}]</span></div>
+                <div style="margin:3px 0;color:#e2e8f0;">${l.question_text}</div>
+                <div style="font-size:12px;color:#4ade80;">✅ 答對：${l.correct_text}</div>
+              </div>
+            `).join('')
+          : '<div style="color:#94a3b8;">目前沒有正確題目紀錄。</div>';
+      }
     }
 
     async function viewAnswers(studentId, name) {

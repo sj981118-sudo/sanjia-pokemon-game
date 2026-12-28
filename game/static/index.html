@@ -568,9 +568,26 @@
     function getActiveGyms() { return (CONFIG ? CONFIG.gyms : []).filter(g => activeMapId === 1 || g.id === 'gym_champion'); }
     function getActiveChests() { return (CONFIG ? CONFIG.chests : []).filter(() => activeMapId === 1); }
 
+    window.canEnterMap2 = () => {
+      if (!STUDENT || !CONFIG) return { ok: true, missing: [], reqPct: 0 };
+      if (STUDENT.map2_unlocked || STUDENT.seat_no === 15 || STUDENT.seat_no === 16) return { ok: true, missing: [], reqPct: 0 };
+      const reqPct = STUDENT.map2_required_pct || 85;
+      const pcts = STUDENT.stage_pcts || {};
+      const map1Stages = (CONFIG.stages || []).filter(s => (s.map_id || 1) === 1);
+      const missing = map1Stages.filter(s => (pcts[s.id] || 0) < reqPct).map(s => `・${s.subject} ${s.lesson}《${s.title}》（目前最高 ${pcts[s.id] || 0}% / 需 ${reqPct}%）`);
+      return { ok: missing.length === 0, missing, reqPct };
+    };
+
     window.enterMap = (mapId) => {
+      if (mapId === 2) {
+        const chk = canEnterMap2();
+        if (!chk.ok) {
+          alert(`🔒 尚未解鎖「第二地圖：沙漠中手村」！\n\n你需要先在「第一地圖：三甲新手村」每一關都達到 ${chk.reqPct}% 以上的答對率：\n\n${chk.missing.join('\n')}`);
+          return;
+        }
+      }
       activeMapId = mapId === 2 ? 2 : 1;
-      playerX = activeMapId === 2 ? 18 : 18;
+      playerX = 18;
       playerY = 13;
       prevX = playerX; prevY = 12;
       switchMode('map');
@@ -1850,22 +1867,40 @@
         drawPixelHouse(mctx, h);
       }
 
-      // Draw Map Portal Sign between Map 1 & Map 2
+      // Draw Featured Glowing Archway Portal between Map 1 & Map 2
       {
         const ptx = activeMapId === 1 ? 34 : 1;
         const pty = 11;
         const px = ptx * TILE + 16, py = pty * TILE + 16;
+        const pulse = 0.6 + Math.sin(tSec * 4) * 0.35;
         mctx.save();
+        // Pulsing ground aura
+        mctx.globalAlpha = pulse * 0.45;
         mctx.fillStyle = activeMapId === 1 ? '#f59e0b' : '#22c55e';
-        mctx.beginPath(); mctx.arc(px, py, 14, 0, Math.PI * 2); mctx.fill();
-        mctx.strokeStyle = '#ffffff'; mctx.lineWidth = 3; mctx.stroke();
+        mctx.beginPath(); mctx.arc(px, py + 2, 28, 0, Math.PI * 2); mctx.fill();
+        mctx.globalAlpha = 1;
+        // Twin stone pillars + top arch
+        const stone = activeMapId === 1 ? '#b45309' : '#047857';
+        const trim = activeMapId === 1 ? '#fde047' : '#86efac';
+        mctx.fillStyle = '#0f172a'; mctx.fillRect(px - 19, py - 22, 38, 34);
+        mctx.fillStyle = stone; mctx.fillRect(px - 17, py - 20, 8, 30); mctx.fillRect(px + 9, py - 20, 8, 30);
+        mctx.fillRect(px - 19, py - 24, 38, 9);
+        mctx.fillStyle = trim; mctx.fillRect(px - 15, py - 22, 30, 3);
+        // Swirling vortex inside arch
+        mctx.fillStyle = activeMapId === 1 ? '#fef08a' : '#bbf7d0';
+        mctx.beginPath(); mctx.arc(px, py - 3, 9 + Math.sin(tSec * 6) * 1.5, 0, Math.PI * 2); mctx.fill();
+        mctx.fillStyle = activeMapId === 1 ? '#ea580c' : '#16a34a';
+        mctx.beginPath(); mctx.arc(px, py - 3, 5, 0, Math.PI * 2); mctx.fill();
+        // Floating portal banner
         mctx.font = 'bold 11px sans-serif';
-        const lbl = activeMapId === 1 ? '🏜️ 前往地圖2:中手村' : '🌱 返回地圖1:新手村';
+        const lbl = activeMapId === 1 ? '🏜️ 沙漠中手村入口' : '🌱 返回新手村';
         const tw = mctx.measureText(lbl).width;
-        mctx.fillStyle = 'rgba(15,23,42,0.88)';
-        mctx.fillRect(px - tw / 2 - 5, py - 30, tw + 10, 16);
+        mctx.fillStyle = 'rgba(15,23,42,0.92)';
+        mctx.fillRect(px - tw / 2 - 6, py - 42, tw + 12, 16);
+        mctx.strokeStyle = trim; mctx.lineWidth = 1.5;
+        mctx.strokeRect(px - tw / 2 - 6, py - 42, tw + 12, 16);
         mctx.fillStyle = '#fde047';
-        mctx.fillText(lbl, px - tw / 2, py - 18);
+        mctx.fillText(lbl, px - tw / 2, py - 30);
         mctx.restore();
       }
 
@@ -1891,13 +1926,17 @@
         mctx.lineWidth = 3;
         mctx.stroke();
 
-        mctx.font = 'bold 11px sans-serif';
-        const label = `${cleared ? '⭐' : ''}${s.subject}${s.lesson.replace('第','').replace('課','').replace('單元','')}:${s.title}`;
-        const tw = mctx.measureText(label).width;
-        mctx.fillStyle = 'rgba(15,23,42,0.82)';
-        mctx.fillRect(sx - tw / 2 - 4, sy - 30, tw + 8, 15);
-        mctx.fillStyle = cleared ? '#fde047' : '#fff';
-        mctx.fillText(label, sx - tw / 2, sy - 19);
+        mctx.font = 'bold 10px sans-serif';
+        const shortLesson = s.lesson.replace('第', '').replace('課', '').replace('單元', '').replace('新手村・', '');
+        const line1 = `${cleared ? '⭐' : ''}${s.subject}・${shortLesson}`;
+        const line2 = s.title;
+        const tw = Math.max(mctx.measureText(line1).width, mctx.measureText(line2).width);
+        mctx.fillStyle = 'rgba(15,23,42,0.86)';
+        mctx.fillRect(sx - tw / 2 - 5, sy - 42, tw + 10, 26);
+        mctx.fillStyle = cleared ? '#fde047' : '#93c5fd';
+        mctx.fillText(line1, sx - mctx.measureText(line1).width / 2, sy - 31);
+        mctx.fillStyle = '#ffffff';
+        mctx.fillText(line2, sx - mctx.measureText(line2).width / 2, sy - 19);
       }
 
       for (const g of getActiveGyms()) {
@@ -2971,7 +3010,8 @@
           const j = Math.floor(Math.random() * (i + 1));
           [battleQuestions[i], battleQuestions[j]] = [battleQuestions[j], battleQuestions[i]];
         }
-        const pickCount = Math.random() < 0.5 ? 8 : 10;
+        const isMap1 = (stage.map_id || 1) === 1;
+        const pickCount = isMap1 ? (6 + Math.floor(Math.random() * 3)) : (Math.random() < 0.5 ? 8 : 10);
         battleQuestions = battleQuestions.slice(0, Math.min(pickCount, battleQuestions.length));
       }
       battleState = {
@@ -3634,6 +3674,12 @@
             msg += '\n\n🌟 達成傳說目標！解鎖：' + res.newly_unlocked_legendaries.map(l => `${l.name} (Lv.6)`).join('、') + '！';
           }
           alert(msg);
+          const accPct = Math.round((bs.correctCount / Math.max(1, bs.questions.length)) * 100);
+          if (accPct < 50) {
+            alert(`💪 加油小勇士！\n這次答對率只有 ${accPct}%（不到一半喔），請先看清楚題目再仔細思考作答，多練習幾次一定會越來越厲害！`);
+          } else if (accPct > 85) {
+            alert(`🌟 太讚了！超級學霸！\n這次答對率高達 ${accPct}%！你的認真表現非常棒，繼續保持下去喔！`);
+          }
           checkNearbyInteract();
         } else {
           // If previous monster was defeated, summon a DIFFERENT monster (20% chance catchable)!
@@ -4311,12 +4357,15 @@
       const body = document.getElementById('stages-modal-body');
       const renderStageCard = (s) => {
         const cleared = STUDENT.cleared_stages[s.id];
+        const bestPct = (STUDENT.stage_pcts && STUDENT.stage_pcts[s.id]) || 0;
+        const isMap2 = (s.map_id || 1) === 2;
+        const lockedMap2 = isMap2 && !canEnterMap2().ok;
         return `
-          <div class="sub-card ${cleared ? 'active' : ''}">
+          <div class="sub-card ${cleared ? 'active' : ''}" style="${lockedMap2 ? 'opacity:0.65;' : ''}">
             <div style="font-size:12px;color:${s.subject === '國語' ? '#4ade80' : '#60a5fa'};font-weight:800;">${s.subject}・${s.lesson}</div>
             <div style="font-weight:800;">${s.title}</div>
-            <div style="font-size:12px;color:#94a3b8;">${cleared ? `⭐ 已通關 (最高 ${cleared}/${s.questions.length} 題)` : '尚未通關'}</div>
-            <button onclick="activeMapId=${s.map_id || 1}; switchMode('map'); warpTo(${s.map_x}, ${s.map_y}); closeModal('stages-overlay')" style="background:#3b82f6;color:#fff;padding:6px 10px;width:100%;">傳送前往</button>
+            <div style="font-size:12px;color:#94a3b8;">${cleared ? `⭐ 已通關 (最高 ${bestPct || Math.round(cleared * 100 / 8)}%)` : (bestPct ? `最高答對率 ${bestPct}%` : '尚未通關')}</div>
+            <button onclick="if(${isMap2}){const c=canEnterMap2();if(!c.ok){alert('🔒 請先完成新手村全部關卡達 '+c.reqPct+'% 以上再前往中手村！');return;}} activeMapId=${s.map_id || 1}; switchMode('map'); warpTo(${s.map_x}, ${s.map_y}); closeModal('stages-overlay')" style="background:${lockedMap2 ? '#475569' : '#3b82f6'};color:#fff;padding:6px 10px;width:100%;">${lockedMap2 ? '🔒 需解鎖中手村' : '傳送前往'}</button>
           </div>
         `;
       };
