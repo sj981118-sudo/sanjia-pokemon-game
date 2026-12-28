@@ -626,17 +626,11 @@ async def select_starter_pet(req: SelectPetReq):
         conn.close()
         raise HTTPException(status_code=404, detail="找不到學生")
     unlocked = json.loads(row["unlocked_pets_json"])
-    if row["pet_id"] and row["pet_id"] not in unlocked:
-        unlocked.append(row["pet_id"])
-    max_slots = sum(1 for t in PET_SLOT_THRESHOLDS if row["total_correct"] >= t)
+    if row["pet_id"] or len(unlocked) >= 1:
+        conn.close()
+        raise HTTPException(status_code=400, detail="初始夥伴已經選擇過了，不能再重新選擇喔！請透過對戰收服新夥伴。")
 
-    if req.pet_id not in unlocked:
-        if len(unlocked) < max_slots:
-            unlocked.append(req.pet_id)
-        elif unlocked:
-            unlocked[-1] = req.pet_id
-        else:
-            unlocked = [req.pet_id]
+    unlocked = [req.pet_id]
 
     pet_exps = get_pet_exps(row)
     if req.pet_id not in pet_exps:
@@ -845,13 +839,13 @@ async def sell_pet(req: SellPetReq):
     if not row:
         conn.close()
         raise HTTPException(status_code=404, detail="找不到學生")
-    unlocked = json.loads(row["unlocked_pets_json"])
+    unlocked = [p for p in json.loads(row["unlocked_pets_json"]) if p in PETS]
     if req.pet_id not in unlocked:
         conn.close()
         raise HTTPException(status_code=400, detail="你沒有這隻寵物")
     if len(unlocked) <= 1:
         conn.close()
-        raise HTTPException(status_code=400, detail="至少要保留 1 隻夥伴寵物，不能全部賣掉喔！")
+        raise HTTPException(status_code=400, detail="至少要保留 1 隻夥伴寵物，不能賣掉最後一隻喔！")
 
     pet_exps = get_pet_exps(row)
     sell_gold = compute_pet_sell_price(pet_exps.get(req.pet_id, 0), req.pet_id)
@@ -905,7 +899,11 @@ async def sync_save(req: SaveSyncReq):
         raise HTTPException(status_code=404, detail="找不到學生")
     # Only restore/overwrite if client snapshot has progress (and server is fresh OR client saves current state)
     valid_unlocked = [p for p in req.unlocked_pets if p in PETS]
-    valid_pet_id = req.pet_id if req.pet_id in PETS else (valid_unlocked[0] if valid_unlocked else row["pet_id"])
+    if not valid_unlocked:
+        valid_unlocked = [p for p in json.loads(row["unlocked_pets_json"]) if p in PETS]
+    valid_pet_id = row["pet_id"] if row["pet_id"] in PETS else (req.pet_id if req.pet_id in PETS else (valid_unlocked[0] if valid_unlocked else None))
+    if valid_pet_id and valid_pet_id not in valid_unlocked:
+        valid_unlocked.append(valid_pet_id)
     valid_exps = {k: int(v) for k, v in req.pet_exps.items() if k in PETS}
     valid_inv = [i for i in req.inventory if i in ITEMS]
     raw_eq = [i for i in req.equipped if i in valid_inv]
