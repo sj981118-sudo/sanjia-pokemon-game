@@ -1420,8 +1420,9 @@ async def complete_stage(req: StageCompleteReq):
 
 def pick_gym_question(gym_def: dict) -> dict:
     pool = []
+    q_map_id = gym_def.get("question_map_id")
     for s in get_merged_stages():
-        if s["subject"] in gym_def["subjects"]:
+        if s["subject"] in gym_def["subjects"] and (not q_map_id or s.get("map_id", 1) == q_map_id):
             for idx, q in enumerate(s["questions"]):
                 pool.append({
                     "stage_id": s["id"],
@@ -1437,10 +1438,19 @@ def pick_gym_question(gym_def: dict) -> dict:
 def compute_scaled_gym_stats(gym_def: dict, player_lv: int) -> tuple[int, int, int]:
     safe_lv = max(1, player_lv)
     is_champ = gym_def["id"] == "gym_champion"
-    boss_lv = safe_lv + (2 if is_champ else 0)
-    scaled_hp = (1000 + safe_lv * 200) if is_champ else (600 + safe_lv * 120)
-    base_def = 12 + boss_lv * 4
-    boss_def = int(round(base_def * 1.35)) if is_champ else base_def
+    is_map2 = gym_def.get("map_id", 1) == 2
+    if is_champ:
+        boss_lv = safe_lv + 4
+        scaled_hp = 1600 + safe_lv * 300
+        boss_def = int(round((18 + boss_lv * 5) * 1.7))
+    elif is_map2:
+        boss_lv = safe_lv + 2
+        scaled_hp = 1000 + safe_lv * 220
+        boss_def = int(round((16 + boss_lv * 5) * 1.45))
+    else:
+        boss_lv = safe_lv
+        scaled_hp = 600 + safe_lv * 120
+        boss_def = 12 + boss_lv * 4
     return boss_lv, scaled_hp, boss_def
 
 
@@ -1575,8 +1585,11 @@ async def attack_gym(gym_id: str, req: GymAttackReq):
         evo_atk_bonus = (10 if eff_boss_lv >= 4 else 0) + (14 if eff_boss_lv >= 8 else 0)
         boss_atk = 26 + (eff_boss_lv - 1) * 8 + evo_atk_bonus
         if gym_id == "gym_champion":
-            boss_atk = int(round(boss_atk * 1.2))
-        boss_counter_damage = max(8, int(round(boss_atk * 0.75)) - (stats["def"] // 3))
+            boss_counter_damage = max(18, int(round(boss_atk * 1.3)) - (stats["def"] // 3))
+        elif gym_def.get("map_id", 1) == 2:
+            boss_counter_damage = max(14, int(round(boss_atk * 1.1)) - (stats["def"] // 3))
+        else:
+            boss_counter_damage = max(8, int(round(boss_atk * 0.75)) - (stats["def"] // 3))
 
     if is_correct and gym_row["status"] == "active":
         is_crit = random.randint(1, 100) <= stats["crit_pct"]
