@@ -72,10 +72,11 @@ function pxBox(ctx, x, y, w, h, fill, outline = '#334155', s = 1) {
 export function drawPetSprite(ctx, spriteId, cx, cy, size = 64, flip = false, bob = 0, equipped = [], dir = 'down') {
   ctx.save();
   ctx.translate(cx, cy + bob);
-  const isBack = dir === 'up' || dir === 'back_right';
-  if (dir === 'back_right') {
-    // Subtle 3/4 rear-angled perspective facing toward the top-right opponent
-    ctx.transform(1, -0.06, 0.14, 1, 0, 0);
+  const isBack = dir === 'up';
+  const isSide = dir === 'back_right';
+  if (isSide) {
+    // Upright side-profile compression (no tilt/skew) facing toward the right-hand enemy
+    ctx.scale(0.86, 1);
   }
   const effectiveFlip = dir === 'right' ? !flip : flip;
   if (effectiveFlip) ctx.scale(-1, 1);
@@ -1005,6 +1006,11 @@ export function drawPetSprite(ctx, spriteId, cx, cy, size = 64, flip = false, bo
   }
 
   // Draw equipped items directly on the pet!
+  if (isSide) {
+    // Side-profile shading on the rear-left side of the head so the pet faces right cleanly
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.22)';
+    ctx.fillRect(Math.round((ox + 4) * s), Math.round((oy + 4) * s), Math.round(3.5 * s), Math.round(4.5 * s));
+  }
   if (Array.isArray(equipped) && equipped.length > 0) {
     if (equipped.includes('wind_boots')) {
       px(ctx, ox + 4, oy + 14, 3, 2, '#0284c7', s);
