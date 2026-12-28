@@ -2838,7 +2838,7 @@
 
       const pc = document.getElementById('player-battle-canvas');
       pc.getContext('2d').clearRect(0, 0, 230, 230);
-      drawPetSprite(pc.getContext('2d'), p.sprite, 115, 115, 180, false, 0, STUDENT.equipped, 'up');
+      drawPetSprite(pc.getContext('2d'), p.sprite, 115, 115, 180, false, 0, STUDENT.equipped, 'back_right');
 
       updateBattleBars();
       updateBattleBallStrip();
@@ -2893,7 +2893,7 @@
         `;
       } else if (mode === 'pokemon') {
         sw.classList.remove('hidden');
-        const owned = STUDENT.unlocked_pets || [];
+        const owned = sortPetsByRarity(STUDENT.unlocked_pets || []);
         const cards = owned.map(pid => {
           const pd = CONFIG.pets[pid];
           const isCur = pid === STUDENT.pet_id;
@@ -2954,7 +2954,7 @@
         document.getElementById('b-player-skill').textContent = p.ult_unlocked ? `${p.ult_icon} ${p.ult_name} (終極)` : `${p.skill_icon} ${p.skill_name}`;
         const pc = document.getElementById('player-battle-canvas');
         pc.getContext('2d').clearRect(0, 0, 230, 230);
-        drawPetSprite(pc.getContext('2d'), p.sprite, 115, 115, 180, false, 0, STUDENT.equipped, 'up');
+        drawPetSprite(pc.getContext('2d'), p.sprite, 115, 115, 180, false, 0, STUDENT.equipped, 'back_right');
         updateBattleBars();
         document.getElementById('b-feedback').style.color = '#0284c7';
         document.getElementById('b-feedback').textContent = `✨ 就決定是你了！【${p.name}】登場出戰！`;
@@ -3593,7 +3593,7 @@
       if (STUDENT && STUDENT.pet) {
         const pBob = Math.sin(t * 5) * 2;
         const px = 140, py = H - 72 + pBob;
-        drawPetSprite(ctx, STUDENT.pet.sprite, px, py, 82, false, 0, STUDENT.equipped, 'up');
+        drawPetSprite(ctx, STUDENT.pet.sprite, px, py, 82, false, 0, STUDENT.equipped, 'back_right');
         ctx.font = 'bold 13px sans-serif';
         ctx.textAlign = 'center';
         ctx.fillStyle = '#fde047';
@@ -3809,6 +3809,15 @@
     // ====== Modals: Pet & Equipment, Shop, Stage Warp ======
     window.closeModal = (id) => document.getElementById(id).classList.add('hidden');
 
+    function sortPetsByRarity(petIds) {
+      const rank = { normal: 0, rare: 1, legendary: 2 };
+      return [...(petIds || [])].sort((a, b) => {
+        const ra = rank[(CONFIG.pets[a] && CONFIG.pets[a].rarity) || 'normal'] ?? 0;
+        const rb = rank[(CONFIG.pets[b] && CONFIG.pets[b].rarity) || 'normal'] ?? 0;
+        return ra - rb;
+      });
+    }
+
     window.openPetModal = () => {
       const p = STUDENT.pet;
       const petDef = CONFIG.pets[STUDENT.pet_id];
@@ -3865,7 +3874,7 @@
           }).join('')
         : '<div style="color:#94a3b8;">背包還沒有一般道具，快去打關卡、開寶箱或到商店購買吧！</div>';
 
-      const ownedPetsHtml = (STUDENT.unlocked_pets || []).map(pid => {
+      const ownedPetsHtml = sortPetsByRarity(STUDENT.unlocked_pets || []).map(pid => {
         const pd = CONFIG.pets[pid];
         const isCurrent = pid === STUDENT.pet_id;
         const canSell = (STUDENT.unlocked_pets || []).length > 1;

@@ -72,7 +72,11 @@ function pxBox(ctx, x, y, w, h, fill, outline = '#334155', s = 1) {
 export function drawPetSprite(ctx, spriteId, cx, cy, size = 64, flip = false, bob = 0, equipped = [], dir = 'down') {
   ctx.save();
   ctx.translate(cx, cy + bob);
-  const isBack = dir === 'up';
+  const isBack = dir === 'up' || dir === 'back_right';
+  if (dir === 'back_right') {
+    // Subtle 3/4 rear-angled perspective facing toward the top-right opponent
+    ctx.transform(1, -0.06, 0.14, 1, 0, 0);
+  }
   const effectiveFlip = dir === 'right' ? !flip : flip;
   if (effectiveFlip) ctx.scale(-1, 1);
   const s = size / 16; // 16x16 pixel grid
