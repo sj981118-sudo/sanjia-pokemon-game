@@ -261,6 +261,22 @@ def init_db():
         )
         """
     )
+    cur.execute(
+        """
+        CREATE TABLE IF NOT EXISTS daily_tasks (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            task_date TEXT NOT NULL,
+            title TEXT NOT NULL,
+            target_type TEXT NOT NULL,
+            target_value TEXT NOT NULL DEFAULT '',
+            target_student_id TEXT NOT NULL DEFAULT 'all',
+            reward_gold INTEGER NOT NULL DEFAULT 30,
+            reward_exp INTEGER NOT NULL DEFAULT 40,
+            claimed_by_json TEXT NOT NULL DEFAULT '[]',
+            created_at REAL NOT NULL
+        )
+        """
+    )
     if not cur.execute("SELECT value FROM settings WHERE key = 'teacher_password'").fetchone():
         cur.execute("INSERT INTO settings (key, value) VALUES ('teacher_password', 'coco1234')")
     if not cur.execute("SELECT value FROM settings WHERE key = 'teacher_token'").fetchone():
@@ -2128,3 +2144,164 @@ async def finish_pk_match(req: PkFinishReq):
     conn.commit()
     conn.close()
     return {"ok": True, "rewards": results}
+
+
+# ====== Teacher-Assigned Daily Tasks ======
+class DailyTaskCreateReq(BaseModel):
+    title: str
+    target_type: str = "stage"  # 'stage', 'correct_count', 'gym', 'custom'
+    target_value: str = ""
+    target_student_id: str = "all"
+    reward_gold: int = 30
+    reward_exp: int = 40
+
+
+class DailyTaskClaimReq(BaseModel):
+    token: str
+
+
+def _is_daily_task_completed(task: dict, student_row, conn) -> bool:
+    ttype = task["target_type"]
+    tval = task["target_value"] or ""
+    if ttype == "stage":
+        cleared = json.loads(student_row["cleared_stages_json"] or "{}")
+        pcts = json.loads(student_row["stage_pcts_json"] or "{}") if "stage_pcts_json" in student_row.keys() else {}
+        return tval in cleared or pcts.get(tval, 0) > 0
+    if ttype == "correct_count":
+        try:
+            need = int(tval)
+        except ValueError:
+            need = 10
+        return (student_row["total_correct"] or 0) >= need
+    if ttype == "gym":
+        cnt = conn.execute("SELECT COUNT(*) as c FROM gym_logs WHERE student_id = ?", (student_row["id"],)).fetchone()["c"]
+        return cnt > 0
+    return True
+
+
+@app.get("/api/teacher/daily-tasks", dependencies=[Depends(verify_teacher)])
+async def teacher_list_daily_tasks():
+    conn = get_conn()
+    rows = conn.execute("SELECT * FROM daily_tasks ORDER BY id DESC LIMIT 30").fetchall()
+    conn.close()
+    tasks = []
+    for r in rows:
+        claimed = json.loads(r["claimed_by_json"] or "[]")
+        tasks.append({
+            "id": r["id"],
+            "task_date": r["task_date"],
+            "title": r["title"],
+            "target_type": r["target_type"],
+            "target_value": r["target_value"],
+            "target_student_id": r["target_student_id"],
+            "reward_gold": r["reward_gold"],
+            "reward_exp": r["reward_exp"],
+            "claimed_count": len(claimed),
+            "claimed_by": claimed,
+        })
+    return {"tasks": tasks}
+
+
+@app.post("/api/teacher/daily-tasks", dependencies=[Depends(verify_teacher)])
+async def teacher_create_daily_task(req: DailyTaskCreateReq):
+    title = req.title.strip()
+    if not title:
+        raise HTTPException(status_code=400, detail="請輸入每日任務名稱")
+    today_str = datetime.datetime.now().strftime("%Y-%m-%d")
+    conn = get_conn()
+    conn.execute(
+        """
+        INSERT INTO daily_tasks (task_date, title, target_type, target_value, target_student_id, reward_gold, reward_exp, claimed_by_json, created_at)
+        VALUES (?, ?, ?, ?, ?, ?, ?, '[]', ?)
+        """,
+        (today_str, title, req.target_type, req.target_value, req.target_student_id or "all", max(0, req.reward_gold), max(0, req.reward_exp), time.time()),
+    )
+    conn.commit()
+    conn.close()
+    return {"ok": True}
+
+
+@app.delete("/api/teacher/daily-tasks/{task_id}", dependencies=[Depends(verify_teacher)])
+async def teacher_delete_daily_task(task_id: int):
+    conn = get_conn()
+    conn.execute("DELETE FROM daily_tasks WHERE id = ?", (task_id,))
+    conn.commit()
+    conn.close()
+    return {"ok": True}
+
+
+@app.get("/api/daily-tasks")
+async def student_list_daily_tasks(token: str):
+    conn = get_conn()
+    row = conn.execute("SELECT * FROM students WHERE token = ?", (token,)).fetchone()
+    if not row:
+        conn.close()
+        raise HTTPException(status_code=404, detail="找不到學生")
+    rows = conn.execute("SELECT * FROM daily_tasks ORDER BY id DESC LIMIT 20").fetchall()
+    out = []
+    for r in rows:
+        target_sid = r["target_student_id"] or "all"
+        if target_sid != "all" and target_sid != row["id"]:
+            continue
+        claimed = json.loads(r["claimed_by_json"] or "[]")
+        is_claimed = row["id"] in claimed
+        can_claim = (not is_claimed) and _is_daily_task_completed(dict(r), row, conn)
+        out.append({
+            "id": r["id"],
+            "task_date": r["task_date"],
+            "title": r["title"],
+            "target_type": r["target_type"],
+            "target_value": r["target_value"],
+            "target_student_id": target_sid,
+            "reward_gold": r["reward_gold"],
+            "reward_exp": r["reward_exp"],
+            "claimed": is_claimed,
+            "can_claim": can_claim,
+        })
+    conn.close()
+    return {"tasks": out}
+
+
+@app.post("/api/daily-tasks/{task_id}/claim")
+async def student_claim_daily_task(task_id: int, req: DailyTaskClaimReq):
+    conn = get_conn()
+    row = conn.execute("SELECT * FROM students WHERE token = ?", (req.token,)).fetchone()
+    if not row:
+        conn.close()
+        raise HTTPException(status_code=404, detail="找不到學生")
+    trow = conn.execute("SELECT * FROM daily_tasks WHERE id = ?", (task_id,)).fetchone()
+    if not trow:
+        conn.close()
+        raise HTTPException(status_code=404, detail="找不到此每日任務")
+    target_sid = trow["target_student_id"] or "all"
+    if target_sid != "all" and target_sid != row["id"]:
+        conn.close()
+        raise HTTPException(status_code=403, detail="此任務不是指派給你的喔")
+    claimed = json.loads(trow["claimed_by_json"] or "[]")
+    if row["id"] in claimed:
+        conn.close()
+        raise HTTPException(status_code=400, detail="你已經領取過這個任務的獎勵囉！")
+    if not _is_daily_task_completed(dict(trow), row, conn):
+        conn.close()
+        raise HTTPException(status_code=400, detail="尚未達成任務條件，完成後再來領取！")
+
+    claimed.append(row["id"])
+    max_lv = get_pet_max_level(row["pet_id"])
+    new_exp = min(LEVEL_EXP_TABLE[max_lv] + 200, row["pet_exp"] + trow["reward_exp"])
+    pet_exps = get_pet_exps(row)
+    if row["pet_id"]:
+        pet_exps[row["pet_id"]] = new_exp
+    conn.execute(
+        "UPDATE students SET gold = gold + ?, pet_exp = ?, pet_exps_json = ? WHERE id = ?",
+        (trow["reward_gold"], new_exp, json.dumps(pet_exps), row["id"]),
+    )
+    conn.execute("UPDATE daily_tasks SET claimed_by_json = ? WHERE id = ?", (json.dumps(claimed), task_id))
+    conn.commit()
+    updated = conn.execute("SELECT * FROM students WHERE id = ?", (row["id"],)).fetchone()
+    conn.close()
+    return {
+        "ok": True,
+        "reward_gold": trow["reward_gold"],
+        "reward_exp": trow["reward_exp"],
+        "student": serialize_student(updated),
+    }
