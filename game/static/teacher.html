@@ -157,7 +157,10 @@
       <div id="unit-accuracy-summary" style="margin-bottom:12px;"></div>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:14px;">
         <div style="background:#0f172a;border:2px solid #ef4444;border-radius:12px;padding:12px;">
-          <h3 style="margin:0 0 8px;color:#f87171;font-size:15px;">❌ 學生錯誤題目（需加強）</h3>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px;">
+            <h3 style="margin:0;color:#f87171;font-size:15px;">❌ 學生錯誤題目（需加強）</h3>
+            <button onclick="downloadWrongDocx(document.getElementById('log-student-filter').value, document.getElementById('log-unit-filter').value)" style="background:#2563eb;color:#fff;padding:5px 10px;border-radius:8px;font-size:12px;">📄 匯出錯題練習卷 (Word)</button>
+          </div>
           <div id="wrong-logs-body" style="max-height:300px;overflow-y:auto;font-size:13px;"></div>
         </div>
         <div style="background:#0f172a;border:2px solid #22c55e;border-radius:12px;padding:12px;">
@@ -594,12 +597,49 @@
       }
     }
 
-    let stuModalState = { data: null, unit: '', wrongOnly: false };
+    let stuModalState = { studentId: '', name: '', data: null, unit: '', wrongOnly: false };
+
+    async function downloadWrongDocx(studentId = '', unit = '') {
+      const params = new URLSearchParams();
+      if (studentId) params.set('student_id', studentId);
+      if (unit) params.set('unit', unit);
+      const headers = {};
+      if (TEACHER_TOKEN) headers['X-Teacher-Token'] = TEACHER_TOKEN;
+      try {
+        const res = await fetch(`/api/teacher/wrong-questions/docx?${params.toString()}`, { headers });
+        if (!res.ok) {
+          if (res.status === 401) {
+            TEACHER_TOKEN = '';
+            sessionStorage.removeItem('coco_teacher_token');
+            document.getElementById('teacher-login-overlay').classList.remove('hidden');
+            return;
+          }
+          let msg = '匯出失敗';
+          try { const err = await res.json(); msg = err.detail || msg; } catch (_) {}
+          alert(msg);
+          return;
+        }
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        const sObj = (OVERVIEW && OVERVIEW.students || []).find(x => x.id === studentId);
+        const sLabel = sObj ? `${sObj.seat_no}號_${sObj.name}` : '全班學生';
+        const uLabel = unit || '全部單元';
+        a.download = `錯題練習卷_${sLabel}_${uLabel}.docx`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+      } catch (e) {
+        alert('匯出 Word 失敗：' + (e.message || e));
+      }
+    }
 
     async function viewAnswers(studentId, name) {
       const data = await api(`/api/teacher/student/${studentId}/answers`);
       document.getElementById('ans-modal-title').textContent = `📊 ${name} 的答題狀況明細`;
-      stuModalState = { data, unit: '', wrongOnly: false };
+      stuModalState = { studentId, name, data, unit: '', wrongOnly: false };
       renderStudentAnswerModal();
       document.getElementById('ans-modal').classList.remove('hidden');
     }
@@ -613,6 +653,7 @@
 
       const allBtn = `<button onclick="stuModalState.unit='';renderStudentAnswerModal();" style="background:${!selUnit ? '#312e81' : '#0f172a'};border:2px solid ${!selUnit ? '#facc15' : '#475569'};color:#fff;padding:5px 10px;border-radius:8px;font-size:12px;">📋 全部單元</button>`;
       const wrongBtn = `<button onclick="stuModalState.wrongOnly=!stuModalState.wrongOnly;renderStudentAnswerModal();" style="background:${wrongOnly ? '#991b1b' : '#0f172a'};border:2px solid ${wrongOnly ? '#ef4444' : '#475569'};color:#fff;padding:5px 10px;border-radius:8px;font-size:12px;">${wrongOnly ? '❌ 只看錯題（已開啟）' : '❌ 只看答錯題目'}</button>`;
+      const docxBtn = `<button onclick="downloadWrongDocx(stuModalState.studentId, stuModalState.unit)" style="background:#2563eb;border:2px solid #60a5fa;color:#fff;padding:5px 10px;border-radius:8px;font-size:12px;">📄 列印錯題練習卷 (Word)</button>`;
 
       const uChips = sortUnitsByMap(data.unit_stats || []).map(u => {
         const sc = u.accuracy_pct >= 80 ? '#4ade80' : (u.accuracy_pct >= 60 ? '#facc15' : '#f87171');
@@ -620,7 +661,7 @@
         return `<button onclick="stuModalState.unit=(stuModalState.unit==='${escHtml(u.stage_title).replace(/'/g, "\\'")}'?'':'${escHtml(u.stage_title).replace(/'/g, "\\'")}');renderStudentAnswerModal();" style="background:${active ? '#312e81' : '#0f172a'};border:2px solid ${active ? '#facc15' : sc};padding:5px 10px;border-radius:8px;font-size:12px;color:#fff;">${escHtml(u.stage_title)}：<b style="color:${sc};">${u.accuracy_pct}%</b> (${u.correct_q}/${u.total_q})</button>`;
       }).join('');
 
-      const uHtml = `<div style="margin-bottom:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">${allBtn}${wrongBtn}${uChips}</div>`;
+      const uHtml = `<div style="margin-bottom:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">${allBtn}${wrongBtn}${docxBtn}${uChips}</div>`;
       const filtered = (data.logs || []).filter(l => (!selUnit || l.stage_title === selUnit) && (!wrongOnly || !l.is_correct));
 
       if (!filtered.length) {
