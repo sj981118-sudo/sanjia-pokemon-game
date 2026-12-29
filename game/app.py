@@ -1944,6 +1944,7 @@ PK_GROUPS = {
 class PkMatchReq(BaseModel):
     group_id: str
     exclude_seats: list[int] = []
+    stage_ids: list[str] = []
     p1_seat: Optional[int] = None
     p2_seat: Optional[int] = None
 
@@ -1958,18 +1959,23 @@ class PkFinishReq(BaseModel):
     p2_correct: int = 0
 
 
-def _build_pk_question_pool(pool_type: str) -> list[dict]:
+def _build_pk_question_pool(pool_type: str, stage_ids: Optional[list[str]] = None) -> list[dict]:
     stages = get_merged_stages()
     qs = []
     seen_q = set()
+    selected_set = set(stage_ids or [])
     for s in stages:
         if s.get("subject") != "國語":
             continue
-        mid = s.get("map_id", 1)
-        if pool_type == "basic" and mid != 1:
-            continue
-        if pool_type == "advanced" and mid != 2:
-            continue
+        if selected_set:
+            if s["id"] not in selected_set:
+                continue
+        else:
+            mid = s.get("map_id", 1)
+            if pool_type == "basic" and mid != 1:
+                continue
+            if pool_type == "advanced" and mid != 2:
+                continue
         for q in s.get("questions", []):
             q_txt = q["q"]
             if q_txt in seen_q:
@@ -2009,7 +2015,18 @@ async def get_pk_setup():
         g = PK_GROUPS[gid]
         members = [by_seat[s] for s in g["seats"] if s in by_seat]
         groups_out.append({**g, "members": members})
-    return {"groups": groups_out, "duration_seconds": 60}
+    lessons = [
+        {
+            "id": s["id"],
+            "map_id": s.get("map_id", 1),
+            "lesson": s.get("lesson", s["id"]),
+            "title": s.get("title", ""),
+            "count": len(s.get("questions", [])),
+        }
+        for s in get_merged_stages()
+        if s.get("subject") == "國語"
+    ]
+    return {"groups": groups_out, "lessons": lessons, "duration_seconds": 60}
 
 
 @app.post("/api/pk/match")
@@ -2048,15 +2065,27 @@ async def create_pk_match(req: PkMatchReq):
         s1, s2 = random.sample(avail, 2)
         p1, p2 = by_seat[s1], by_seat[s2]
 
-    pool = _build_pk_question_pool(g["pool"])
+    pool = _build_pk_question_pool(g["pool"], req.stage_ids)
+    if len(pool) < 2:
+        raise HTTPException(status_code=400, detail="所選課別題目數量不足，請多選幾課！")
     random.shuffle(pool)
     # Deal two completely separate, non-overlapping question streams to P1 and P2
     half = min(40, len(pool) // 2)
     p1_questions = pool[:half]
     p2_questions = pool[half:half * 2]
+    if req.stage_ids:
+        lesson_names = [
+            f"{s.get('lesson', '')} {s.get('title', '')}".strip()
+            for s in get_merged_stages()
+            if s["id"] in set(req.stage_ids)
+        ]
+        lesson_label = "、".join(lesson_names)
+    else:
+        lesson_label = "依組別預設全部課別"
 
     return {
         "group": g,
+        "lesson_label": lesson_label,
         "duration_seconds": 60,
         "p1": p1,
         "p2": p2,
