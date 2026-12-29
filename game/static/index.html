@@ -314,12 +314,16 @@
   <div id="pk-overlay" class="overlay hidden">
     <div class="card" style="max-width:1120px;width:96vw;">
       <div class="card-header">
-        <h2 style="margin:0;">⚔️ 三甲班級國語 PK 擂台（組內隨機 1v1・雙畫面限時 60 秒）</h2>
+        <h2 style="margin:0;">⚔️ 三甲班級 PK 擂台（組內隨機 1v1・雙畫面限時 60 秒）</h2>
         <button class="close-btn" onclick="closePkArena()">✕ 關閉</button>
       </div>
 
       <!-- View 1: Group & Pair Setup -->
       <div id="pk-setup-view">
+        <div id="pk-subject-tabs" style="display:flex;gap:10px;margin-bottom:10px;">
+          <button id="pk-subj-chi" onclick="selectPkSubject('國語')" style="flex:1;padding:10px;border-radius:12px;font-weight:900;border:2px solid #facc15;background:#1d4ed8;color:#fff;">📚 國語組 PK</button>
+          <button id="pk-subj-math" onclick="selectPkSubject('數學')" style="flex:1;padding:10px;border-radius:12px;font-weight:900;border:2px solid #334155;background:#0f172a;color:#fff;">📐 數學組 PK</button>
+        </div>
         <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px;" id="pk-group-tabs"></div>
         <div id="pk-group-desc" style="font-size:13px;color:#fde047;margin-bottom:10px;font-weight:700;"></div>
         <div style="background:#0f172a;border:1px solid #334155;border-radius:12px;padding:10px;margin-bottom:10px;">
@@ -4812,6 +4816,7 @@
     let pkState = {
       groups: [],
       lessons: [],
+      subject: '國語',
       selectedStageIds: new Set(),
       groupId: 'A',
       absentSeats: new Set(),
@@ -4834,38 +4839,29 @@
         document.getElementById('pk-battle-view').classList.add('hidden');
         document.getElementById('pk-result-view').classList.add('hidden');
         document.getElementById('pk-pair-preview').classList.add('hidden');
-        renderPkLessonPills();
-        selectPkGroup(pkState.groupId || 'A');
+        selectPkSubject(pkState.subject || '國語');
         document.getElementById('pk-overlay').classList.remove('hidden');
       } catch (e) {
         alert('無法開啟 PK 擂台：' + e.message);
       }
     };
 
-    window.renderPkLessonPills = () => {
-      const box = document.getElementById('pk-lesson-pills');
-      if (!box) return;
-      const allActive = pkState.selectedStageIds.size === 0;
-      const allBtn = `<button onclick="clearPkLessons()" style="padding:5px 10px;border-radius:99px;font-size:12px;font-weight:800;border:2px solid ${allActive ? '#facc15' : '#475569'};background:${allActive ? '#ca8a04' : '#1e293b'};color:#fff;">✨ 依組別預設全部課別</button>`;
-      const lessonBtns = (pkState.lessons || []).map(l => {
-        const active = pkState.selectedStageIds.has(l.id);
-        const tagColor = l.map_id === 1 ? '#16a34a' : '#2563eb';
-        return `<button onclick="togglePkLesson('${l.id}')" style="padding:5px 10px;border-radius:99px;font-size:12px;font-weight:700;border:2px solid ${active ? '#facc15' : '#334155'};background:${active ? tagColor : '#1e293b'};color:#fff;">${l.lesson}・${l.title}</button>`;
-      }).join('');
-      box.innerHTML = allBtn + lessonBtns;
-    };
-
-    window.clearPkLessons = () => {
+    window.selectPkSubject = (subj) => {
+      pkState.subject = subj === '數學' ? '數學' : '國語';
       pkState.selectedStageIds.clear();
       document.getElementById('pk-pair-preview').classList.add('hidden');
+      const bChi = document.getElementById('pk-subj-chi');
+      const bMath = document.getElementById('pk-subj-math');
+      if (bChi && bMath) {
+        bChi.style.borderColor = pkState.subject === '國語' ? '#facc15' : '#334155';
+        bChi.style.background = pkState.subject === '國語' ? '#1d4ed8' : '#0f172a';
+        bMath.style.borderColor = pkState.subject === '數學' ? '#facc15' : '#334155';
+        bMath.style.background = pkState.subject === '數學' ? '#0f766e' : '#0f172a';
+      }
+      const subjGroups = (pkState.groups || []).filter(g => (g.subject || '國語') === pkState.subject);
+      const firstId = subjGroups.length ? subjGroups[0].id : 'A';
       renderPkLessonPills();
-    };
-
-    window.togglePkLesson = (sid) => {
-      if (pkState.selectedStageIds.has(sid)) pkState.selectedStageIds.delete(sid);
-      else pkState.selectedStageIds.add(sid);
-      document.getElementById('pk-pair-preview').classList.add('hidden');
-      renderPkLessonPills();
+      selectPkGroup(firstId);
     };
 
     window.closePkArena = () => {
@@ -4877,13 +4873,14 @@
     window.selectPkGroup = (gid) => {
       pkState.groupId = gid;
       document.getElementById('pk-pair-preview').classList.add('hidden');
+      const subjGroups = (pkState.groups || []).filter(g => (g.subject || '國語') === pkState.subject);
       const tabs = document.getElementById('pk-group-tabs');
-      tabs.innerHTML = pkState.groups.map(g => `
+      tabs.innerHTML = subjGroups.map(g => `
         <button onclick="selectPkGroup('${g.id}')" style="flex:1;min-width:190px;padding:10px 12px;border-radius:12px;font-weight:800;border:2px solid ${g.id === gid ? '#facc15' : '#334155'};background:${g.id === gid ? '#b45309' : '#0f172a'};color:#fff;">
           ${g.name}
         </button>
       `).join('');
-      const grp = pkState.groups.find(g => g.id === gid);
+      const grp = subjGroups.find(g => g.id === gid) || subjGroups[0];
       if (!grp) return;
       document.getElementById('pk-group-desc').textContent = `📌 ${grp.desc}`;
       const grid = document.getElementById('pk-members-grid');
@@ -4904,6 +4901,33 @@
           if (c) drawPetSprite(c.getContext('2d'), m.pet_sprite, 24, 26, 36);
         });
       });
+    };
+
+    window.renderPkLessonPills = () => {
+      const box = document.getElementById('pk-lesson-pills');
+      if (!box) return;
+      const allActive = pkState.selectedStageIds.size === 0;
+      const allBtn = `<button onclick="clearPkLessons()" style="padding:5px 10px;border-radius:99px;font-size:12px;font-weight:800;border:2px solid ${allActive ? '#facc15' : '#475569'};background:${allActive ? '#ca8a04' : '#1e293b'};color:#fff;">✨ 依組別預設全部課別</button>`;
+      const subjLessons = (pkState.lessons || []).filter(l => (l.subject || '國語') === pkState.subject);
+      const lessonBtns = subjLessons.map(l => {
+        const active = pkState.selectedStageIds.has(l.id);
+        const tagColor = l.map_id === 1 ? '#16a34a' : '#2563eb';
+        return `<button onclick="togglePkLesson('${l.id}')" style="padding:5px 10px;border-radius:99px;font-size:12px;font-weight:700;border:2px solid ${active ? '#facc15' : '#334155'};background:${active ? tagColor : '#1e293b'};color:#fff;">${l.lesson}・${l.title}</button>`;
+      }).join('');
+      box.innerHTML = allBtn + lessonBtns;
+    };
+
+    window.clearPkLessons = () => {
+      pkState.selectedStageIds.clear();
+      document.getElementById('pk-pair-preview').classList.add('hidden');
+      renderPkLessonPills();
+    };
+
+    window.togglePkLesson = (sid) => {
+      if (pkState.selectedStageIds.has(sid)) pkState.selectedStageIds.delete(sid);
+      else pkState.selectedStageIds.add(sid);
+      document.getElementById('pk-pair-preview').classList.add('hidden');
+      renderPkLessonPills();
     };
 
     window.togglePkAbsent = (seatNo) => {
@@ -5064,6 +5088,11 @@
           p2_correct: pkState.p2.correct,
         });
         (res.rewards || []).forEach(r => { rewardMap[r.id] = r; });
+        if (STUDENT && res.updated_students && res.updated_students[STUDENT.id]) {
+          STUDENT = res.updated_students[STUDENT.id];
+          saveProgressToLocal(STUDENT);
+          updateHUD();
+        }
       } catch (e) {}
 
       const r1 = rewardMap[m.p1.id] || { bonus_gold: s1 >= s2 ? 25 : 15, bonus_exp: s1 >= s2 ? 30 : 20 };
@@ -5214,7 +5243,7 @@
       const svg = window.renderQuestionDiagram ? window.renderQuestionDiagram(q.q) : '';
       body.innerHTML = `
         <div style="font-size:13px;color:#fda4af;font-weight:800;margin-bottom:8px;">
-          📌 還有 <b>${qs.length}</b> 題待訂正 ｜ ${q.stage_title}（曾答錯 ${q.miss_count} 次）｜ 答對 +5 金幣、+10 EXP
+          📌 還有 <b>${qs.length}</b> 題待訂正 ｜ ${q.stage_title}（曾答錯 ${q.miss_count} 次）｜ 答對 +3 金幣、+10 EXP
         </div>
         <div style="background:#f8fafc;color:#0f172a;padding:14px;border-radius:12px;border:2px solid #cbd5e1;margin-bottom:12px;">
           <div style="font-size:18px;font-weight:800;line-height:1.5;">${renderQuestionWithZhuyin(q.q)}</div>
