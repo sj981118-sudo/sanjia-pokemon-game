@@ -548,29 +548,48 @@
       }
     }
 
+    let stuModalState = { data: null, unit: '', wrongOnly: false };
+
     async function viewAnswers(studentId, name) {
       const data = await api(`/api/teacher/student/${studentId}/answers`);
       document.getElementById('ans-modal-title').textContent = `📊 ${name} 的答題狀況明細`;
+      stuModalState = { data, unit: '', wrongOnly: false };
+      renderStudentAnswerModal();
+      document.getElementById('ans-modal').classList.remove('hidden');
+    }
+
+    function renderStudentAnswerModal() {
       const body = document.getElementById('ans-modal-body');
-      const uHtml = (data.unit_stats && data.unit_stats.length)
-        ? `<div style="margin-bottom:12px;display:flex;gap:8px;flex-wrap:wrap;">${data.unit_stats.map(u => {
-            const sc = u.accuracy_pct >= 80 ? '#4ade80' : (u.accuracy_pct >= 60 ? '#facc15' : '#f87171');
-            return `<span style="background:#0f172a;border:1px solid ${sc};padding:5px 10px;border-radius:8px;font-size:12px;">${u.stage_title}：<b style="color:${sc};">${u.accuracy_pct}%</b> (${u.correct_q}/${u.total_q})</span>`;
-          }).join('')}</div>`
-        : '';
-      if (!data.logs.length) {
-        body.innerHTML = '<div style="color:#94a3b8;">尚無答題紀錄。</div>';
+      const data = stuModalState.data;
+      if (!data) return;
+      const selUnit = stuModalState.unit;
+      const wrongOnly = stuModalState.wrongOnly;
+
+      const allBtn = `<button onclick="stuModalState.unit='';renderStudentAnswerModal();" style="background:${!selUnit ? '#312e81' : '#0f172a'};border:2px solid ${!selUnit ? '#facc15' : '#475569'};color:#fff;padding:5px 10px;border-radius:8px;font-size:12px;">📋 全部單元</button>`;
+      const wrongBtn = `<button onclick="stuModalState.wrongOnly=!stuModalState.wrongOnly;renderStudentAnswerModal();" style="background:${wrongOnly ? '#991b1b' : '#0f172a'};border:2px solid ${wrongOnly ? '#ef4444' : '#475569'};color:#fff;padding:5px 10px;border-radius:8px;font-size:12px;">${wrongOnly ? '❌ 只看錯題（已開啟）' : '❌ 只看答錯題目'}</button>`;
+
+      const uChips = (data.unit_stats || []).map(u => {
+        const sc = u.accuracy_pct >= 80 ? '#4ade80' : (u.accuracy_pct >= 60 ? '#facc15' : '#f87171');
+        const active = selUnit === u.stage_title;
+        return `<button onclick="stuModalState.unit=(stuModalState.unit==='${escHtml(u.stage_title).replace(/'/g, "\\'")}'?'':'${escHtml(u.stage_title).replace(/'/g, "\\'")}');renderStudentAnswerModal();" style="background:${active ? '#312e81' : '#0f172a'};border:2px solid ${active ? '#facc15' : sc};padding:5px 10px;border-radius:8px;font-size:12px;color:#fff;">${escHtml(u.stage_title)}：<b style="color:${sc};">${u.accuracy_pct}%</b> (${u.correct_q}/${u.total_q})</button>`;
+      }).join('');
+
+      const uHtml = `<div style="margin-bottom:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">${allBtn}${wrongBtn}${uChips}</div>`;
+      const filtered = (data.logs || []).filter(l => (!selUnit || l.stage_title === selUnit) && (!wrongOnly || !l.is_correct));
+
+      if (!filtered.length) {
+        body.innerHTML = uHtml + '<div style="color:#94a3b8;padding:10px;">此篩選條件下沒有答題紀錄。</div>';
       } else {
         body.innerHTML = uHtml + `
           <table>
             <thead><tr><th>課別</th><th>題目</th><th>學生作答</th><th>正確答案</th><th>結果</th></tr></thead>
             <tbody>
-              ${data.logs.map(l => `
+              ${filtered.map(l => `
                 <tr>
-                  <td>${l.stage_title}</td>
-                  <td>${l.question_text}</td>
-                  <td>${l.selected_text}</td>
-                  <td>${l.correct_text}</td>
+                  <td>${escHtml(l.stage_title)}</td>
+                  <td>${escHtml(l.question_text)}</td>
+                  <td>${escHtml(l.selected_text)}</td>
+                  <td>${escHtml(l.correct_text)}</td>
                   <td>${l.is_correct ? '✅' : '❌'}</td>
                 </tr>
               `).join('')}
@@ -578,7 +597,6 @@
           </table>
         `;
       }
-      document.getElementById('ans-modal').classList.remove('hidden');
     }
 
     function openEditStudent(studentId) {
