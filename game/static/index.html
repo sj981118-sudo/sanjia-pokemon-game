@@ -219,6 +219,7 @@
     .zy-wrap { display: inline-flex; align-items: center; vertical-align: middle; margin-right: 2px; line-height: 1.25; }
     .zy-rt { display: inline-flex; align-items: center; margin-left: 1px; font-size: 0.43em; font-weight: 700; opacity: 0.88; line-height: 0.96; }
     .zy-col { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; }
+    .zy-light { font-size: 1.05em; line-height: 0.42; margin-bottom: -1px; font-weight: 900; }
     .zy-tone { font-size: 0.95em; margin-left: 0.5px; align-self: center; }
     .q-diagram-box { margin-top: 6px; display: flex; justify-content: center; background: #ffffff; border-radius: 10px; padding: 4px 8px; border: 1px solid #cbd5e1; }
     .q-diagram-box.hidden { display: none; }
@@ -249,6 +250,7 @@
       <button class="btn-hud" onclick="openShopModal()">🛒 道具店</button>
       <button class="btn-hud hidden" id="hud-overview-btn" onclick="openWorldMapModal()" style="background:#0284c7;color:#fff;">🗺️ 地圖全景</button>
       <button class="btn-hud" onclick="openStageListModal()">🚀 傳送</button>
+      <button class="btn-hud" onclick="openDailyTasksModal()" style="background:#b45309;color:#fff;">📅 每日任務</button>
       <button class="btn-hud" onclick="openPkArenaModal()" style="background:linear-gradient(135deg,#dc2626,#9333ea);color:#fff;">⚔️ 班級PK擂台</button>
       <button class="btn-hud" id="hud-zhuyin-btn" onclick="toggleZhuyin()" style="background:#0f766e;color:#fff;">🔤 注音：開</button>
       <button class="btn-hud" id="hud-save-btn" onclick="manualSaveProgress()" style="background:#16a34a;color:#fff;">💾 儲存進度</button>
@@ -408,6 +410,17 @@
           <button onclick="closePkArena()" class="close-btn" style="padding:11px 18px;">關閉</button>
         </div>
       </div>
+    </div>
+  </div>
+
+  <!-- Teacher-Assigned Daily Tasks Modal -->
+  <div id="daily-tasks-overlay" class="overlay hidden">
+    <div class="card" style="max-width:640px;">
+      <div class="card-header">
+        <h2 style="margin:0;">📅 今日老師指派任務</h2>
+        <button class="close-btn" onclick="closeModal('daily-tasks-overlay')">✕ 關閉</button>
+      </div>
+      <div id="daily-tasks-body" style="display:flex;flex-direction:column;gap:10px;"></div>
     </div>
   </div>
 
@@ -698,12 +711,12 @@
           ? exactArr[i]
           : (window.ZHUYIN_CHARS && window.ZHUYIN_CHARS[ch]) || '';
         if (zy && /[\u4e00-\u9fff]/.test(ch)) {
-          const isLight = zy.startsWith('˙');
-          const clean = isLight ? zy.slice(1) : zy;
+          const isLight = zy.includes('˙');
+          const clean = zy.replace(/˙/g, '');
           const toneMatch = clean.match(/([ˊˇˋ])$/);
           const tone = toneMatch ? toneMatch[1] : '';
           const syms = tone ? clean.slice(0, -1) : clean;
-          const symHtml = (isLight ? '<span>˙</span>' : '') + Array.from(syms).map(s => `<span>${escapeHtml(s)}</span>`).join('');
+          const symHtml = (isLight ? '<span class="zy-light">˙</span>' : '') + Array.from(syms).map(s => `<span>${escapeHtml(s)}</span>`).join('');
           out += `<span class="zy-wrap">${esc}<span class="zy-rt"><span class="zy-col">${symHtml}</span>${tone ? `<span class="zy-tone">${tone}</span>` : ''}</span></span>`;
         } else {
           out += esc;
@@ -5066,6 +5079,49 @@
       document.getElementById('pk-result-view').classList.add('hidden');
       document.getElementById('pk-setup-view').classList.remove('hidden');
       if (autoDraw) await drawRandomPkPair();
+    };
+
+    window.openDailyTasksModal = async () => {
+      if (!STUDENT) return;
+      const body = document.getElementById('daily-tasks-body');
+      body.innerHTML = '<div style="color:#94a3b8;">載入任務中...</div>';
+      document.getElementById('daily-tasks-overlay').classList.remove('hidden');
+      try {
+        const res = await api(`/api/daily-tasks?token=${encodeURIComponent(STUDENT.token)}`);
+        const tasks = res.tasks || [];
+        if (!tasks.length) {
+          body.innerHTML = '<div style="color:#cbd5e1;padding:12px;">老師今天尚未指派每日任務，自由冒險吧！</div>';
+          return;
+        }
+        body.innerHTML = tasks.map(t => `
+          <div class="sub-card ${t.can_claim ? 'active' : ''}" style="flex-direction:row;justify-content:space-between;text-align:left;padding:12px 14px;gap:12px;">
+            <div style="flex:1;">
+              <div style="font-size:16px;font-weight:800;color:#fde047;">${t.title}</div>
+              <div style="font-size:12px;color:#94a3b8;margin-top:3px;">📅 ${t.task_date} ｜ 🎁 獎勵：+${t.reward_gold} 金幣、+${t.reward_exp} EXP</div>
+            </div>
+            ${t.claimed
+              ? '<span class="tag" style="background:#334155;color:#94a3b8;">✅ 已領取</span>'
+              : (t.can_claim
+                ? `<button onclick="claimDailyTask(${t.id})" style="background:#22c55e;color:#0f172a;padding:8px 14px;font-weight:900;">🎁 領取獎勵</button>`
+                : '<span class="tag" style="background:#1e293b;color:#38bdf8;border:1px solid #38bdf8;">⏳ 進行中</span>')}
+          </div>
+        `).join('');
+      } catch (e) {
+        body.innerHTML = `<div style="color:#f87171;">無法載入任務：${e.message}</div>`;
+      }
+    };
+
+    window.claimDailyTask = async (taskId) => {
+      try {
+        const res = await api(`/api/daily-tasks/${taskId}/claim`, 'POST', { token: STUDENT.token });
+        STUDENT = res.student;
+        saveProgressToLocal(STUDENT);
+        updateHUD();
+        openDailyTasksModal();
+        alert(`🎉 完成每日任務！獲得 +${res.reward_gold} 金幣、+${res.reward_exp} 經驗值！`);
+      } catch (e) {
+        alert(e.message);
+      }
     };
 
     init();

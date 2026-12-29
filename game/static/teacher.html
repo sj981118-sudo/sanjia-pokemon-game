@@ -70,10 +70,34 @@
       </div>
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
         <a href="/" class="btn btn-primary">🎮 回到遊戲首頁</a>
+        <button class="btn-green" onclick="document.getElementById('daily-task-panel').scrollIntoView({behavior:'smooth'})">📅 加入每日任務</button>
         <button class="btn-gold" onclick="window.print()">🖨️ 列印全班 QR Code</button>
         <button class="btn-gray" onclick="changeTeacherPw()">🔑 修改密碼</button>
         <button class="btn-red" onclick="teacherLogout()">🔒 登出後台</button>
       </div>
+    </div>
+
+    <!-- Teacher Daily Task Assignment -->
+    <div id="daily-task-panel" class="panel no-print" style="border-color:#22c55e;">
+      <h2 style="margin-top:0;font-size:18px;color:#4ade80;">📅 指派學生每日任務（全班或個別學生）</h2>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px;">
+        <select id="dt-type" onchange="onDailyTaskTypeChange()">
+          <option value="stage">🎯 完成指定關卡／課別</option>
+          <option value="correct_count">✅ 累積答對指定題數</option>
+          <option value="gym">🏟️ 挑戰合作道館 1 次</option>
+          <option value="custom">📝 自訂課堂任務（老師口頭確認）</option>
+        </select>
+        <select id="dt-stage" style="max-width:220px;"></select>
+        <input type="number" id="dt-count" value="20" min="1" style="width:90px;display:none;" placeholder="題數" />
+        <select id="dt-student">
+          <option value="all">👥 全班同學</option>
+        </select>
+        <input type="text" id="dt-title" placeholder="任務名稱（例：完成國語第7課）" style="min-width:220px;flex:1;" />
+        <label style="font-size:12px;color:#fde047;">金幣 <input type="number" id="dt-gold" value="30" min="0" style="width:64px;" /></label>
+        <label style="font-size:12px;color:#38bdf8;">經驗 <input type="number" id="dt-exp" value="40" min="0" style="width:64px;" /></label>
+        <button class="btn-green" onclick="createDailyTask()">➕ 加入每日任務</button>
+      </div>
+      <div id="dt-list" style="display:flex;flex-direction:column;gap:8px;"></div>
     </div>
 
     <!-- Student Progress & Answer Analytics + Edit Permissions -->
@@ -288,8 +312,22 @@
         sel.innerHTML = CONFIG.stages.map(s => `<option value="${s.id}">${s.subject} ${s.lesson}《${s.title}》</option>`).join('');
         if (prevVal) sel.value = prevVal;
         renderStageQuestions();
+        const dtStage = document.getElementById('dt-stage');
+        if (dtStage) {
+          dtStage.innerHTML = CONFIG.stages.map(s => `<option value="${s.id}">${s.subject} ${s.lesson}《${s.title}》</option>`).join('');
+        }
       }
       OVERVIEW = await api('/api/teacher/overview');
+      const dtStu = document.getElementById('dt-student');
+      if (dtStu && dtStu.options.length <= 1) {
+        OVERVIEW.students.filter(s => s.seat_no <= 14).forEach(s => {
+          const opt = document.createElement('option');
+          opt.value = s.id;
+          opt.textContent = `${s.seat_no}號 ${s.name}`;
+          dtStu.appendChild(opt);
+        });
+      }
+      loadDailyTasks();
       document.getElementById('lan-url').textContent = OVERVIEW.lan_url;
 
       // Student Analytics Table
@@ -507,6 +545,64 @@
     async function resetGym(id) {
       await api(`/api/teacher/gym/${id}/reset`, 'POST');
       load();
+    }
+
+    function onDailyTaskTypeChange() {
+      const t = document.getElementById('dt-type').value;
+      document.getElementById('dt-stage').style.display = t === 'stage' ? '' : 'none';
+      document.getElementById('dt-count').style.display = t === 'correct_count' ? '' : 'none';
+    }
+
+    async function loadDailyTasks() {
+      try {
+        const res = await api('/api/teacher/daily-tasks');
+        const box = document.getElementById('dt-list');
+        if (!box) return;
+        if (!res.tasks.length) {
+          box.innerHTML = '<div style="color:#94a3b8;font-size:13px;">尚未指派每日任務，請從上方加入！</div>';
+          return;
+        }
+        box.innerHTML = res.tasks.map(t => {
+          const targetLabel = t.target_student_id === 'all' ? '全班同學' : t.target_student_id;
+          return `
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;background:#0f172a;padding:10px 12px;border-radius:10px;border:1px solid #334155;flex-wrap:wrap;">
+              <div>
+                <b style="color:#fde047;">${t.title}</b>
+                <span style="font-size:12px;color:#94a3b8;margin-left:8px;">📅 ${t.task_date} ｜ 對象：${targetLabel} ｜ 🎁 +${t.reward_gold} 金幣 / +${t.reward_exp} EXP ｜ ✅ 已完成領取：${t.claimed_count} 人</span>
+              </div>
+              <button class="btn-red" onclick="deleteDailyTask(${t.id})">🗑️ 刪除</button>
+            </div>
+          `;
+        }).join('');
+      } catch (e) {}
+    }
+
+    async function createDailyTask() {
+      const ttype = document.getElementById('dt-type').value;
+      const stageSel = document.getElementById('dt-stage');
+      const tval = ttype === 'stage' ? stageSel.value : (ttype === 'correct_count' ? document.getElementById('dt-count').value : '');
+      let title = document.getElementById('dt-title').value.trim();
+      if (!title) {
+        if (ttype === 'stage') title = `完成 ${stageSel.options[stageSel.selectedIndex].text}`;
+        else if (ttype === 'correct_count') title = `累積答對 ${tval} 題`;
+        else if (ttype === 'gym') title = '參加合作道館挑戰 1 次';
+        else { alert('請輸入每日任務名稱！'); return; }
+      }
+      await api('/api/teacher/daily-tasks', 'POST', {
+        title,
+        target_type: ttype,
+        target_value: String(tval),
+        target_student_id: document.getElementById('dt-student').value,
+        reward_gold: parseInt(document.getElementById('dt-gold').value || '30', 10),
+        reward_exp: parseInt(document.getElementById('dt-exp').value || '40', 10),
+      });
+      document.getElementById('dt-title').value = '';
+      loadDailyTasks();
+    }
+
+    async function deleteDailyTask(id) {
+      await api(`/api/teacher/daily-tasks/${id}`, 'DELETE');
+      loadDailyTasks();
     }
 
     if (TEACHER_TOKEN) {
