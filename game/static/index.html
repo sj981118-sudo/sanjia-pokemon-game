@@ -251,6 +251,7 @@
       <button class="btn-hud hidden" id="hud-overview-btn" onclick="openWorldMapModal()" style="background:#0284c7;color:#fff;">🗺️ 地圖全景</button>
       <button class="btn-hud" onclick="openStageListModal()">🚀 傳送</button>
       <button class="btn-hud" onclick="openDailyTasksModal()" style="background:#b45309;color:#fff;">📅 每日任務</button>
+      <button class="btn-hud" onclick="openWrongReviewModal()" style="background:#be123c;color:#fff;">📖 錯題複習</button>
       <button class="btn-hud" onclick="openPkArenaModal()" style="background:linear-gradient(135deg,#dc2626,#9333ea);color:#fff;">⚔️ 班級PK擂台</button>
       <button class="btn-hud" id="hud-zhuyin-btn" onclick="toggleZhuyin()" style="background:#0f766e;color:#fff;">🔤 注音：開</button>
       <button class="btn-hud" id="hud-save-btn" onclick="manualSaveProgress()" style="background:#16a34a;color:#fff;">💾 儲存進度</button>
@@ -421,6 +422,17 @@
         <button class="close-btn" onclick="closeModal('daily-tasks-overlay')">✕ 關閉</button>
       </div>
       <div id="daily-tasks-body" style="display:flex;flex-direction:column;gap:10px;"></div>
+    </div>
+  </div>
+
+  <!-- Student Wrong-Question Review Modal -->
+  <div id="wrong-review-overlay" class="overlay hidden">
+    <div class="card" style="max-width:680px;">
+      <div class="card-header">
+        <h2 style="margin:0;">📖 錯題訂正複習（答對可賺金幣＋經驗！）</h2>
+        <button class="close-btn" onclick="closeModal('wrong-review-overlay')">✕ 關閉</button>
+      </div>
+      <div id="wrong-review-body"></div>
     </div>
   </div>
 
@@ -5170,6 +5182,94 @@
         alert(`🎉 完成每日任務！獲得 +${res.reward_gold} 金幣、+${res.reward_exp} 經驗值！`);
       } catch (e) {
         alert(e.message);
+      }
+    };
+
+    // ====== Student Wrong-Question Review Mode ======
+    let wrongReviewState = { questions: [], idx: 0, locked: false };
+
+    window.openWrongReviewModal = async () => {
+      if (!STUDENT) return;
+      const body = document.getElementById('wrong-review-body');
+      body.innerHTML = '<div style="color:#94a3b8;">載入錯題紀錄中...</div>';
+      document.getElementById('wrong-review-overlay').classList.remove('hidden');
+      try {
+        const res = await api(`/api/student/wrong-questions?token=${encodeURIComponent(STUDENT.token)}`);
+        wrongReviewState = { questions: res.questions || [], idx: 0, locked: false };
+        renderWrongReviewQuestion();
+      } catch (e) {
+        body.innerHTML = `<div style="color:#f87171;">無法載入錯題：${e.message}</div>`;
+      }
+    };
+
+    function renderWrongReviewQuestion() {
+      const body = document.getElementById('wrong-review-body');
+      const qs = wrongReviewState.questions;
+      if (!qs.length) {
+        body.innerHTML = '<div style="text-align:center;padding:24px;"><div style="font-size:40px;">🎉</div><div style="font-size:18px;font-weight:800;color:#4ade80;margin-top:8px;">太厲害了！目前沒有待複習的錯題！</div><div style="font-size:13px;color:#94a3b8;margin-top:4px;">繼續挑戰關卡或道館吧！</div></div>';
+        return;
+      }
+      if (wrongReviewState.idx >= qs.length) wrongReviewState.idx = 0;
+      const q = qs[wrongReviewState.idx];
+      const svg = window.renderQuestionDiagram ? window.renderQuestionDiagram(q.q) : '';
+      body.innerHTML = `
+        <div style="font-size:13px;color:#fda4af;font-weight:800;margin-bottom:8px;">
+          📌 還有 <b>${qs.length}</b> 題待訂正 ｜ ${q.stage_title}（曾答錯 ${q.miss_count} 次）｜ 答對 +5 金幣、+10 EXP
+        </div>
+        <div style="background:#f8fafc;color:#0f172a;padding:14px;border-radius:12px;border:2px solid #cbd5e1;margin-bottom:12px;">
+          <div style="font-size:18px;font-weight:800;line-height:1.5;">${renderQuestionWithZhuyin(q.q)}</div>
+          ${svg ? `<div class="q-diagram-box">${svg}</div>` : ''}
+        </div>
+        <div id="wr-opts" style="display:grid;grid-template-columns:1fr;gap:8px;margin-bottom:10px;"></div>
+        <div id="wr-fb" style="min-height:22px;font-size:14px;font-weight:800;"></div>
+      `;
+      const optsDiv = document.getElementById('wr-opts');
+      q.options.forEach((opt, oi) => {
+        const b = document.createElement('button');
+        b.className = `ans-btn ans-${oi}`;
+        b.style.padding = '10px 14px';
+        b.textContent = `${['A','B','C','D'][oi]}. ${opt}`;
+        b.onclick = () => submitWrongReviewAnswer(oi);
+        optsDiv.appendChild(b);
+      });
+    }
+
+    window.submitWrongReviewAnswer = async (selectedIdx) => {
+      if (wrongReviewState.locked) return;
+      wrongReviewState.locked = true;
+      const q = wrongReviewState.questions[wrongReviewState.idx];
+      document.querySelectorAll('#wr-opts button').forEach(b => b.disabled = true);
+      const fb = document.getElementById('wr-fb');
+      try {
+        const res = await api('/api/student/wrong-questions/resolve', 'POST', {
+          token: STUDENT.token,
+          question_text: q.q,
+          selected_option: selectedIdx,
+        });
+        if (res.correct) {
+          STUDENT = res.student;
+          saveProgressToLocal(STUDENT);
+          updateHUD();
+          fb.style.color = '#4ade80';
+          fb.textContent = `✅ 訂正成功！獲得 +${res.gained_gold} 金幣、+${res.gained_exp} EXP！${res.explanation}`;
+          wrongReviewState.questions.splice(wrongReviewState.idx, 1);
+          setTimeout(() => {
+            wrongReviewState.locked = false;
+            renderWrongReviewQuestion();
+          }, 1300);
+        } else {
+          fb.style.color = '#f87171';
+          fb.textContent = `❌ 還差一點！正確答案是 ${['A','B','C','D'][res.correct_ans]}。${res.explanation}`;
+          wrongReviewState.idx++;
+          setTimeout(() => {
+            wrongReviewState.locked = false;
+            renderWrongReviewQuestion();
+          }, 1800);
+        }
+      } catch (e) {
+        fb.style.color = '#f87171';
+        fb.textContent = e.message;
+        wrongReviewState.locked = false;
       }
     };
 
