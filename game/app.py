@@ -9,8 +9,11 @@ import secrets
 import socket
 import sqlite3
 import time
+import urllib.parse
+import zipfile
 from pathlib import Path
 from typing import Optional
+from xml.sax.saxutils import escape as xml_escape
 
 import qrcode
 import hashlib
@@ -2127,6 +2130,151 @@ async def teacher_student_report(student_id: str):
         "breakpoints": breakpoints,
         "qualitative_notes": qual_notes,
     }
+
+
+def _docx_p(text: str, *, bold: bool = False, size_pt: int = 11, color: str = "1E293B", space_after: int = 100, space_before: int = 0) -> str:
+    """Build a single WordprocessingML paragraph with Traditional Chinese font fallback."""
+    sz = size_pt * 2
+    b_xml = "<w:b/>" if bold else ""
+    safe = xml_escape(text or "").replace("\n", "</w:t><w:br/><w:t xml:space=\"preserve\">")
+    return (
+        f'<w:p><w:pPr><w:spacing w:before="{space_before}" w:after="{space_after}"/></w:pPr>'
+        f'<w:r><w:rPr><w:rFonts w:ascii="Microsoft JhengHei" w:eastAsia="標楷體" w:hAnsi="Microsoft JhengHei"/>'
+        f'{b_xml}<w:color w:val="{color}"/><w:sz w:val="{sz}"/><w:szCs w:val="{sz}"/></w:rPr>'
+        f'<w:t xml:space="preserve">{safe}</w:t></w:r></w:p>'
+    )
+
+
+def _build_wrong_questions_docx(title: str, subtitle: str, items: list[dict]) -> bytes:
+    """Generate a valid .docx worksheet (questions + separate answer key page) using stdlib zipfile."""
+    body_parts = [
+        _docx_p(title, bold=True, size_pt=18, color="1E3A8A", space_after=80),
+        _docx_p(subtitle, size_pt=11, color="475569", space_after=140),
+        _docx_p("班級：三甲　　座號／姓名：________________　　練習日期：____年____月____日　　練習次數：第____次", size_pt=11, color="0F172A", space_after=180),
+        _docx_p("【第一部分：錯題反覆練習區】（請先自行作答，再翻到下一頁核對答案）", bold=True, size_pt=13, color="B91C1C", space_after=140),
+    ]
+
+    labels = ["A", "B", "C", "D", "E", "F"]
+    for idx, it in enumerate(items, 1):
+        cnt_note = f"（曾答錯 {it['wrong_count']} 次）" if it.get("wrong_count", 1) > 1 else ""
+        body_parts.append(
+            _docx_p(f"第 {idx} 題　【{it['stage_title']}】{cnt_note}", bold=True, size_pt=11, color="1D4ED8", space_before=80, space_after=40)
+        )
+        body_parts.append(_docx_p(f"(　　)  {it['question_text']}", size_pt=12, color="0F172A", space_after=60))
+        opts = it.get("options") or []
+        if opts:
+            opt_line = "　　".join(f"({labels[i] if i < len(labels) else i+1}) {opt}" for i, opt in enumerate(opts))
+            body_parts.append(_docx_p(f"　　{opt_line}", size_pt=11, color="334155", space_after=120))
+        else:
+            body_parts.append(_docx_p("　　作答區：__________________________________________________", size_pt=11, color="64748B", space_after=120))
+
+    # Page break before Answer Key
+    body_parts.append('<w:p><w:r><w:br w:type="page"/></w:r></w:p>')
+    body_parts.append(_docx_p("【第二部分：解答與 108 課綱迷思斷點核對表】（教師／家長參考用）", bold=True, size_pt=13, color="15803D", space_after=140))
+
+    for idx, it in enumerate(items, 1):
+        body_parts.append(
+            _docx_p(f"第 {idx} 題　【{it['stage_title']}】　正確答案：{it['correct_text']}", bold=True, size_pt=11, color="166534", space_before=60, space_after=20)
+        )
+        if it.get("curriculum_note"):
+            body_parts.append(_docx_p(f"　　課綱對照：{it['curriculum_note']}", size_pt=10, color="475569", space_after=80))
+
+    document_xml = (
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        '<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">'
+        '<w:body>'
+        + "".join(body_parts)
+        + '<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134"/></w:sectPr>'
+        '</w:body></w:document>'
+    )
+    content_types_xml = (
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+        '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>'
+        '<Default Extension="xml" ContentType="application/xml"/>'
+        '<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>'
+        '</Types>'
+    )
+    rels_xml = (
+        '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>'
+        '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+        '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>'
+        '</Relationships>'
+    )
+
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w", zipfile.ZIP_DEFLATED) as zf:
+        zf.writestr("[Content_Types].xml", content_types_xml.encode("utf-8"))
+        zf.writestr("_rels/.rels", rels_xml.encode("utf-8"))
+        zf.writestr("word/document.xml", document_xml.encode("utf-8"))
+    return buf.getvalue()
+
+
+@app.get("/api/teacher/wrong-questions/docx", dependencies=[Depends(verify_teacher)])
+async def teacher_wrong_questions_docx(student_id: str = "", unit: str = ""):
+    conn = get_conn()
+    student_label = "全班學生"
+    if student_id:
+        srow = conn.execute("SELECT seat_no, name FROM students WHERE id = ?", (student_id,)).fetchone()
+        if not srow:
+            conn.close()
+            raise HTTPException(status_code=404, detail="找不到學生")
+        student_label = f"{srow['seat_no']}號 {srow['name']}"
+
+    sql = "SELECT stage_id, stage_title, question_text, correct_text FROM answer_logs WHERE is_correct = 0"
+    params: list = []
+    if student_id:
+        sql += " AND student_id = ?"
+        params.append(student_id)
+    if unit:
+        sql += " AND stage_title = ?"
+        params.append(unit)
+    sql += " ORDER BY id DESC LIMIT 2000"
+    rows = conn.execute(sql, tuple(params)).fetchall()
+    conn.close()
+
+    if not rows:
+        raise HTTPException(status_code=404, detail="此篩選條件下目前沒有錯題紀錄")
+
+    # Build question -> options lookup from merged stages
+    opts_map: dict[str, list[str]] = {}
+    for st in get_merged_stages():
+        for q in st.get("questions", []):
+            qt = (q.get("question") or q.get("q") or "").strip()
+            if qt and q.get("options"):
+                opts_map[qt] = list(q["options"])
+
+    dedup: dict[tuple[str, str], dict] = {}
+    for r in rows:
+        st_title = r["stage_title"] or r["stage_id"]
+        q_text = (r["question_text"] or "").strip()
+        key = (st_title, q_text)
+        if key not in dedup:
+            diag = _classify_curriculum(r["stage_id"] or "", st_title, q_text)
+            dedup[key] = {
+                "stage_title": st_title,
+                "question_text": q_text,
+                "correct_text": r["correct_text"],
+                "options": opts_map.get(q_text, []),
+                "wrong_count": 1,
+                "curriculum_note": f"{diag['code']}（{diag['misconception']}）" if diag else "",
+            }
+        else:
+            dedup[key]["wrong_count"] += 1
+
+    items = list(dedup.values())
+    unit_label = unit if unit else "全部單元"
+    title = f"三甲國數奇幻世界 — {student_label} 錯題練習卷"
+    subtitle = f"對象：{student_label}　｜　範圍：{unit_label}　｜　共 {len(items)} 題（已自動去除重複題目）"
+    docx_bytes = _build_wrong_questions_docx(title, subtitle, items)
+
+    filename = f"錯題練習卷_{student_label}_{unit_label}.docx".replace(" ", "_")
+    encoded_fn = urllib.parse.quote(filename)
+    return StreamingResponse(
+        io.BytesIO(docx_bytes),
+        media_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        headers={"Content-Disposition": f"attachment; filename=\"wrong_questions.docx\"; filename*=UTF-8''{encoded_fn}"},
+    )
 
 
 @app.post("/api/teacher/students", dependencies=[Depends(verify_teacher)])
