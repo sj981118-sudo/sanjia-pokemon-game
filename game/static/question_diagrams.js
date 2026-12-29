@@ -87,11 +87,22 @@ window.renderQuestionDiagram = function (qText, metaText) {
     </svg>`;
   }
 
-  // 3. Unit 8: Fractions (only when a specific fraction M/N or equal split is asked)
-  const fracMatch = q.match(/(\d+)\s*\/\s*(\d+)/);
-  if (fracMatch) {
-    const svg = svgFractionPie(parseInt(fracMatch[1], 10), parseInt(fracMatch[2], 10), `${fracMatch[1]}/${fracMatch[2]}`);
-    if (svg) return svg;
+  // 3. Unit 8: Fractions (render ALL unique valid M/N fractions in the question side-by-side!)
+  const fracMatches = Array.from(q.matchAll(/(\d+)\s*\/\s*(\d+)/g));
+  if (fracMatches.length > 0) {
+    const seen = new Set();
+    const svgs = [];
+    for (const m of fracMatches) {
+      const key = `${m[1]}/${m[2]}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const svg = svgFractionPie(parseInt(m[1], 10), parseInt(m[2], 10), key);
+      if (svg) svgs.push(svg);
+      if (svgs.length >= 3) break;
+    }
+    if (svgs.length > 0) {
+      return `<div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;align-items:center;">${svgs.join('')}</div>`;
+    }
   }
   const splitMatch = q.match(/平分成\s*(\d+)\s*[份段片塊].*?(\d+)\s*[份段片塊]/);
   if (splitMatch) {
