@@ -243,6 +243,7 @@
       <button class="btn-hud" onclick="openShopModal()">🛒 道具店</button>
       <button class="btn-hud hidden" id="hud-overview-btn" onclick="openWorldMapModal()" style="background:#0284c7;color:#fff;">🗺️ 地圖全景</button>
       <button class="btn-hud" onclick="openStageListModal()">🚀 傳送</button>
+      <button class="btn-hud" onclick="openPkArenaModal()" style="background:linear-gradient(135deg,#dc2626,#9333ea);color:#fff;">⚔️ 班級PK擂台</button>
       <button class="btn-hud" id="hud-save-btn" onclick="manualSaveProgress()" style="background:#16a34a;color:#fff;">💾 儲存進度</button>
       <button class="btn-hud" onclick="logout()">🔄 換人</button>
     </div>
@@ -288,13 +289,112 @@
     <div class="card" style="max-width:680px;">
       <div class="card-header">
         <h2 style="margin:0;">🎮 三甲國數奇幻世界</h2>
-        <div style="display:flex;gap:8px;align-items:center;">
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+          <button onclick="openPkArenaModal()" style="background:linear-gradient(135deg,#dc2626,#9333ea);color:#fff;padding:6px 12px;border-radius:10px;font-size:12px;font-weight:800;">⚔️ 班級PK擂台</button>
           <button onclick="importSaveCode()" style="background:#0284c7;color:#fff;padding:6px 10px;border-radius:10px;font-size:12px;">📥 匯入存檔碼</button>
           <a href="/teacher" style="color:#facc15;font-weight:800;text-decoration:none;background:#334155;padding:6px 12px;border-radius:10px;">👩‍🏫 coco 老師管理後台</a>
         </div>
       </div>
       <p style="color:#cbd5e1;margin-top:0;">請點選自己的名字並輸入 <b>4 位數字密碼</b>（第一次登入可自己設定 4 位數密碼），或直接掃描專屬 QR Code 進入：</p>
       <div id="student-list" class="grid-4" style="max-height:460px;overflow-y:auto;"></div>
+    </div>
+  </div>
+
+  <!-- Class 1v1 Split-Screen PK Arena Modal -->
+  <div id="pk-overlay" class="overlay hidden">
+    <div class="card" style="max-width:1120px;width:96vw;">
+      <div class="card-header">
+        <h2 style="margin:0;">⚔️ 三甲班級國語 PK 擂台（組內隨機 1v1・雙畫面限時 60 秒）</h2>
+        <button class="close-btn" onclick="closePkArena()">✕ 關閉</button>
+      </div>
+
+      <!-- View 1: Group & Pair Setup -->
+      <div id="pk-setup-view">
+        <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px;" id="pk-group-tabs"></div>
+        <div id="pk-group-desc" style="font-size:13px;color:#fde047;margin-bottom:10px;font-weight:700;"></div>
+        <div style="font-size:12px;color:#94a3b8;margin-bottom:8px;">點擊組員卡片可標記「缺席（不參與抽籤）」，確認後按下方隨機抽出兩位同學進行 60 秒 PK：</div>
+        <div id="pk-members-grid" class="grid-4" style="margin-bottom:14px;"></div>
+        <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-bottom:12px;">
+          <button onclick="drawRandomPkPair()" style="background:linear-gradient(135deg,#f59e0b,#ef4444);color:#fff;padding:12px 24px;font-size:16px;font-weight:900;border-radius:14px;">
+            🎲 隨機抽 2 位組員對戰！
+          </button>
+        </div>
+        <div id="pk-pair-preview" class="hidden" style="background:#0f172a;border:2px solid #facc15;border-radius:16px;padding:14px;text-align:center;">
+          <div style="display:flex;align-items:center;justify-content:center;gap:24px;flex-wrap:wrap;">
+            <div>
+              <div style="font-size:12px;color:#38bdf8;font-weight:800;">🟦 左方選手 P1</div>
+              <canvas id="pk-prev-p1" width="64" height="64"></canvas>
+              <div id="pk-prev-p1-name" style="font-size:18px;font-weight:900;color:#fff;"></div>
+            </div>
+            <div style="font-size:28px;font-weight:900;color:#facc15;">VS</div>
+            <div>
+              <div style="font-size:12px;color:#f87171;font-weight:800;">🟥 右方選手 P2</div>
+              <canvas id="pk-prev-p2" width="64" height="64"></canvas>
+              <div id="pk-prev-p2-name" style="font-size:18px;font-weight:900;color:#fff;"></div>
+            </div>
+          </div>
+          <div style="margin-top:12px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+            <button onclick="drawRandomPkPair()" style="background:#334155;color:#fff;padding:9px 16px;border-radius:10px;">🔄 重新抽籤</button>
+            <button onclick="startPkCountdown()" style="background:#22c55e;color:#0f172a;padding:10px 26px;font-size:16px;font-weight:900;border-radius:10px;">🚀 開始 60 秒 PK！</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- View 2: Split-Screen 60s Battle -->
+      <div id="pk-battle-view" class="hidden">
+        <div style="display:flex;align-items:center;justify-content:space-between;background:#0f172a;padding:10px 16px;border-radius:14px;border:2px solid #334155;margin-bottom:12px;">
+          <div id="pk-battle-group-badge" style="font-weight:800;color:#fde047;"></div>
+          <div id="pk-timer-display" style="font-size:28px;font-weight:900;color:#4ade80;letter-spacing:1px;">⏱️ 60s</div>
+          <button onclick="finishPkBattle(true)" style="background:#475569;color:#fff;padding:6px 12px;border-radius:8px;font-size:12px;">⏹️ 提前結束</button>
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+          <!-- Left: P1 -->
+          <div style="background:#0f172a;border:3px solid #38bdf8;border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:8px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #1e293b;padding-bottom:8px;">
+              <div style="display:flex;align-items:center;gap:8px;">
+                <canvas id="pk-p1-canvas" width="52" height="52"></canvas>
+                <div>
+                  <div id="pk-p1-name" style="font-size:16px;font-weight:900;color:#38bdf8;"></div>
+                  <div id="pk-p1-stats" style="font-size:12px;color:#94a3b8;">答對 0 題</div>
+                </div>
+              </div>
+              <div id="pk-p1-score" style="font-size:24px;font-weight:900;color:#facc15;">0 分</div>
+            </div>
+            <div id="pk-p1-stage" style="font-size:11px;color:#94a3b8;"></div>
+            <div id="pk-p1-q" style="font-size:17px;font-weight:800;min-height:60px;background:#1e293b;padding:10px;border-radius:10px;color:#fff;line-height:1.45;"></div>
+            <div id="pk-p1-opts" style="display:grid;grid-template-columns:1fr;gap:7px;"></div>
+            <div id="pk-p1-fb" style="min-height:20px;font-size:13px;font-weight:800;"></div>
+          </div>
+          <!-- Right: P2 -->
+          <div style="background:#0f172a;border:3px solid #f87171;border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:8px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #1e293b;padding-bottom:8px;">
+              <div style="display:flex;align-items:center;gap:8px;">
+                <canvas id="pk-p2-canvas" width="52" height="52"></canvas>
+                <div>
+                  <div id="pk-p2-name" style="font-size:16px;font-weight:900;color:#f87171;"></div>
+                  <div id="pk-p2-stats" style="font-size:12px;color:#94a3b8;">答對 0 題</div>
+                </div>
+              </div>
+              <div id="pk-p2-score" style="font-size:24px;font-weight:900;color:#facc15;">0 分</div>
+            </div>
+            <div id="pk-p2-stage" style="font-size:11px;color:#94a3b8;"></div>
+            <div id="pk-p2-q" style="font-size:17px;font-weight:800;min-height:60px;background:#1e293b;padding:10px;border-radius:10px;color:#fff;line-height:1.45;"></div>
+            <div id="pk-p2-opts" style="display:grid;grid-template-columns:1fr;gap:7px;"></div>
+            <div id="pk-p2-fb" style="min-height:20px;font-size:13px;font-weight:800;"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- View 3: Result -->
+      <div id="pk-result-view" class="hidden" style="text-align:center;padding:14px;">
+        <div id="pk-winner-banner" style="font-size:28px;font-weight:900;color:#facc15;margin-bottom:12px;"></div>
+        <div id="pk-result-cards" class="grid-2" style="margin-bottom:14px;"></div>
+        <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+          <button onclick="backToPkSetup(true)" style="background:linear-gradient(135deg,#f59e0b,#ef4444);color:#fff;padding:11px 22px;font-size:15px;font-weight:900;border-radius:12px;">🎲 同組再抽下一對</button>
+          <button onclick="backToPkSetup(false)" style="background:#3b82f6;color:#fff;padding:11px 18px;font-size:15px;font-weight:800;border-radius:12px;">🔁 切換組別</button>
+          <button onclick="closePkArena()" class="close-btn" style="padding:11px 18px;">關閉</button>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -4596,6 +4696,254 @@
       playerX = x; playerY = y;
       api('/api/player/move', 'POST', { token: STUDENT.token, x, y }).catch(() => {});
       checkNearbyInteract();
+    };
+
+    // ====== Class 1v1 Split-Screen PK Arena (60s) ======
+    let pkState = {
+      groups: [],
+      groupId: 'A',
+      absentSeats: new Set(),
+      match: null,
+      timerId: null,
+      secondsLeft: 60,
+      p1: { idx: 0, score: 0, correct: 0, wrong: 0, locked: false },
+      p2: { idx: 0, score: 0, correct: 0, wrong: 0, locked: false },
+      ended: false,
+    };
+
+    window.openPkArenaModal = async () => {
+      try {
+        const res = await api('/api/pk/setup');
+        pkState.groups = res.groups || [];
+        pkState.absentSeats = new Set();
+        document.getElementById('pk-setup-view').classList.remove('hidden');
+        document.getElementById('pk-battle-view').classList.add('hidden');
+        document.getElementById('pk-result-view').classList.add('hidden');
+        document.getElementById('pk-pair-preview').classList.add('hidden');
+        selectPkGroup(pkState.groupId || 'A');
+        document.getElementById('pk-overlay').classList.remove('hidden');
+      } catch (e) {
+        alert('無法開啟 PK 擂台：' + e.message);
+      }
+    };
+
+    window.closePkArena = () => {
+      if (pkState.timerId) { clearInterval(pkState.timerId); pkState.timerId = null; }
+      pkState.ended = true;
+      document.getElementById('pk-overlay').classList.add('hidden');
+    };
+
+    window.selectPkGroup = (gid) => {
+      pkState.groupId = gid;
+      document.getElementById('pk-pair-preview').classList.add('hidden');
+      const tabs = document.getElementById('pk-group-tabs');
+      tabs.innerHTML = pkState.groups.map(g => `
+        <button onclick="selectPkGroup('${g.id}')" style="flex:1;min-width:190px;padding:10px 12px;border-radius:12px;font-weight:800;border:2px solid ${g.id === gid ? '#facc15' : '#334155'};background:${g.id === gid ? '#b45309' : '#0f172a'};color:#fff;">
+          ${g.name}
+        </button>
+      `).join('');
+      const grp = pkState.groups.find(g => g.id === gid);
+      if (!grp) return;
+      document.getElementById('pk-group-desc').textContent = `📌 ${grp.desc}`;
+      const grid = document.getElementById('pk-members-grid');
+      grid.innerHTML = grp.members.map(m => {
+        const isAbs = pkState.absentSeats.has(m.seat_no);
+        return `
+          <div onclick="togglePkAbsent(${m.seat_no})" class="sub-card" style="cursor:pointer;opacity:${isAbs ? 0.4 : 1};border-color:${isAbs ? '#ef4444' : '#38bdf8'};">
+            <canvas id="pk-mem-${m.seat_no}" width="48" height="48"></canvas>
+            <div style="font-weight:800;">${m.seat_no}號 ${m.name}</div>
+            <div style="font-size:11px;color:#94a3b8;">${m.pet_name} Lv.${m.pet_level}</div>
+            <div style="font-size:11px;color:${isAbs ? '#f87171' : '#4ade80'};font-weight:800;">${isAbs ? '❌ 缺席中' : '✅ 可出戰'}</div>
+          </div>
+        `;
+      }).join('');
+      requestAnimationFrame(() => {
+        grp.members.forEach(m => {
+          const c = document.getElementById(`pk-mem-${m.seat_no}`);
+          if (c) drawPetSprite(c.getContext('2d'), m.pet_sprite, 24, 26, 36);
+        });
+      });
+    };
+
+    window.togglePkAbsent = (seatNo) => {
+      if (pkState.absentSeats.has(seatNo)) pkState.absentSeats.delete(seatNo);
+      else pkState.absentSeats.add(seatNo);
+      selectPkGroup(pkState.groupId);
+    };
+
+    window.drawRandomPkPair = async () => {
+      try {
+        const res = await api('/api/pk/match', 'POST', {
+          group_id: pkState.groupId,
+          exclude_seats: Array.from(pkState.absentSeats),
+        });
+        pkState.match = res;
+        document.getElementById('pk-prev-p1-name').textContent = `${res.p1.seat_no}號 ${res.p1.name}（${res.p1.pet_name}）`;
+        document.getElementById('pk-prev-p2-name').textContent = `${res.p2.seat_no}號 ${res.p2.name}（${res.p2.pet_name}）`;
+        document.getElementById('pk-pair-preview').classList.remove('hidden');
+        requestAnimationFrame(() => {
+          const c1 = document.getElementById('pk-prev-p1');
+          const c2 = document.getElementById('pk-prev-p2');
+          if (c1) drawPetSprite(c1.getContext('2d'), res.p1.pet_sprite, 32, 34, 48);
+          if (c2) drawPetSprite(c2.getContext('2d'), res.p2.pet_sprite, 32, 34, 48);
+        });
+      } catch (e) {
+        alert(e.message);
+      }
+    };
+
+    window.startPkCountdown = () => {
+      const m = pkState.match;
+      if (!m) return;
+      if (pkState.timerId) clearInterval(pkState.timerId);
+      pkState.ended = false;
+      pkState.secondsLeft = m.duration_seconds || 60;
+      pkState.p1 = { idx: 0, score: 0, correct: 0, wrong: 0, locked: false };
+      pkState.p2 = { idx: 0, score: 0, correct: 0, wrong: 0, locked: false };
+
+      document.getElementById('pk-setup-view').classList.add('hidden');
+      document.getElementById('pk-result-view').classList.add('hidden');
+      document.getElementById('pk-battle-view').classList.remove('hidden');
+      document.getElementById('pk-battle-group-badge').textContent = `⚔️ ${m.group.name}`;
+      document.getElementById('pk-p1-name').textContent = `${m.p1.seat_no}號 ${m.p1.name}`;
+      document.getElementById('pk-p2-name').textContent = `${m.p2.seat_no}號 ${m.p2.name}`;
+      document.getElementById('pk-p1-score').textContent = '0 分';
+      document.getElementById('pk-p2-score').textContent = '0 分';
+      document.getElementById('pk-p1-stats').textContent = '答對 0 題';
+      document.getElementById('pk-p2-stats').textContent = '答對 0 題';
+      document.getElementById('pk-p1-fb').textContent = '';
+      document.getElementById('pk-p2-fb').textContent = '';
+
+      requestAnimationFrame(() => {
+        const c1 = document.getElementById('pk-p1-canvas');
+        const c2 = document.getElementById('pk-p2-canvas');
+        if (c1) drawPetSprite(c1.getContext('2d'), m.p1.pet_sprite, 26, 28, 40);
+        if (c2) drawPetSprite(c2.getContext('2d'), m.p2.pet_sprite, 26, 28, 40);
+      });
+
+      renderPkPlayerQuestion(1);
+      renderPkPlayerQuestion(2);
+
+      const timerEl = document.getElementById('pk-timer-display');
+      const updateTimerUi = () => {
+        timerEl.textContent = `⏱️ ${pkState.secondsLeft}s`;
+        timerEl.style.color = pkState.secondsLeft <= 10 ? '#ef4444' : '#4ade80';
+      };
+      updateTimerUi();
+      pkState.timerId = setInterval(() => {
+        pkState.secondsLeft--;
+        updateTimerUi();
+        if (pkState.secondsLeft <= 0) {
+          finishPkBattle(false);
+        }
+      }, 1000);
+    };
+
+    function renderPkPlayerQuestion(side) {
+      if (pkState.ended) return;
+      const m = pkState.match;
+      const st = side === 1 ? pkState.p1 : pkState.p2;
+      const qs = side === 1 ? m.p1_questions : m.p2_questions;
+      const q = qs[st.idx % qs.length];
+      document.getElementById(`pk-p${side}-stage`).textContent = `📚 ${q.stage_title}（第 ${st.idx + 1} 題）`;
+      document.getElementById(`pk-p${side}-q`).textContent = q.q;
+      const optsEl = document.getElementById(`pk-p${side}-opts`);
+      optsEl.innerHTML = '';
+      q.options.forEach((opt, oi) => {
+        const b = document.createElement('button');
+        b.className = `ans-btn ans-${oi}`;
+        b.style.padding = '10px 12px';
+        b.style.fontSize = '15px';
+        b.textContent = `${['A','B','C','D'][oi]}. ${opt}`;
+        b.onclick = () => answerPkSide(side, oi);
+        optsEl.appendChild(b);
+      });
+    }
+
+    window.answerPkSide = (side, selectedIdx) => {
+      if (pkState.ended) return;
+      const m = pkState.match;
+      const st = side === 1 ? pkState.p1 : pkState.p2;
+      if (st.locked) return;
+      st.locked = true;
+      const qs = side === 1 ? m.p1_questions : m.p2_questions;
+      const q = qs[st.idx % qs.length];
+      const fb = document.getElementById(`pk-p${side}-fb`);
+      document.querySelectorAll(`#pk-p${side}-opts button`).forEach(b => b.disabled = true);
+
+      if (selectedIdx === q.ans) {
+        st.correct++;
+        st.score += 10;
+        fb.style.color = '#4ade80';
+        fb.textContent = '✅ 答對了！+10 分！';
+      } else {
+        st.wrong++;
+        fb.style.color = '#f87171';
+        fb.textContent = `❌ 答錯了！答案是 ${['A','B','C','D'][q.ans]}`;
+      }
+      document.getElementById(`pk-p${side}-score`).textContent = `${st.score} 分`;
+      document.getElementById(`pk-p${side}-stats`).textContent = `答對 ${st.correct} 題｜答錯 ${st.wrong} 題`;
+
+      setTimeout(() => {
+        if (pkState.ended) return;
+        st.idx++;
+        st.locked = false;
+        fb.textContent = '';
+        renderPkPlayerQuestion(side);
+      }, 360);
+    };
+
+    window.finishPkBattle = async () => {
+      if (pkState.ended) return;
+      pkState.ended = true;
+      if (pkState.timerId) { clearInterval(pkState.timerId); pkState.timerId = null; }
+      const m = pkState.match;
+      const s1 = pkState.p1.score, s2 = pkState.p2.score;
+      const winnerText = s1 > s2
+        ? `🏆 ${m.p1.seat_no}號 ${m.p1.name} 獲勝！`
+        : (s2 > s1 ? `🏆 ${m.p2.seat_no}號 ${m.p2.name} 獲勝！` : '🤝 雙方平手，精彩對決！');
+      document.getElementById('pk-winner-banner').textContent = winnerText;
+
+      let rewardMap = {};
+      try {
+        const res = await api('/api/pk/finish', 'POST', {
+          group_id: m.group.id,
+          p1_id: m.p1.id,
+          p2_id: m.p2.id,
+          p1_score: s1,
+          p2_score: s2,
+          p1_correct: pkState.p1.correct,
+          p2_correct: pkState.p2.correct,
+        });
+        (res.rewards || []).forEach(r => { rewardMap[r.id] = r; });
+      } catch (e) {}
+
+      const r1 = rewardMap[m.p1.id] || { bonus_gold: s1 >= s2 ? 25 : 15, bonus_exp: s1 >= s2 ? 30 : 20 };
+      const r2 = rewardMap[m.p2.id] || { bonus_gold: s2 >= s1 ? 25 : 15, bonus_exp: s2 >= s1 ? 30 : 20 };
+
+      document.getElementById('pk-result-cards').innerHTML = `
+        <div class="sub-card ${s1 >= s2 ? 'active' : ''}" style="border-color:#38bdf8;padding:14px;">
+          <div style="font-size:18px;font-weight:900;color:#38bdf8;">🟦 ${m.p1.seat_no}號 ${m.p1.name}</div>
+          <div style="font-size:28px;font-weight:900;color:#facc15;">${s1} 分</div>
+          <div style="font-size:13px;color:#cbd5e1;">答對 ${pkState.p1.correct} 題 ／ 答錯 ${pkState.p1.wrong} 題</div>
+          <div style="font-size:13px;color:#4ade80;font-weight:800;">🎁 獎勵：+${r1.bonus_gold} 金幣、+${r1.bonus_exp} 經驗值</div>
+        </div>
+        <div class="sub-card ${s2 >= s1 ? 'active' : ''}" style="border-color:#f87171;padding:14px;">
+          <div style="font-size:18px;font-weight:900;color:#f87171;">🟥 ${m.p2.seat_no}號 ${m.p2.name}</div>
+          <div style="font-size:28px;font-weight:900;color:#facc15;">${s2} 分</div>
+          <div style="font-size:13px;color:#cbd5e1;">答對 ${pkState.p2.correct} 題 ／ 答錯 ${pkState.p2.wrong} 題</div>
+          <div style="font-size:13px;color:#4ade80;font-weight:800;">🎁 獎勵：+${r2.bonus_gold} 金幣、+${r2.bonus_exp} 經驗值</div>
+        </div>
+      `;
+
+      document.getElementById('pk-battle-view').classList.add('hidden');
+      document.getElementById('pk-result-view').classList.remove('hidden');
+    };
+
+    window.backToPkSetup = async (autoDraw) => {
+      document.getElementById('pk-result-view').classList.add('hidden');
+      document.getElementById('pk-setup-view').classList.remove('hidden');
+      if (autoDraw) await drawRandomPkPair();
     };
 
     init();
