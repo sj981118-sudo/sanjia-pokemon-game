@@ -112,5 +112,98 @@ window.renderQuestionDiagram = function (qText, metaText) {
     </svg>`;
   }
 
+  // 5. Chinese Picture-Based Comprehension (【看圖回答】) - strictly matched to each question!
+  if (/【看圖回答】.*蒲公英與風車/.test(q)) {
+    return `<svg width="200" height="86" viewBox="0 0 200 86" xmlns="http://www.w3.org/2000/svg">
+      <rect width="200" height="86" rx="8" fill="#e0f2fe"/>
+      <path d="M12,26 Q42,16 74,26" fill="none" stroke="#38bdf8" stroke-width="2.5"/>
+      <path d="M18,38 Q48,28 84,38" fill="none" stroke="#7dd3fc" stroke-width="2"/>
+      <!-- Pinwheel -->
+      <line x1="145" y1="36" x2="145" y2="80" stroke="#78350f" stroke-width="3"/>
+      <polygon points="145,36 131,20 145,24" fill="#ef4444"/>
+      <polygon points="145,36 161,22 157,36" fill="#facc15"/>
+      <polygon points="145,36 159,52 145,48" fill="#22c55e"/>
+      <polygon points="145,36 129,50 133,36" fill="#3b82f6"/>
+      <circle cx="145" cy="36" r="3" fill="#fff"/>
+      <!-- Floating dandelion seeds -->
+      <circle cx="62" cy="54" r="2.5" fill="#fff"/><line x1="62" y1="54" x2="62" y2="62" stroke="#64748b" stroke-width="1"/>
+      <circle cx="96" cy="22" r="2.5" fill="#fff"/><line x1="96" y1="22" x2="96" y2="30" stroke="#64748b" stroke-width="1"/>
+      <circle cx="112" cy="48" r="2.5" fill="#fff"/><line x1="112" y1="48" x2="112" y2="56" stroke="#64748b" stroke-width="1"/>
+    </svg>`;
+  }
+  if (/【看圖回答】.*塑膠瓶蓋/.test(q)) {
+    return `<svg width="200" height="86" viewBox="0 0 200 86" xmlns="http://www.w3.org/2000/svg">
+      <rect width="200" height="86" rx="8" fill="#fef3c7"/>
+      <rect y="58" width="200" height="28" fill="#fde68a"/>
+      <!-- Blue plastic bottle cap on crab's back -->
+      <rect x="64" y="24" width="38" height="24" rx="4" fill="#2563eb" stroke="#1e3a8a" stroke-width="2"/>
+      <line x1="72" y1="24" x2="72" y2="48" stroke="#60a5fa" stroke-width="1.5"/>
+      <line x1="82" y1="24" x2="82" y2="48" stroke="#60a5fa" stroke-width="1.5"/>
+      <line x1="92" y1="24" x2="92" y2="48" stroke="#60a5fa" stroke-width="1.5"/>
+      <!-- Hermit crab body & legs -->
+      <circle cx="106" cy="48" r="11" fill="#ef4444"/>
+      <circle cx="110" cy="38" r="2.5" fill="#0f172a"/><circle cx="117" cy="38" r="2.5" fill="#0f172a"/>
+      <line x1="96" y1="56" x2="88" y2="66" stroke="#dc2626" stroke-width="2.5"/>
+      <line x1="106" y1="58" x2="104" y2="67" stroke="#dc2626" stroke-width="2.5"/>
+      <line x1="115" y1="55" x2="124" y2="64" stroke="#dc2626" stroke-width="2.5"/>
+      <text x="128" y="34" font-size="11" font-weight="800" fill="#1e3a8a">塑膠瓶蓋殼</text>
+    </svg>`;
+  }
+  if (/【看圖回答】.*左邊是翠綠高山、右邊是藍色大海/.test(q)) {
+    return `<svg width="200" height="86" viewBox="0 0 200 86" xmlns="http://www.w3.org/2000/svg">
+      <rect width="200" height="86" rx="8" fill="#bae6fd"/>
+      <polygon points="0,86 42,16 88,86" fill="#15803d"/>
+      <polygon points="36,86 72,26 112,86" fill="#22c55e"/>
+      <rect x="96" y="52" width="104" height="34" fill="#0284c7"/>
+      <path d="M104,64 Q122,58 140,64 T176,64" fill="none" stroke="#e0f2fe" stroke-width="2"/>
+      <circle cx="164" cy="22" r="11" fill="#fde047"/>
+    </svg>`;
+  }
+  if (/【看圖回答】.*木架上的長長鞦韆與白色百合花/.test(q)) {
+    return `<svg width="200" height="86" viewBox="0 0 200 86" xmlns="http://www.w3.org/2000/svg">
+      <rect width="200" height="86" rx="8" fill="#dcfce7"/>
+      <line x1="44" y1="10" x2="26" y2="78" stroke="#78350f" stroke-width="5"/>
+      <line x1="106" y1="10" x2="124" y2="78" stroke="#78350f" stroke-width="5"/>
+      <line x1="40" y1="12" x2="110" y2="12" stroke="#78350f" stroke-width="5"/>
+      <line x1="62" y1="12" x2="62" y2="60" stroke="#dc2626" stroke-width="2"/>
+      <line x1="88" y1="12" x2="88" y2="60" stroke="#dc2626" stroke-width="2"/>
+      <rect x="54" y="60" width="42" height="6" fill="#f59e0b"/>
+      <!-- White lily flowers -->
+      <circle cx="154" cy="36" r="10" fill="#fff" stroke="#16a34a" stroke-width="1.5"/>
+      <circle cx="154" cy="36" r="3" fill="#facc15"/>
+      <circle cx="172" cy="52" r="9" fill="#fff" stroke="#16a34a" stroke-width="1.5"/>
+      <circle cx="172" cy="52" r="2.5" fill="#facc15"/>
+    </svg>`;
+  }
+  if (/【看圖回答】.*圓形藍底白圖案的交通標誌/.test(q)) {
+    return `<svg width="160" height="86" viewBox="0 0 160 86" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="80" cy="43" r="36" fill="#1d4ed8" stroke="#ffffff" stroke-width="3"/>
+      <!-- Pedestrian silhouette -->
+      <circle cx="80" cy="21" r="5" fill="#fff"/>
+      <line x1="80" y1="26" x2="80" y2="44" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
+      <line x1="80" y1="31" x2="70" y2="40" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+      <line x1="80" y1="31" x2="90" y2="39" stroke="#fff" stroke-width="3" stroke-linecap="round"/>
+      <line x1="80" y1="44" x2="72" y2="57" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/>
+      <line x1="80" y1="44" x2="88" y2="57" stroke="#fff" stroke-width="3.5" stroke-linecap="round"/>
+      <!-- Crosswalk stripes -->
+      <rect x="58" y="61" width="9" height="4" fill="#fff"/>
+      <rect x="75" y="61" width="9" height="4" fill="#fff"/>
+      <rect x="92" y="61" width="9" height="4" fill="#fff"/>
+    </svg>`;
+  }
+  if (/【看圖回答】.*透過平板電腦視訊一起舉杯祝福/.test(q)) {
+    return `<svg width="200" height="86" viewBox="0 0 200 86" xmlns="http://www.w3.org/2000/svg">
+      <rect width="200" height="86" rx="8" fill="#1e1b4b"/>
+      <circle cx="28" cy="24" r="14" fill="#fde047"/>
+      <!-- Tablet showing Dad on video call -->
+      <rect x="66" y="14" width="68" height="58" rx="6" fill="#334155" stroke="#94a3b8" stroke-width="2"/>
+      <rect x="72" y="20" width="56" height="42" rx="3" fill="#38bdf8"/>
+      <circle cx="100" cy="34" r="9" fill="#fde68a"/>
+      <path d="M84,60 Q100,46 116,60" fill="#1d4ed8"/>
+      <text x="142" y="42" font-size="11" font-weight="800" fill="#fef08a">📱 視訊團圓</text>
+      <text x="142" y="58" font-size="11" font-weight="700" fill="#fda4af">❤️ 跨海祝福</text>
+    </svg>`;
+  }
+
   return '';
 };
