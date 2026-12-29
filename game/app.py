@@ -1913,3 +1913,189 @@ async def get_qr_code(token: str, request: Request):
     img.save(buf, format="PNG")
     buf.seek(0)
     return StreamingResponse(buf, media_type="image/png")
+
+
+# ====== Class 1v1 PK Arena (3 Chinese Groups, 60s Split-Screen) ======
+PK_GROUPS = {
+    "A": {
+        "id": "A",
+        "name": "A 組（國語進階組）",
+        "seats": [3, 6, 7, 9],
+        "desc": "座號 3、6、7、9 ｜ 國語中手村挑戰題庫",
+        "pool": "advanced",
+    },
+    "B": {
+        "id": "B",
+        "name": "B 組（國語挑戰組）",
+        "seats": [4, 5, 8, 12, 13],
+        "desc": "座號 4、5、8、12、13 ｜ 國語全題庫綜合挑戰",
+        "pool": "all",
+    },
+    "C": {
+        "id": "C",
+        "name": "C 組（國語基礎組）",
+        "seats": [1, 2, 10, 11, 14],
+        "desc": "座號 1、2、10、11、14 ｜ 國語基礎字詞意題庫（較簡單）",
+        "pool": "basic",
+    },
+}
+
+
+class PkMatchReq(BaseModel):
+    group_id: str
+    exclude_seats: list[int] = []
+    p1_seat: Optional[int] = None
+    p2_seat: Optional[int] = None
+
+
+class PkFinishReq(BaseModel):
+    group_id: str
+    p1_id: str
+    p2_id: str
+    p1_score: int
+    p2_score: int
+    p1_correct: int = 0
+    p2_correct: int = 0
+
+
+def _build_pk_question_pool(pool_type: str) -> list[dict]:
+    stages = get_merged_stages()
+    qs = []
+    seen_q = set()
+    for s in stages:
+        if s.get("subject") != "國語":
+            continue
+        mid = s.get("map_id", 1)
+        if pool_type == "basic" and mid != 1:
+            continue
+        if pool_type == "advanced" and mid != 2:
+            continue
+        for q in s.get("questions", []):
+            q_txt = q["q"]
+            if q_txt in seen_q:
+                continue
+            seen_q.add(q_txt)
+            qs.append({
+                "stage_title": s.get("title") or s.get("lesson") or "",
+                "q": q_txt,
+                "options": q["options"],
+                "ans": q["ans"],
+                "exp": q.get("exp", ""),
+            })
+    return qs
+
+
+@app.get("/api/pk/setup")
+async def get_pk_setup():
+    conn = get_conn()
+    rows = conn.execute("SELECT id, seat_no, name, pet_id, pet_exp FROM students WHERE seat_no <= 14 ORDER BY seat_no ASC").fetchall()
+    conn.close()
+    by_seat = {}
+    for r in rows:
+        pid = r["pet_id"] or "flame_fox"
+        lv = compute_level_from_exp(r["pet_exp"], pid)
+        evo = get_pet_evolution(pid, lv)
+        by_seat[r["seat_no"]] = {
+            "id": r["id"],
+            "seat_no": r["seat_no"],
+            "name": r["name"],
+            "pet_id": pid,
+            "pet_name": evo["name"],
+            "pet_sprite": evo["sprite"],
+            "pet_level": lv,
+        }
+    groups_out = []
+    for gid in ("A", "B", "C"):
+        g = PK_GROUPS[gid]
+        members = [by_seat[s] for s in g["seats"] if s in by_seat]
+        groups_out.append({**g, "members": members})
+    return {"groups": groups_out, "duration_seconds": 60}
+
+
+@app.post("/api/pk/match")
+async def create_pk_match(req: PkMatchReq):
+    g = PK_GROUPS.get(req.group_id)
+    if not g:
+        raise HTTPException(status_code=400, detail="找不到此分組")
+    conn = get_conn()
+    rows = conn.execute("SELECT id, seat_no, name, pet_id, pet_exp FROM students WHERE seat_no <= 14 ORDER BY seat_no ASC").fetchall()
+    conn.close()
+    by_seat = {}
+    for r in rows:
+        if r["seat_no"] not in g["seats"]:
+            continue
+        pid = r["pet_id"] or "flame_fox"
+        lv = compute_level_from_exp(r["pet_exp"], pid)
+        evo = get_pet_evolution(pid, lv)
+        by_seat[r["seat_no"]] = {
+            "id": r["id"],
+            "seat_no": r["seat_no"],
+            "name": r["name"],
+            "pet_id": pid,
+            "pet_name": evo["name"],
+            "pet_sprite": evo["sprite"],
+            "pet_level": lv,
+        }
+
+    avail = [s for s in g["seats"] if s in by_seat and s not in (req.exclude_seats or [])]
+    if len(avail) < 2:
+        raise HTTPException(status_code=400, detail="此分組目前可出戰人數不足 2 人，請取消部分缺席勾選！")
+
+    if req.p1_seat in by_seat and req.p2_seat in by_seat and req.p1_seat != req.p2_seat:
+        p1 = by_seat[req.p1_seat]
+        p2 = by_seat[req.p2_seat]
+    else:
+        s1, s2 = random.sample(avail, 2)
+        p1, p2 = by_seat[s1], by_seat[s2]
+
+    pool = _build_pk_question_pool(g["pool"])
+    random.shuffle(pool)
+    # Deal two completely separate, non-overlapping question streams to P1 and P2
+    half = min(40, len(pool) // 2)
+    p1_questions = pool[:half]
+    p2_questions = pool[half:half * 2]
+
+    return {
+        "group": g,
+        "duration_seconds": 60,
+        "p1": p1,
+        "p2": p2,
+        "p1_questions": p1_questions,
+        "p2_questions": p2_questions,
+    }
+
+
+@app.post("/api/pk/finish")
+async def finish_pk_match(req: PkFinishReq):
+    conn = get_conn()
+    results = []
+    for idx, (sid, score, opp_score) in enumerate((
+        (req.p1_id, req.p1_score, req.p2_score),
+        (req.p2_id, req.p2_score, req.p1_score),
+    )):
+        row = conn.execute("SELECT * FROM students WHERE id = ?", (sid,)).fetchone()
+        if not row:
+            continue
+        is_winner = score > opp_score
+        is_tie = score == opp_score
+        bonus_gold = 25 if is_winner else (18 if is_tie else 15)
+        bonus_exp = 30 if is_winner else (22 if is_tie else 20)
+        max_lv = get_pet_max_level(row["pet_id"])
+        new_exp = min(LEVEL_EXP_TABLE[max_lv] + 200, row["pet_exp"] + bonus_exp)
+        pet_exps = get_pet_exps(row)
+        if row["pet_id"]:
+            pet_exps[row["pet_id"]] = new_exp
+        conn.execute(
+            "UPDATE students SET gold = gold + ?, pet_exp = ?, pet_exps_json = ? WHERE id = ?",
+            (bonus_gold, new_exp, json.dumps(pet_exps), sid),
+        )
+        results.append({
+            "id": sid,
+            "name": row["name"],
+            "bonus_gold": bonus_gold,
+            "bonus_exp": bonus_exp,
+            "is_winner": is_winner,
+        })
+    conn.commit()
+    conn.close()
+    return {"ok": True, "rewards": results}
