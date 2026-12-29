@@ -1867,15 +1867,15 @@ async def teacher_overview(request: Request):
 async def teacher_student_answers(student_id: str):
     conn = get_conn()
     rows = conn.execute(
-        "SELECT * FROM answer_logs WHERE student_id = ? ORDER BY id DESC LIMIT 100",
+        "SELECT * FROM answer_logs WHERE student_id = ? ORDER BY id DESC LIMIT 1000",
         (student_id,),
     ).fetchall()
     u_rows = conn.execute(
         """
-        SELECT stage_id, MAX(stage_title) as stage_title, COUNT(*) as total_q, SUM(is_correct) as correct_q
+        SELECT stage_title, MAX(stage_id) as stage_id, COUNT(*) as total_q, SUM(is_correct) as correct_q
         FROM answer_logs
         WHERE student_id = ?
-        GROUP BY stage_id
+        GROUP BY stage_title
         ORDER BY total_q DESC
         """,
         (student_id,),
