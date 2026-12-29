@@ -1795,24 +1795,24 @@ async def teacher_overview(request: Request):
         "SELECT * FROM answer_logs ORDER BY id DESC LIMIT 40"
     ).fetchall()
     wrong_logs = conn.execute(
-        "SELECT * FROM answer_logs WHERE is_correct = 0 ORDER BY id DESC LIMIT 80"
+        "SELECT * FROM answer_logs WHERE is_correct = 0 ORDER BY id DESC LIMIT 1000"
     ).fetchall()
     correct_logs = conn.execute(
-        "SELECT * FROM answer_logs WHERE is_correct = 1 ORDER BY id DESC LIMIT 80"
+        "SELECT * FROM answer_logs WHERE is_correct = 1 ORDER BY id DESC LIMIT 1000"
     ).fetchall()
     unit_rows = conn.execute(
         """
-        SELECT stage_id, MAX(stage_title) as stage_title, COUNT(*) as total_q, SUM(is_correct) as correct_q
+        SELECT stage_title, MAX(stage_id) as stage_id, COUNT(*) as total_q, SUM(is_correct) as correct_q
         FROM answer_logs
-        GROUP BY stage_id
+        GROUP BY stage_title
         ORDER BY total_q DESC
         """
     ).fetchall()
     stu_unit_rows = conn.execute(
         """
-        SELECT student_id, stage_id, MAX(stage_title) as stage_title, COUNT(*) as total_q, SUM(is_correct) as correct_q
+        SELECT student_id, stage_title, MAX(stage_id) as stage_id, COUNT(*) as total_q, SUM(is_correct) as correct_q
         FROM answer_logs
-        GROUP BY student_id, stage_id
+        GROUP BY student_id, stage_title
         """
     ).fetchall()
     conn.close()
