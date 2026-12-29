@@ -431,6 +431,35 @@
       `).join('');
     }
 
+    function getUnitSortOrder(unitObj) {
+      const sid = unitObj.stage_id || '';
+      const title = unitObj.stage_title || '';
+      if (CONFIG && CONFIG.stages) {
+        let idx = CONFIG.stages.findIndex(s => s.id === sid);
+        if (idx === -1) {
+          idx = CONFIG.stages.findIndex(s => title === `${s.subject} ${s.lesson}` || title.startsWith(`${s.subject} ${s.lesson}`));
+        }
+        if (idx >= 0) {
+          const st = CONFIG.stages[idx];
+          const mapId = st.map_id || 1;
+          return { group: mapId, order: idx };
+        }
+      }
+      if (title.includes('新手村')) return { group: 1, order: 900 };
+      if (/第(7|8|9|10|11|12)課|第(5|6|7|8|9)單元/.test(title) && !title.startsWith('道館')) return { group: 2, order: 900 };
+      return { group: 3, order: 999 };
+    }
+
+    function sortUnitsByMap(list) {
+      return [...(list || [])].sort((a, b) => {
+        const oa = getUnitSortOrder(a);
+        const ob = getUnitSortOrder(b);
+        if (oa.group !== ob.group) return oa.group - ob.group;
+        if (oa.order !== ob.order) return oa.order - ob.order;
+        return String(a.stage_title || '').localeCompare(String(b.stage_title || ''), 'zh-Hant');
+      });
+    }
+
     function toggleStudentFilter(studentId) {
       const sel = document.getElementById('log-student-filter');
       if (!sel) return;
@@ -447,7 +476,10 @@
         const prevUnit = unitSel.value;
         const unitSet = new Set((OVERVIEW.unit_stats || []).map(u => u.stage_title));
         allLogs.forEach(l => unitSet.add(l.stage_title || l.stage_id || '其他'));
-        const units = Array.from(unitSet);
+        const units = sortUnitsByMap(Array.from(unitSet).map(t => {
+          const found = (OVERVIEW.unit_stats || []).find(u => u.stage_title === t) || allLogs.find(l => (l.stage_title || l.stage_id || '其他') === t) || {};
+          return { stage_id: found.stage_id || '', stage_title: t };
+        })).map(x => x.stage_title);
         unitSel.innerHTML = '<option value="">全部單元（依單元分類）</option>' + units.map(u => `<option value="${escHtml(u)}">${escHtml(u)}</option>`).join('');
         if (prevUnit && units.includes(prevUnit)) unitSel.value = prevUnit;
       }
@@ -469,18 +501,22 @@
 
       const uBox = document.getElementById('unit-accuracy-summary');
       if (uBox) {
-        const uStats = OVERVIEW.unit_stats || [];
+        const uStats = sortUnitsByMap(OVERVIEW.unit_stats || []);
         if (!uStats.length) {
           uBox.innerHTML = '<div style="font-size:12px;color:#94a3b8;">尚無各單元答題統計紀錄。</div>';
         } else {
-          const cards = uStats.map(u => {
+          const renderCard = (u) => {
             const col = u.accuracy_pct >= 80 ? '#4ade80' : (u.accuracy_pct >= 60 ? '#facc15' : '#f87171');
             const isSel = filterUnit && u.stage_title === filterUnit;
             return `<button onclick="document.getElementById('log-unit-filter').value='${u.stage_title.replace(/'/g, "\\'")}';renderAnswerBreakdown();" style="background:${isSel ? '#312e81' : '#0f172a'};border:2px solid ${isSel ? '#a855f7' : '#334155'};border-radius:10px;padding:8px 12px;text-align:left;color:#fff;">
               <div style="font-size:12px;color:#cbd5e1;">${u.stage_title}</div>
               <div style="font-size:16px;font-weight:900;color:${col};">${u.accuracy_pct}% <span style="font-size:11px;color:#94a3b8;">(${u.correct_q}/${u.total_q} 題)</span></div>
             </button>`;
-          }).join('');
+          };
+          const m1 = uStats.filter(u => getUnitSortOrder(u).group === 1);
+          const m2 = uStats.filter(u => getUnitSortOrder(u).group === 2);
+          const m3 = uStats.filter(u => getUnitSortOrder(u).group === 3);
+          const section = (label, arr) => arr.length ? `<div style="margin-bottom:8px;"><div style="font-size:12px;color:#94a3b8;font-weight:800;margin-bottom:4px;">${label}</div><div style="display:flex;gap:8px;flex-wrap:wrap;">${arr.map(renderCard).join('')}</div></div>` : '';
           let perStuHtml = '';
           if (filterUnit) {
             const rows = (OVERVIEW.students || []).filter(s => s.seat_no <= 14).map(s => {
@@ -496,7 +532,7 @@
             </div>`;
           }
           uBox.innerHTML = `<div style="font-size:13px;color:#38bdf8;font-weight:800;margin-bottom:6px;">📊 各單元全班答題成功率（點選單元可看該單元每位學生成功率）：</div>
-            <div style="display:flex;gap:8px;flex-wrap:wrap;">${cards}</div>${perStuHtml}`;
+            ${section('🌱 第一地圖：新手村', m1)}${section('🏜️ 第二地圖：中手村', m2)}${section('🏟️ 道館／隨機／NPC任務', m3)}${perStuHtml}`;
         }
       }
 
@@ -568,7 +604,7 @@
       const allBtn = `<button onclick="stuModalState.unit='';renderStudentAnswerModal();" style="background:${!selUnit ? '#312e81' : '#0f172a'};border:2px solid ${!selUnit ? '#facc15' : '#475569'};color:#fff;padding:5px 10px;border-radius:8px;font-size:12px;">📋 全部單元</button>`;
       const wrongBtn = `<button onclick="stuModalState.wrongOnly=!stuModalState.wrongOnly;renderStudentAnswerModal();" style="background:${wrongOnly ? '#991b1b' : '#0f172a'};border:2px solid ${wrongOnly ? '#ef4444' : '#475569'};color:#fff;padding:5px 10px;border-radius:8px;font-size:12px;">${wrongOnly ? '❌ 只看錯題（已開啟）' : '❌ 只看答錯題目'}</button>`;
 
-      const uChips = (data.unit_stats || []).map(u => {
+      const uChips = sortUnitsByMap(data.unit_stats || []).map(u => {
         const sc = u.accuracy_pct >= 80 ? '#4ade80' : (u.accuracy_pct >= 60 ? '#facc15' : '#f87171');
         const active = selUnit === u.stage_title;
         return `<button onclick="stuModalState.unit=(stuModalState.unit==='${escHtml(u.stage_title).replace(/'/g, "\\'")}'?'':'${escHtml(u.stage_title).replace(/'/g, "\\'")}');renderStudentAnswerModal();" style="background:${active ? '#312e81' : '#0f172a'};border:2px solid ${active ? '#facc15' : sc};padding:5px 10px;border-radius:8px;font-size:12px;color:#fff;">${escHtml(u.stage_title)}：<b style="color:${sc};">${u.accuracy_pct}%</b> (${u.correct_q}/${u.total_q})</button>`;
