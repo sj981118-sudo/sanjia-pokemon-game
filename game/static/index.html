@@ -610,6 +610,7 @@
           else if (y === 17 && x >= 9 && x <= 28) t = 2;
           else if (x === 18 && y >= 3 && y <= 18) t = 2;
           else if (x === 5 && y >= 5 && y <= 15) t = 2;
+          else if (x === 8 && y >= 9 && y <= 11) t = 2;
           else if (x === 11 && y >= 8 && y <= 17) t = 2;
           else if (x === 16 && y >= 5 && y <= 11) t = 2;
           else if (x === 22 && y >= 5 && y <= 17) t = 2;
@@ -653,6 +654,7 @@
           else if (y === 17 && x >= 9 && x <= 28) t = 2;
           else if (x === 18 && y >= 3 && y <= 18) t = 2;
           else if (x === 5 && y >= 5 && y <= 14) t = 2;
+          else if (x === 8 && y >= 9 && y <= 11) t = 2;
           else if (x === 11 && y >= 8 && y <= 17) t = 2;
           else if (x === 16 && y >= 5 && y <= 11) t = 2;
           else if (x === 22 && y >= 5 && y <= 17) t = 2;
@@ -1967,38 +1969,79 @@
           mctx.beginPath(); mctx.arc(gx + 16, gy - 4, 7, 0, Math.PI * 2); mctx.fill();
           mctx.fillStyle = '#0f172a'; mctx.fillRect(gx + 9, gy + 14, 14, 16);
         } else if (g.id === 'gym_desert_chi') {
-          // 🏛️ Ornate Golden Sandstone Grand Palace with twin minarets & emerald dome
-          mctx.fillStyle = '#78350f'; mctx.fillRect(gx - 18, gy + 2, 68, 28);
-          mctx.fillStyle = '#d97706'; mctx.fillRect(gx - 16, gy + 4, 64, 24);
-          mctx.fillStyle = '#fbbf24'; mctx.fillRect(gx - 22, gy - 20, 12, 50); mctx.fillRect(gx + 42, gy - 20, 12, 50); // twin minarets
-          mctx.fillStyle = '#ef4444'; mctx.fillRect(gx - 20, gy - 26, 8, 6); mctx.fillRect(gx + 44, gy - 26, 8, 6); // ruby tips
-          mctx.fillStyle = '#10b981'; mctx.beginPath(); mctx.arc(gx + 16, gy + 2, 16, Math.PI, 0); mctx.fill(); // emerald dome
-          mctx.fillStyle = '#fde047'; mctx.fillRect(gx + 13, gy - 20, 6, 8);
-          mctx.fillStyle = '#fef3c7'; mctx.fillRect(gx + 6, gy + 12, 20, 18); // grand arched gate
+          // 🏛️ Ultra-Ornate Golden Sandstone Grand Palace with stepped plaza, carved pillars, twin minarets & emerald dome
+          mctx.fillStyle = 'rgba(0,0,0,0.28)'; mctx.fillRect(gx - 24, gy + 26, 80, 10); // shadow
+          mctx.fillStyle = '#fde68a'; mctx.fillRect(gx - 22, gy + 24, 76, 8); // sandstone plaza steps
+          mctx.fillStyle = '#f59e0b'; mctx.fillRect(gx - 18, gy + 28, 68, 4);
+          mctx.fillStyle = '#92400e'; mctx.fillRect(gx - 18, gy + 2, 68, 24); // main hall base
+          mctx.fillStyle = '#d97706'; mctx.fillRect(gx - 16, gy + 4, 64, 20);
+          mctx.fillStyle = '#fbbf24'; mctx.fillRect(gx - 16, gy + 2, 64, 4); // golden frieze
+          // Carved twin pillars flanking the gate
+          mctx.fillStyle = '#fef3c7'; mctx.fillRect(gx - 2, gy + 6, 5, 20); mctx.fillRect(gx + 29, gy + 6, 5, 20);
+          mctx.fillStyle = '#b45309'; mctx.fillRect(gx - 2, gy + 12, 5, 2); mctx.fillRect(gx + 29, gy + 12, 5, 2);
+          // Twin minarets with balconies & ruby finials
+          mctx.fillStyle = '#b45309'; mctx.fillRect(gx - 23, gy - 20, 13, 48); mctx.fillRect(gx + 42, gy - 20, 13, 48);
+          mctx.fillStyle = '#fbbf24'; mctx.fillRect(gx - 21, gy - 18, 9, 44); mctx.fillRect(gx + 44, gy - 18, 9, 44);
+          mctx.fillStyle = '#78350f'; mctx.fillRect(gx - 24, gy - 4, 15, 3); mctx.fillRect(gx + 41, gy - 4, 15, 3); // balconies
+          mctx.fillStyle = '#ef4444'; mctx.fillRect(gx - 20, gy - 27, 7, 7); mctx.fillRect(gx + 45, gy - 27, 7, 7);
+          mctx.fillStyle = '#fde047'; mctx.fillRect(gx - 18, gy - 31, 3, 4); mctx.fillRect(gx + 47, gy - 31, 3, 4);
+          // Emerald ribbed dome + golden crescent spire
+          mctx.fillStyle = '#047857'; mctx.beginPath(); mctx.arc(gx + 16, gy + 2, 17, Math.PI, 0); mctx.fill();
+          mctx.fillStyle = '#10b981'; mctx.beginPath(); mctx.arc(gx + 16, gy + 2, 13, Math.PI, 0); mctx.fill();
+          mctx.fillStyle = '#6ee7b7'; mctx.fillRect(gx + 12, gy - 10, 4, 8);
+          mctx.fillStyle = '#fde047'; mctx.fillRect(gx + 14, gy - 23, 4, 9);
+          // Grand arched doorway & red carpet
+          mctx.fillStyle = '#1e293b'; mctx.fillRect(gx + 7, gy + 10, 18, 16);
+          mctx.fillStyle = '#fef3c7'; mctx.fillRect(gx + 9, gy + 12, 14, 14);
+          mctx.fillStyle = '#dc2626'; mctx.fillRect(gx + 11, gy + 24, 10, 8);
         } else if (g.id === 'gym_desert_math') {
-          // 🔮 Ornate Oasis Starlight Observatory & Rotating Astrolabe Halo
-          mctx.fillStyle = '#312e81'; mctx.fillRect(gx - 16, gy + 4, 64, 26);
+          // 🔮 Ultra-Ornate Oasis Starlight Observatory & Rotating Astrolabe Halo
+          mctx.fillStyle = 'rgba(0,0,0,0.28)'; mctx.fillRect(gx - 22, gy + 26, 76, 10);
+          mctx.fillStyle = '#c7d2fe'; mctx.fillRect(gx - 20, gy + 24, 72, 7); // marble steps
+          mctx.fillStyle = '#1e1b4b'; mctx.fillRect(gx - 18, gy + 3, 68, 23);
+          mctx.fillStyle = '#312e81'; mctx.fillRect(gx - 15, gy + 5, 62, 19);
+          // Side crystal spires
+          mctx.fillStyle = '#4338ca'; mctx.fillRect(gx - 20, gy - 14, 9, 40); mctx.fillRect(gx + 43, gy - 14, 9, 40);
+          mctx.fillStyle = '#fde047'; mctx.fillRect(gx - 18, gy - 18, 5, 4); mctx.fillRect(gx + 45, gy - 18, 5, 4);
+          // Stepped pyramid observatory roof
           mctx.fillStyle = '#4f46e5';
-          mctx.beginPath(); mctx.moveTo(gx - 20, gy + 6); mctx.lineTo(gx + 16, gy - 28); mctx.lineTo(gx + 52, gy + 6); mctx.fill();
+          mctx.beginPath(); mctx.moveTo(gx - 19, gy + 6); mctx.lineTo(gx + 16, gy - 29); mctx.lineTo(gx + 51, gy + 6); mctx.fill();
+          mctx.strokeStyle = '#fde047'; mctx.lineWidth = 2;
+          mctx.beginPath(); mctx.moveTo(gx - 19, gy + 6); mctx.lineTo(gx + 16, gy - 29); mctx.lineTo(gx + 51, gy + 6); mctx.stroke();
+          // Pulsing astrolabe & glowing sapphire core
           mctx.strokeStyle = '#fde047'; mctx.lineWidth = 2.5;
-          mctx.beginPath(); mctx.arc(gx + 16, gy - 6, 15 + Math.sin(tSec * 4) * 2, 0, Math.PI * 2); mctx.stroke();
-          mctx.fillStyle = '#38bdf8'; mctx.beginPath(); mctx.arc(gx + 16, gy - 6, 8, 0, Math.PI * 2); mctx.fill();
-          mctx.fillStyle = '#fde047'; mctx.fillRect(gx - 18, gy - 12, 6, 42); mctx.fillRect(gx + 44, gy - 12, 6, 42);
-          mctx.fillStyle = '#fef08a'; mctx.fillRect(gx + 8, gy + 13, 16, 17);
+          mctx.beginPath(); mctx.arc(gx + 16, gy - 7, 14 + Math.sin(tSec * 4) * 2, 0, Math.PI * 2); mctx.stroke();
+          mctx.fillStyle = '#38bdf8'; mctx.beginPath(); mctx.arc(gx + 16, gy - 7, 7, 0, Math.PI * 2); mctx.fill();
+          mctx.fillStyle = '#e0f2fe'; mctx.fillRect(gx + 14, gy - 10, 3, 3);
+          // Glowing doorway
+          mctx.fillStyle = '#0f172a'; mctx.fillRect(gx + 7, gy + 12, 18, 14);
+          mctx.fillStyle = '#fef08a'; mctx.fillRect(gx + 9, gy + 13, 14, 13);
+          mctx.fillStyle = '#38bdf8'; mctx.fillRect(gx + 12, gy + 25, 8, 6);
         } else {
           // 👑 Ultra-Ornate Royal Crimson & Gold Desert Citadel (Champion Gym)
+          mctx.fillStyle = 'rgba(0,0,0,0.32)'; mctx.fillRect(gx - 26, gy + 27, 84, 10);
           mctx.strokeStyle = '#fde047'; mctx.lineWidth = 3;
           mctx.beginPath(); mctx.arc(gx + 16, gy - 4, 34 + Math.sin(tSec * 5) * 2, 0, Math.PI * 2); mctx.stroke();
-          mctx.fillStyle = '#7f1d1d'; mctx.fillRect(gx - 20, gy - 6, 72, 36);
+          mctx.fillStyle = '#fef08a'; mctx.fillRect(gx - 24, gy + 25, 80, 7); // royal marble steps
+          mctx.fillStyle = '#7f1d1d'; mctx.fillRect(gx - 20, gy - 6, 72, 33);
+          mctx.fillStyle = '#991b1b'; mctx.fillRect(gx - 17, gy - 3, 66, 28);
+          // Twin crimson & gold towers with crenellations & waving flags
           mctx.fillStyle = '#dc2626';
-          mctx.fillRect(gx - 24, gy - 22, 16, 52); // left royal tower
-          mctx.fillRect(gx + 40, gy - 22, 16, 52); // right royal tower
+          mctx.fillRect(gx - 25, gy - 22, 16, 50);
+          mctx.fillRect(gx + 41, gy - 22, 16, 50);
           mctx.fillStyle = '#facc15';
-          mctx.fillRect(gx - 24, gy - 27, 16, 7);
-          mctx.fillRect(gx + 40, gy - 27, 16, 7);
-          mctx.fillRect(gx + 6, gy - 28, 20, 10); // center triple crown
-          mctx.fillStyle = '#38bdf8'; mctx.fillRect(gx + 13, gy - 25, 6, 4); // sapphire gem
-          mctx.fillStyle = '#fef08a'; mctx.fillRect(gx + 5, gy + 11, 22, 19); // grand gate
+          mctx.fillRect(gx - 25, gy - 27, 16, 7);
+          mctx.fillRect(gx + 41, gy - 27, 16, 7);
+          mctx.fillRect(gx - 21, gy - 33, 2, 6); mctx.fillRect(gx + 51, gy - 33, 2, 6);
+          const flagWave = Math.sin(tSec * 6) * 2;
+          mctx.fillStyle = '#ef4444'; mctx.fillRect(gx - 19, gy - 33 + flagWave * 0.3, 8, 4); mctx.fillRect(gx + 53, gy - 33 - flagWave * 0.3, 8, 4);
+          // Center triple crown & sapphire
+          mctx.fillStyle = '#facc15'; mctx.fillRect(gx + 5, gy - 29, 22, 11);
+          mctx.fillStyle = '#38bdf8'; mctx.fillRect(gx + 13, gy - 26, 6, 5);
+          // Grand gate + royal red carpet
+          mctx.fillStyle = '#1e293b'; mctx.fillRect(gx + 5, gy + 10, 22, 17);
+          mctx.fillStyle = '#fef08a'; mctx.fillRect(gx + 7, gy + 12, 18, 15);
+          mctx.fillStyle = '#dc2626'; mctx.fillRect(gx + 10, gy + 25, 12, 7);
         }
 
         // Bold high-contrast banner
