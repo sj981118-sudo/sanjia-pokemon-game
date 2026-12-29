@@ -1083,6 +1083,7 @@
       } else {
         updateHUD();
         switchMode('lobby');
+        checkAndShowDailyTasksOnEnter();
         if (restoredBackup) {
           alert(`🔄 歡迎回來 ${STUDENT.name}！已自動為你還原上次的遊戲進度（${STUDENT.pet.name} Lv.${STUDENT.pet.level}、${STUDENT.gold} 金幣）！`);
         }
@@ -5079,6 +5080,17 @@
       document.getElementById('pk-result-view').classList.add('hidden');
       document.getElementById('pk-setup-view').classList.remove('hidden');
       if (autoDraw) await drawRandomPkPair();
+    };
+
+    window.checkAndShowDailyTasksOnEnter = async () => {
+      if (!STUDENT || !STUDENT.token) return;
+      try {
+        const res = await api(`/api/daily-tasks?token=${encodeURIComponent(STUDENT.token)}`);
+        const tasks = res.tasks || [];
+        if (tasks.some(t => !t.claimed)) {
+          openDailyTasksModal();
+        }
+      } catch (e) {}
     };
 
     window.openDailyTasksModal = async () => {
