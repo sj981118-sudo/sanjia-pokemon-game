@@ -5093,22 +5093,59 @@
           body.innerHTML = '<div style="color:#cbd5e1;padding:12px;">老師今天尚未指派每日任務，自由冒險吧！</div>';
           return;
         }
-        body.innerHTML = tasks.map(t => `
+        body.innerHTML = tasks.map(t => {
+          let actionBtn = '';
+          if (t.claimed) {
+            actionBtn = '<span class="tag" style="background:#334155;color:#94a3b8;">✅ 已領取</span>';
+          } else if (t.can_claim) {
+            actionBtn = `<button onclick="claimDailyTask(${t.id})" style="background:#22c55e;color:#0f172a;padding:8px 14px;font-weight:900;">🎁 領取獎勵</button>`;
+          } else {
+            const goLabel = t.target_type === 'stage' ? '🚀 前往關卡' : (t.target_type === 'gym' ? '🏟️ 前往道館' : '🚀 前往挑戰');
+            actionBtn = `<button onclick="goToDailyTask('${t.target_type}', '${t.target_value || ''}')" style="background:#3b82f6;color:#fff;padding:8px 14px;font-weight:800;">${goLabel}</button>`;
+          }
+          return `
           <div class="sub-card ${t.can_claim ? 'active' : ''}" style="flex-direction:row;justify-content:space-between;text-align:left;padding:12px 14px;gap:12px;">
             <div style="flex:1;">
               <div style="font-size:16px;font-weight:800;color:#fde047;">${t.title}</div>
               <div style="font-size:12px;color:#94a3b8;margin-top:3px;">📅 ${t.task_date} ｜ 🎁 獎勵：+${t.reward_gold} 金幣、+${t.reward_exp} EXP</div>
             </div>
-            ${t.claimed
-              ? '<span class="tag" style="background:#334155;color:#94a3b8;">✅ 已領取</span>'
-              : (t.can_claim
-                ? `<button onclick="claimDailyTask(${t.id})" style="background:#22c55e;color:#0f172a;padding:8px 14px;font-weight:900;">🎁 領取獎勵</button>`
-                : '<span class="tag" style="background:#1e293b;color:#38bdf8;border:1px solid #38bdf8;">⏳ 進行中</span>')}
+            ${actionBtn}
           </div>
-        `).join('');
+        `;
+        }).join('');
       } catch (e) {
         body.innerHTML = `<div style="color:#f87171;">無法載入任務：${e.message}</div>`;
       }
+    };
+
+    window.goToDailyTask = (targetType, targetValue) => {
+      closeModal('daily-tasks-overlay');
+      if (targetType === 'stage' && targetValue && CONFIG && CONFIG.stages) {
+        const st = CONFIG.stages.find(s => s.id === targetValue);
+        if (st) {
+          if ((st.map_id || 1) === 2) {
+            const chk = canEnterMap2();
+            if (!chk.ok) {
+              alert(`🔒 這個每日任務在中手村，請先完成新手村全部關卡達 ${chk.reqPct}% 以上再前往喔！`);
+              return;
+            }
+          }
+          activeMapId = st.map_id || 1;
+          switchMode('map');
+          warpTo(st.map_x, st.map_y);
+          startStageBattle(st);
+          return;
+        }
+      }
+      if (targetType === 'gym' && CONFIG && CONFIG.gyms && CONFIG.gyms.length) {
+        const g = CONFIG.gyms[0];
+        activeMapId = g.map_id || 1;
+        switchMode('map');
+        warpTo(g.map_x, g.map_y);
+        enterGym(g.id);
+        return;
+      }
+      openStageListModal();
     };
 
     window.claimDailyTask = async (taskId) => {
