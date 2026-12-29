@@ -216,6 +216,8 @@
       72% { opacity: 1; background: #0f172a; transform: scale(1); }
       100% { opacity: 1; background: rgba(15, 23, 42, 0.94); }
     }
+    ruby { ruby-position: over; ruby-align: center; }
+    rt { font-size: 0.56em; font-weight: 600; opacity: 0.85; line-height: 1.05; letter-spacing: 0; }
   </style>
 </head>
 <body>
@@ -244,6 +246,7 @@
       <button class="btn-hud hidden" id="hud-overview-btn" onclick="openWorldMapModal()" style="background:#0284c7;color:#fff;">🗺️ 地圖全景</button>
       <button class="btn-hud" onclick="openStageListModal()">🚀 傳送</button>
       <button class="btn-hud" onclick="openPkArenaModal()" style="background:linear-gradient(135deg,#dc2626,#9333ea);color:#fff;">⚔️ 班級PK擂台</button>
+      <button class="btn-hud" id="hud-zhuyin-btn" onclick="toggleZhuyin()" style="background:#0f766e;color:#fff;">🔤 注音：開</button>
       <button class="btn-hud" id="hud-save-btn" onclick="manualSaveProgress()" style="background:#16a34a;color:#fff;">💾 儲存進度</button>
       <button class="btn-hud" onclick="logout()">🔄 換人</button>
     </div>
@@ -641,8 +644,58 @@
     </div>
   </div>
 
+  <script src="/static/zhuyin_data.js"></script>
   <script type="module">
     import { drawPetSprite, drawPlayerSprite, drawPixelBall, drawNPCSprite } from '/static/sprites.js';
+
+    window.ZHUYIN_ENABLED = true;
+    window.toggleZhuyin = () => {
+      window.ZHUYIN_ENABLED = !window.ZHUYIN_ENABLED;
+      const btn = document.getElementById('hud-zhuyin-btn');
+      if (btn) btn.textContent = window.ZHUYIN_ENABLED ? '🔤 注音：開' : '🔤 注音：關';
+    };
+
+    function escapeHtml(s) {
+      return String(s || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function renderQuestionWithZhuyin(text) {
+      if (!text) return '';
+      if (!window.ZHUYIN_ENABLED) return escapeHtml(text);
+      const exactStr = (window.ZHUYIN_EXACT_Q && window.ZHUYIN_EXACT_Q[text]) || '';
+      const exactArr = exactStr ? exactStr.split('|') : null;
+      const chars = Array.from(text);
+
+      // Avoid spoiling the answer on pronunciation / phonics questions!
+      const isPhonicsQ = /讀音|注音|字音|怎麼念|念作/.test(text);
+      const skipIdx = new Set();
+      if (isPhonicsQ) {
+        const re = /「([^」]{1,2})」/g;
+        let m;
+        while ((m = re.exec(text)) !== null) {
+          for (let k = m.index + 1; k < m.index + 1 + m[1].length; k++) skipIdx.add(k);
+        }
+      }
+
+      let out = '';
+      for (let i = 0; i < chars.length; i++) {
+        const ch = chars[i];
+        const esc = escapeHtml(ch);
+        if (skipIdx.has(i)) {
+          out += esc;
+          continue;
+        }
+        const zy = (exactArr && exactArr.length === chars.length)
+          ? exactArr[i]
+          : (window.ZHUYIN_CHARS && window.ZHUYIN_CHARS[ch]) || '';
+        if (zy && /[\u4e00-\u9fff]/.test(ch)) {
+          out += `<ruby>${esc}<rt>${escapeHtml(zy)}</rt></ruby>`;
+        } else {
+          out += esc;
+        }
+      }
+      return out;
+    }
 
     const TILE = 32;
     const MAP_W = 36;
@@ -3444,7 +3497,7 @@
       const q = bs.questions[bs.qIndex];
       document.getElementById('b-question-meta').textContent =
         `${bs.stage.subject} ${bs.stage.lesson}《${bs.stage.title}》 — 第 ${bs.qIndex + 1} / ${bs.questions.length} 題 ｜ 🏆 已擊敗 ${bs.monstersDefeated} 隻怪獸`;
-      document.getElementById('b-question-text').textContent = q.q;
+      document.getElementById('b-question-text').innerHTML = renderQuestionWithZhuyin(q.q);
       document.getElementById('b-feedback').textContent = '';
 
       const opts = document.getElementById('b-options');
@@ -4274,7 +4327,7 @@
     function renderGymQuestion(q) {
       currentGymQuestion = q;
       document.getElementById('g-q-meta').textContent = `${q.subject}・${q.lesson}`;
-      document.getElementById('g-q-text').textContent = q.q;
+      document.getElementById('g-q-text').innerHTML = renderQuestionWithZhuyin(q.q);
       const opts = document.getElementById('g-q-options');
       opts.innerHTML = '';
       ['A', 'B', 'C', 'D'].forEach((lbl, idx) => {
@@ -4882,7 +4935,7 @@
       const qs = side === 1 ? m.p1_questions : m.p2_questions;
       const q = qs[st.idx % qs.length];
       document.getElementById(`pk-p${side}-stage`).textContent = `📚 ${q.stage_title}（第 ${st.idx + 1} 題）`;
-      document.getElementById(`pk-p${side}-q`).textContent = q.q;
+      document.getElementById(`pk-p${side}-q`).innerHTML = renderQuestionWithZhuyin(q.q);
       const optsEl = document.getElementById(`pk-p${side}-opts`);
       optsEl.innerHTML = '';
       q.options.forEach((opt, oi) => {
