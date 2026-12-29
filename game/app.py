@@ -1800,9 +1800,46 @@ async def teacher_overview(request: Request):
     correct_logs = conn.execute(
         "SELECT * FROM answer_logs WHERE is_correct = 1 ORDER BY id DESC LIMIT 80"
     ).fetchall()
+    unit_rows = conn.execute(
+        """
+        SELECT stage_id, MAX(stage_title) as stage_title, COUNT(*) as total_q, SUM(is_correct) as correct_q
+        FROM answer_logs
+        GROUP BY stage_id
+        ORDER BY total_q DESC
+        """
+    ).fetchall()
+    stu_unit_rows = conn.execute(
+        """
+        SELECT student_id, stage_id, MAX(stage_title) as stage_title, COUNT(*) as total_q, SUM(is_correct) as correct_q
+        FROM answer_logs
+        GROUP BY student_id, stage_id
+        """
+    ).fetchall()
     conn.close()
 
     stat_map = {r["student_id"]: {"total_q": r["total_q"], "correct_q": r["correct_q"] or 0} for r in ans_stats}
+    stu_unit_map = {}
+    for r in stu_unit_rows:
+        tot = r["total_q"] or 0
+        cor = r["correct_q"] or 0
+        stu_unit_map.setdefault(r["student_id"], []).append({
+            "stage_id": r["stage_id"],
+            "stage_title": r["stage_title"] or r["stage_id"],
+            "total_q": tot,
+            "correct_q": cor,
+            "accuracy_pct": round(cor * 100 / tot) if tot > 0 else 0,
+        })
+    unit_stats = []
+    for r in unit_rows:
+        tot = r["total_q"] or 0
+        cor = r["correct_q"] or 0
+        unit_stats.append({
+            "stage_id": r["stage_id"],
+            "stage_title": r["stage_title"] or r["stage_id"],
+            "total_q": tot,
+            "correct_q": cor,
+            "accuracy_pct": round(cor * 100 / tot) if tot > 0 else 0,
+        })
     lan_ip = get_lan_ip()
     port = request.url.port or 8000
     base_url = f"http://{lan_ip}:{port}"
@@ -1811,6 +1848,7 @@ async def teacher_overview(request: Request):
     for s in students:
         sd = serialize_student(s)
         sd["answer_stats"] = stat_map.get(s["id"], {"total_q": 0, "correct_q": 0})
+        sd["unit_stats"] = stu_unit_map.get(s["id"], [])
         student_list.append(sd)
 
     return {
@@ -1818,6 +1856,7 @@ async def teacher_overview(request: Request):
         "lan_url": base_url,
         "students": student_list,
         "gyms": [dict(g) for g in gyms],
+        "unit_stats": unit_stats,
         "recent_answers": [dict(r) for r in recent_logs],
         "wrong_answers": [dict(r) for r in wrong_logs],
         "correct_answers": [dict(r) for r in correct_logs],
@@ -1831,8 +1870,29 @@ async def teacher_student_answers(student_id: str):
         "SELECT * FROM answer_logs WHERE student_id = ? ORDER BY id DESC LIMIT 100",
         (student_id,),
     ).fetchall()
+    u_rows = conn.execute(
+        """
+        SELECT stage_id, MAX(stage_title) as stage_title, COUNT(*) as total_q, SUM(is_correct) as correct_q
+        FROM answer_logs
+        WHERE student_id = ?
+        GROUP BY stage_id
+        ORDER BY total_q DESC
+        """,
+        (student_id,),
+    ).fetchall()
     conn.close()
-    return {"logs": [dict(r) for r in rows]}
+    unit_stats = []
+    for r in u_rows:
+        tot = r["total_q"] or 0
+        cor = r["correct_q"] or 0
+        unit_stats.append({
+            "stage_id": r["stage_id"],
+            "stage_title": r["stage_title"] or r["stage_id"],
+            "total_q": tot,
+            "correct_q": cor,
+            "accuracy_pct": round(cor * 100 / tot) if tot > 0 else 0,
+        })
+    return {"logs": [dict(r) for r in rows], "unit_stats": unit_stats}
 
 
 @app.post("/api/teacher/students", dependencies=[Depends(verify_teacher)])
