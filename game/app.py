@@ -1991,10 +1991,11 @@ async def get_qr_code(token: str, request: Request):
     return StreamingResponse(buf, media_type="image/png")
 
 
-# ====== Class 1v1 PK Arena (3 Chinese Groups, 60s Split-Screen) ======
+# ====== Class 1v1 PK Arena (Chinese & Math Groups, 60s Split-Screen) ======
 PK_GROUPS = {
     "A": {
         "id": "A",
+        "subject": "國語",
         "name": "🔥 烈焰戰隊",
         "seats": [3, 6, 7, 9],
         "desc": "隊員座號：3、6、7、9",
@@ -2002,6 +2003,7 @@ PK_GROUPS = {
     },
     "B": {
         "id": "B",
+        "subject": "國語",
         "name": "🌊 海洋戰隊",
         "seats": [4, 5, 8, 12, 13],
         "desc": "隊員座號：4、5、8、12、13",
@@ -2009,10 +2011,35 @@ PK_GROUPS = {
     },
     "C": {
         "id": "C",
+        "subject": "國語",
         "name": "🌿 森靈戰隊",
         "seats": [1, 2, 10, 11, 14],
         "desc": "隊員座號：1、2、10、11、14",
         "pool": "basic",
+    },
+    "M1": {
+        "id": "M1",
+        "subject": "數學",
+        "name": "⚡ 雷電戰隊",
+        "seats": [1, 3, 5, 9, 14],
+        "desc": "隊員座號：1、3、5、9、14",
+        "pool": "all",
+    },
+    "M2": {
+        "id": "M2",
+        "subject": "數學",
+        "name": "💎 星鑽戰隊",
+        "seats": [2, 6, 7, 12, 13],
+        "desc": "隊員座號：2、6、7、12、13",
+        "pool": "all",
+    },
+    "M3": {
+        "id": "M3",
+        "subject": "數學",
+        "name": "🌟 極光戰隊",
+        "seats": [4, 8, 10, 11],
+        "desc": "隊員座號：4、8、10、11",
+        "pool": "all",
     },
 }
 
@@ -2035,13 +2062,13 @@ class PkFinishReq(BaseModel):
     p2_correct: int = 0
 
 
-def _build_pk_question_pool(pool_type: str, stage_ids: Optional[list[str]] = None) -> list[dict]:
+def _build_pk_question_pool(pool_type: str, stage_ids: Optional[list[str]] = None, subject: str = "國語") -> list[dict]:
     stages = get_merged_stages()
     qs = []
     seen_q = set()
     selected_set = set(stage_ids or [])
     for s in stages:
-        if s.get("subject") != "國語":
+        if s.get("subject") != subject:
             continue
         if selected_set:
             if s["id"] not in selected_set:
@@ -2087,20 +2114,21 @@ async def get_pk_setup():
             "pet_level": lv,
         }
     groups_out = []
-    for gid in ("A", "B", "C"):
+    for gid in ("A", "B", "C", "M1", "M2", "M3"):
         g = PK_GROUPS[gid]
         members = [by_seat[s] for s in g["seats"] if s in by_seat]
         groups_out.append({**g, "members": members})
     lessons = [
         {
             "id": s["id"],
+            "subject": s.get("subject", "國語"),
             "map_id": s.get("map_id", 1),
             "lesson": s.get("lesson", s["id"]),
             "title": s.get("title", ""),
             "count": len(s.get("questions", [])),
         }
         for s in get_merged_stages()
-        if s.get("subject") == "國語"
+        if s.get("subject") in ("國語", "數學")
     ]
     return {"groups": groups_out, "lessons": lessons, "duration_seconds": 60}
 
@@ -2141,7 +2169,7 @@ async def create_pk_match(req: PkMatchReq):
         s1, s2 = random.sample(avail, 2)
         p1, p2 = by_seat[s1], by_seat[s2]
 
-    pool = _build_pk_question_pool(g["pool"], req.stage_ids)
+    pool = _build_pk_question_pool(g["pool"], req.stage_ids, g.get("subject", "國語"))
     if len(pool) < 2:
         raise HTTPException(status_code=400, detail="所選課別題目數量不足，請多選幾課！")
     random.shuffle(pool)
@@ -2174,6 +2202,7 @@ async def create_pk_match(req: PkMatchReq):
 async def finish_pk_match(req: PkFinishReq):
     conn = get_conn()
     results = []
+    updated_students = {}
     for idx, (sid, score, opp_score) in enumerate((
         (req.p1_id, req.p1_score, req.p2_score),
         (req.p2_id, req.p2_score, req.p1_score),
@@ -2186,12 +2215,12 @@ async def finish_pk_match(req: PkFinishReq):
         bonus_gold = 25 if is_winner else (18 if is_tie else 15)
         bonus_exp = 30 if is_winner else (22 if is_tie else 20)
         max_lv = get_pet_max_level(row["pet_id"])
-        new_exp = min(LEVEL_EXP_TABLE[max_lv] + 200, row["pet_exp"] + bonus_exp)
+        new_exp = min(LEVEL_EXP_TABLE[max_lv] + 200, (row["pet_exp"] or 0) + bonus_exp)
         pet_exps = get_pet_exps(row)
         if row["pet_id"]:
             pet_exps[row["pet_id"]] = new_exp
         conn.execute(
-            "UPDATE students SET gold = gold + ?, pet_exp = ?, pet_exps_json = ? WHERE id = ?",
+            "UPDATE students SET gold = COALESCE(gold, 0) + ?, pet_exp = ?, pet_exps_json = ? WHERE id = ?",
             (bonus_gold, new_exp, json.dumps(pet_exps), sid),
         )
         results.append({
@@ -2202,8 +2231,12 @@ async def finish_pk_match(req: PkFinishReq):
             "is_winner": is_winner,
         })
     conn.commit()
+    for sid in (req.p1_id, req.p2_id):
+        u_row = conn.execute("SELECT * FROM students WHERE id = ?", (sid,)).fetchone()
+        if u_row:
+            updated_students[sid] = serialize_student(u_row)
     conn.close()
-    return {"ok": True, "rewards": results}
+    return {"ok": True, "rewards": results, "updated_students": updated_students}
 
 
 # ====== Teacher-Assigned Daily Tasks ======
@@ -2432,7 +2465,7 @@ async def resolve_student_wrong_question(req: WrongReviewReq):
             "UPDATE answer_logs SET is_correct = 1 WHERE student_id = ? AND question_text = ? AND is_correct = 0",
             (row["id"], req.question_text),
         )
-        gained_gold = 5
+        gained_gold = 3
         gained_exp = 10
         max_lv = get_pet_max_level(row["pet_id"])
         new_exp = min(LEVEL_EXP_TABLE[max_lv] + 200, row["pet_exp"] + gained_exp)
