@@ -216,8 +216,12 @@
       72% { opacity: 1; background: #0f172a; transform: scale(1); }
       100% { opacity: 1; background: rgba(15, 23, 42, 0.94); }
     }
-    ruby { ruby-position: over; ruby-align: center; }
-    rt { font-size: 0.56em; font-weight: 600; opacity: 0.85; line-height: 1.05; letter-spacing: 0; }
+    .zy-wrap { display: inline-flex; align-items: center; vertical-align: middle; margin-right: 2px; line-height: 1.25; }
+    .zy-rt { display: inline-flex; align-items: center; margin-left: 1px; font-size: 0.43em; font-weight: 700; opacity: 0.88; line-height: 0.96; }
+    .zy-col { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; }
+    .zy-tone { font-size: 0.95em; margin-left: 0.5px; align-self: center; }
+    .q-diagram-box { margin-top: 6px; display: flex; justify-content: center; background: #ffffff; border-radius: 10px; padding: 4px 8px; border: 1px solid #cbd5e1; }
+    .q-diagram-box.hidden { display: none; }
   </style>
 </head>
 <body>
@@ -369,6 +373,7 @@
             </div>
             <div id="pk-p1-stage" style="font-size:11px;color:#94a3b8;"></div>
             <div id="pk-p1-q" style="font-size:17px;font-weight:800;min-height:60px;background:#1e293b;padding:10px;border-radius:10px;color:#fff;line-height:1.45;"></div>
+            <div id="pk-p1-img" class="q-diagram-box hidden"></div>
             <div id="pk-p1-opts" style="display:grid;grid-template-columns:1fr;gap:7px;"></div>
             <div id="pk-p1-fb" style="min-height:20px;font-size:13px;font-weight:800;"></div>
           </div>
@@ -386,6 +391,7 @@
             </div>
             <div id="pk-p2-stage" style="font-size:11px;color:#94a3b8;"></div>
             <div id="pk-p2-q" style="font-size:17px;font-weight:800;min-height:60px;background:#1e293b;padding:10px;border-radius:10px;color:#fff;line-height:1.45;"></div>
+            <div id="pk-p2-img" class="q-diagram-box hidden"></div>
             <div id="pk-p2-opts" style="display:grid;grid-template-columns:1fr;gap:7px;"></div>
             <div id="pk-p2-fb" style="min-height:20px;font-size:13px;font-weight:800;"></div>
           </div>
@@ -502,6 +508,7 @@
         <div>
           <div id="b-question-meta" style="font-size:13px;color:#475569;margin-bottom:4px;"></div>
           <div id="b-question-text">準備戰鬥中...</div>
+          <div id="b-question-img" class="q-diagram-box hidden"></div>
         </div>
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px;flex-wrap:wrap;">
           <div id="b-feedback" style="font-size:13px;color:#0f766e;flex:1;"></div>
@@ -586,6 +593,7 @@
           <hr style="border-color:#334155;margin:10px 0;">
           <div id="g-q-meta" style="font-size:12px;color:#38bdf8;font-weight:700;"></div>
           <div id="g-q-text" style="font-size:16px;font-weight:700;margin:6px 0 12px;"></div>
+          <div id="g-q-img" class="q-diagram-box hidden"></div>
           <div id="g-q-options" class="answer-grid"></div>
           <div id="g-q-feedback" style="margin-top:10px;font-size:14px;color:#fde047;min-height:22px;"></div>
         </div>
@@ -645,6 +653,7 @@
   </div>
 
   <script src="/static/zhuyin_data.js"></script>
+  <script src="/static/question_diagrams.js"></script>
   <script type="module">
     import { drawPetSprite, drawPlayerSprite, drawPixelBall, drawNPCSprite } from '/static/sprites.js';
 
@@ -689,7 +698,13 @@
           ? exactArr[i]
           : (window.ZHUYIN_CHARS && window.ZHUYIN_CHARS[ch]) || '';
         if (zy && /[\u4e00-\u9fff]/.test(ch)) {
-          out += `<ruby>${esc}<rt>${escapeHtml(zy)}</rt></ruby>`;
+          const isLight = zy.startsWith('˙');
+          const clean = isLight ? zy.slice(1) : zy;
+          const toneMatch = clean.match(/([ˊˇˋ])$/);
+          const tone = toneMatch ? toneMatch[1] : '';
+          const syms = tone ? clean.slice(0, -1) : clean;
+          const symHtml = (isLight ? '<span>˙</span>' : '') + Array.from(syms).map(s => `<span>${escapeHtml(s)}</span>`).join('');
+          out += `<span class="zy-wrap">${esc}<span class="zy-rt"><span class="zy-col">${symHtml}</span>${tone ? `<span class="zy-tone">${tone}</span>` : ''}</span></span>`;
         } else {
           out += esc;
         }
@@ -3498,6 +3513,12 @@
       document.getElementById('b-question-meta').textContent =
         `${bs.stage.subject} ${bs.stage.lesson}《${bs.stage.title}》 — 第 ${bs.qIndex + 1} / ${bs.questions.length} 題 ｜ 🏆 已擊敗 ${bs.monstersDefeated} 隻怪獸`;
       document.getElementById('b-question-text').innerHTML = renderQuestionWithZhuyin(q.q);
+      const bImgBox = document.getElementById('b-question-img');
+      if (bImgBox && window.renderQuestionDiagram) {
+        const svg = window.renderQuestionDiagram(q.q, bs.stage ? bs.stage.title : '');
+        bImgBox.innerHTML = svg;
+        bImgBox.classList.toggle('hidden', !svg);
+      }
       document.getElementById('b-feedback').textContent = '';
 
       const opts = document.getElementById('b-options');
@@ -4328,6 +4349,12 @@
       currentGymQuestion = q;
       document.getElementById('g-q-meta').textContent = `${q.subject}・${q.lesson}`;
       document.getElementById('g-q-text').innerHTML = renderQuestionWithZhuyin(q.q);
+      const gImgBox = document.getElementById('g-q-img');
+      if (gImgBox && window.renderQuestionDiagram) {
+        const svg = window.renderQuestionDiagram(q.q, q.lesson || '');
+        gImgBox.innerHTML = svg;
+        gImgBox.classList.toggle('hidden', !svg);
+      }
       const opts = document.getElementById('g-q-options');
       opts.innerHTML = '';
       ['A', 'B', 'C', 'D'].forEach((lbl, idx) => {
@@ -4936,6 +4963,12 @@
       const q = qs[st.idx % qs.length];
       document.getElementById(`pk-p${side}-stage`).textContent = `📚 ${q.stage_title}（第 ${st.idx + 1} 題）`;
       document.getElementById(`pk-p${side}-q`).innerHTML = renderQuestionWithZhuyin(q.q);
+      const pkImgBox = document.getElementById(`pk-p${side}-img`);
+      if (pkImgBox && window.renderQuestionDiagram) {
+        const svg = window.renderQuestionDiagram(q.q, q.stage_title || '');
+        pkImgBox.innerHTML = svg;
+        pkImgBox.classList.toggle('hidden', !svg);
+      }
       const optsEl = document.getElementById(`pk-p${side}-opts`);
       optsEl.innerHTML = '';
       q.options.forEach((opt, oi) => {
