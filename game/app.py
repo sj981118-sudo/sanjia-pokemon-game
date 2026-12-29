@@ -1895,6 +1895,240 @@ async def teacher_student_answers(student_id: str):
     return {"logs": [dict(r) for r in rows], "unit_stats": unit_stats}
 
 
+# ====== 108 Curriculum Standards & Misconception Breakpoint Diagnostics ======
+CURRICULUM_DIAGNOSTICS = {
+    "chi_phonics": {
+        "code": "國語 4-Ⅱ-4 / 4-Ⅱ-6",
+        "standard": "能分辨形近、音近字詞，掌握偏旁變化並正確使用。",
+        "misconception": "形近字偏旁與多音字語境辨析混淆",
+        "advice": "建議使用「部首拆解比較表」對照易混字（如「償／賞」、「煙／燈」），並搭配造詞口說強化語境記憶。",
+    },
+    "chi_vocab": {
+        "code": "國語 4-Ⅱ-5",
+        "standard": "利用字義推論詞義，掌握語詞在句子中的意義。",
+        "misconception": "語境詞義推論與近義／反義詞連結斷點",
+        "advice": "建議引導學生先看前後文線索，用「替換詞語法」檢查語句是否通順，再選出詞義。",
+    },
+    "chi_reading": {
+        "code": "國語 5-Ⅱ-3 / 5-Ⅱ-5 / 5-Ⅱ-8",
+        "standard": "讀懂文本、認識修辭摹寫特徵，並運用推論策略理解文意。",
+        "misconception": "修辭手法（擬人／譬喻／感官摹寫）或段落主旨推論斷點",
+        "advice": "建議練習「圈出關鍵句與感官動詞」，區分視覺／聽覺／嗅覺摹寫，並用一句話歸納段落重點。",
+    },
+    "chi_punct": {
+        "code": "國語 5-Ⅱ-2",
+        "standard": "理解各種標點符號（如頓號、冒號、引號）的用法。",
+        "misconception": "並列詞語頓號與逗號使用時機混淆",
+        "advice": "建議提醒「並列名詞用頓號、句子停頓用逗號」，多做短句標點改錯練習。",
+    },
+    "math_angle_rect": {
+        "code": "數學 N-3-13 / S-3-1 / S-3-2",
+        "standard": "認識直角、銳角、鈍角；以邊與角特徵定義正方形與長方形並計算周長。",
+        "misconception": "銳角／鈍角與直角基準混淆，或長方形周長漏算對邊",
+        "advice": "建議用三角板直角實際比對（比直角小是銳角、大是鈍角），算周長時先標出四條邊長再相加。",
+    },
+    "math_div": {
+        "code": "數學 N-3-4 / N-3-5",
+        "standard": "理解除法意義（等分除與包含除）、直式計算並應用於餘數情境解題。",
+        "misconception": "有餘數應用題未依情境進位（如租船／裝盒需 +1）或乘法口訣不熟",
+        "advice": "建議先畫圈分組或列出「商×除數＋餘數」，並反問「剩下的需不需要再裝一盒／一艘船？」。",
+    },
+    "math_vol": {
+        "code": "數學 N-3-15 (n-Ⅱ-9)",
+        "standard": "認識容量單位「公升(L)」與「毫升(mL)」，進行換算與加減計算。",
+        "misconception": "1 公升 = 1000 毫升換算位值錯置，或複名數加減進退位錯誤",
+        "advice": "建議先統一換算成「毫升」再計算（例：1L 200mL = 1200mL），熟練千位與百位對齊。",
+    },
+    "math_frac": {
+        "code": "數學 N-3-10 (n-Ⅱ-6)",
+        "standard": "認識單位分數並進行簡單同分母分數的比較與加減。",
+        "misconception": "誤以為分母越大分數越大（如誤認 1/5 > 1/3），或分子分母同時相加",
+        "advice": "建議配合等分圓餅圖操作：同樣 1 塊餅，「平分給越多人，每份反而越小」，且加減時分母不變。",
+    },
+    "math_circle": {
+        "code": "數學 S-3-3",
+        "standard": "認識圓的「圓心」、「圓周」、「半徑」與「直徑」，理解直徑為半徑 2 倍。",
+        "misconception": "半徑與直徑概念混淆（未乘 2 或除以 2），或未先換算直徑解幾何問題",
+        "advice": "建議口訣記憶「半徑是圓心到圓周、直徑通過圓心是半徑的 2 倍」，解題先標出已知是半徑還是直徑。",
+    },
+}
+
+
+def _classify_curriculum(stage_id: str, stage_title: str, q_text: str) -> dict:
+    sid = stage_id or ""
+    st = stage_title or ""
+    qt = q_text or ""
+    if "math_ch05" in sid or "nov_math_01" in sid or "第5單元" in st or "基礎1" in st or any(k in qt for k in ("直角", "銳角", "鈍角", "長方形", "正方形")):
+        return CURRICULUM_DIAGNOSTICS["math_angle_rect"]
+    if "math_ch06" in sid or "nov_math_02" in sid or "第6單元" in st or "基礎2" in st or any(k in qt for k in ("÷", "平分", "除法", "餘數")):
+        return CURRICULUM_DIAGNOSTICS["math_div"]
+    if "math_ch07" in sid or "nov_math_03" in sid or "第7單元" in st or "基礎3" in st or any(k in qt for k in ("公升", "毫升")):
+        return CURRICULUM_DIAGNOSTICS["math_vol"]
+    if "math_ch08" in sid or "nov_math_04" in sid or "第8單元" in st or "基礎4" in st or "/" in qt or "分數" in qt:
+        if any(k in qt for k in ("圓心", "圓周", "半徑", "直徑")):
+            return CURRICULUM_DIAGNOSTICS["math_circle"]
+        return CURRICULUM_DIAGNOSTICS["math_frac"]
+    if "math_ch09" in sid or "第9單元" in st or any(k in qt for k in ("圓心", "圓周", "半徑", "直徑")):
+        return CURRICULUM_DIAGNOSTICS["math_circle"]
+    if any(k in qt for k in ("頓號", "標點", "引號")):
+        return CURRICULUM_DIAGNOSTICS["chi_punct"]
+    if "nov_chi_01" in sid or "nov_chi_04" in sid or any(k in qt for k in ("字形", "讀音", "注音", "部首", "形近")):
+        return CURRICULUM_DIAGNOSTICS["chi_phonics"]
+    if "nov_chi_02" in sid or "nov_chi_03" in sid or any(k in qt for k in ("詞義", "字義", "反義", "近義")):
+        return CURRICULUM_DIAGNOSTICS["chi_vocab"]
+    return CURRICULUM_DIAGNOSTICS["chi_reading"]
+
+
+@app.get("/api/teacher/high-freq-errors", dependencies=[Depends(verify_teacher)])
+async def teacher_high_freq_errors():
+    conn = get_conn()
+    rows = conn.execute(
+        """
+        SELECT l.question_text, l.stage_id, l.stage_title, l.correct_text, l.student_id, s.seat_no, s.name
+        FROM answer_logs l
+        JOIN students s ON l.student_id = s.id
+        WHERE l.is_correct = 0 AND s.seat_no <= 14
+        ORDER BY l.id DESC
+        """
+    ).fetchall()
+    conn.close()
+
+    grouped = {}
+    for r in rows:
+        qt = r["question_text"]
+        if qt not in grouped:
+            diag = _classify_curriculum(r["stage_id"], r["stage_title"], qt)
+            grouped[qt] = {
+                "question_text": qt,
+                "stage_id": r["stage_id"],
+                "stage_title": r["stage_title"],
+                "correct_text": r["correct_text"],
+                "curriculum_code": diag["code"],
+                "misconception": diag["misconception"],
+                "total_misses": 0,
+                "students_map": {},
+            }
+        g = grouped[qt]
+        g["total_misses"] += 1
+        sid = r["student_id"]
+        if sid not in g["students_map"]:
+            g["students_map"][sid] = {"id": sid, "seat_no": r["seat_no"], "name": r["name"], "miss_times": 0}
+        g["students_map"][sid]["miss_times"] += 1
+
+    items = []
+    for g in grouped.values():
+        stus = sorted(g.pop("students_map").values(), key=lambda x: x["seat_no"])
+        g["students"] = stus
+        g["student_count"] = len(stus)
+        items.append(g)
+    items.sort(key=lambda x: (-x["student_count"], -x["total_misses"]))
+    return {"items": items[:35]}
+
+
+@app.get("/api/teacher/student/{student_id}/report", dependencies=[Depends(verify_teacher)])
+async def teacher_student_report(student_id: str):
+    conn = get_conn()
+    stu = conn.execute("SELECT * FROM students WHERE id = ?", (student_id,)).fetchone()
+    if not stu:
+        conn.close()
+        raise HTTPException(status_code=404, detail="找不到學生")
+    logs = conn.execute(
+        "SELECT * FROM answer_logs WHERE student_id = ? ORDER BY id DESC",
+        (student_id,),
+    ).fetchall()
+    conn.close()
+
+    total_q = len(logs)
+    correct_q = sum(1 for l in logs if l["is_correct"])
+    wrong_q = total_q - correct_q
+    overall_pct = round(correct_q * 100 / total_q) if total_q else 0
+
+    chi_tot = sum(1 for l in logs if "國語" in (l["stage_title"] or ""))
+    chi_cor = sum(1 for l in logs if "國語" in (l["stage_title"] or "") and l["is_correct"])
+    math_tot = sum(1 for l in logs if "數學" in (l["stage_title"] or ""))
+    math_cor = sum(1 for l in logs if "數學" in (l["stage_title"] or "") and l["is_correct"])
+
+    unit_map = {}
+    bp_map = {}
+    for l in logs:
+        ut = l["stage_title"] or l["stage_id"] or "其他"
+        u = unit_map.setdefault(ut, {"stage_title": ut, "stage_id": l["stage_id"], "total": 0, "correct": 0})
+        u["total"] += 1
+        if l["is_correct"]:
+            u["correct"] += 1
+        else:
+            diag = _classify_curriculum(l["stage_id"], ut, l["question_text"])
+            bp = bp_map.setdefault(diag["code"], {
+                "code": diag["code"],
+                "standard": diag["standard"],
+                "misconception": diag["misconception"],
+                "advice": diag["advice"],
+                "error_count": 0,
+                "samples": [],
+            })
+            bp["error_count"] += 1
+            if len(bp["samples"]) < 4 and not any(s["q"] == l["question_text"] for s in bp["samples"]):
+                bp["samples"].append({
+                    "q": l["question_text"],
+                    "selected": l["selected_text"],
+                    "correct": l["correct_text"],
+                    "unit": ut,
+                })
+
+    unit_breakdown = []
+    for u in unit_map.values():
+        u["accuracy_pct"] = round(u["correct"] * 100 / u["total"]) if u["total"] else 0
+        unit_breakdown.append(u)
+    unit_breakdown.sort(key=lambda x: (x["accuracy_pct"], -x["total"]))
+
+    breakpoints = sorted(bp_map.values(), key=lambda x: -x["error_count"])
+
+    # Qualitative summary & tailored teaching recommendations
+    chi_pct = round(chi_cor * 100 / chi_tot) if chi_tot else None
+    math_pct = round(math_cor * 100 / math_tot) if math_tot else None
+    weak_units = [u["stage_title"] for u in unit_breakdown if u["accuracy_pct"] < 75][:3]
+    strong_units = [u["stage_title"] for u in reversed(unit_breakdown) if u["accuracy_pct"] >= 85][:3]
+
+    qual_notes = []
+    if total_q == 0:
+        qual_notes.append("目前尚無答題紀錄，建議先從新手村基礎關卡開始建立信心。")
+    else:
+        if overall_pct >= 85:
+            qual_notes.append(f"整體表現優異（總答對率 {overall_pct}%），具備穩固的國數基礎能力，可進一步挑戰中手村素養題與道館首領。")
+        elif overall_pct >= 65:
+            qual_notes.append(f"整體表現穩健（總答對率 {overall_pct}%），核心概念已掌握，針對錯題斷點進行個別訂正後可明顯提升。")
+        else:
+            qual_notes.append(f"目前處於基礎概念建立期（總答對率 {overall_pct}%），建議搭配遊戲「📖 錯題複習」與教室投影逐題釐清迷思。")
+        if chi_pct is not None and math_pct is not None:
+            if chi_pct - math_pct >= 15:
+                qual_notes.append(f"國語表現（{chi_pct}%）明顯高於數學（{math_pct}%），建議加強數學題意拆解與圖解輔助思考。")
+            elif math_pct - chi_pct >= 15:
+                qual_notes.append(f"數學表現（{math_pct}%）明顯高於國語（{chi_pct}%），建議加強國語字詞形音義與短文閱讀推論。")
+        if strong_units:
+            qual_notes.append("優勢單元：" + "、".join(strong_units) + "。")
+        if weak_units:
+            qual_notes.append("優先補強單元：" + "、".join(weak_units) + "。")
+
+    return {
+        "student": {"id": stu["id"], "seat_no": stu["seat_no"], "name": stu["name"]},
+        "quantitative": {
+            "total_q": total_q,
+            "correct_q": correct_q,
+            "wrong_q": wrong_q,
+            "overall_pct": overall_pct,
+            "chi_total": chi_tot,
+            "chi_correct": chi_cor,
+            "chi_pct": chi_pct,
+            "math_total": math_tot,
+            "math_correct": math_cor,
+            "math_pct": math_pct,
+            "unit_breakdown": unit_breakdown,
+        },
+        "breakpoints": breakpoints,
+        "qualitative_notes": qual_notes,
+    }
+
+
 @app.post("/api/teacher/students", dependencies=[Depends(verify_teacher)])
 async def create_student(req: CreateStudentReq):
     conn = get_conn()
