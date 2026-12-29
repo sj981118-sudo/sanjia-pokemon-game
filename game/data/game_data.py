@@ -3171,7 +3171,7 @@ GYMS = [
         "reward_item": "literary_pen",
         "badge_name": "文豪徽章",
         "map_x": 8,
-        "map_y": 11,
+        "map_y": 9,
         "subjects": ["國語"],
     },
     {
@@ -3207,7 +3207,7 @@ GYMS = [
         "reward_item": "literary_pen",
         "badge_name": "沙海文豪徽章",
         "map_x": 8,
-        "map_y": 11,
+        "map_y": 9,
         "subjects": ["國語"],
     },
     {
