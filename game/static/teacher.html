@@ -127,11 +127,18 @@
     <div class="panel no-print">
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:10px;">
         <h2 style="margin:0;font-size:18px;">📋 學生答題分類檢視（錯誤題目 vs 正確題目）</h2>
-        <label style="font-size:13px;color:#cbd5e1;">篩選學生：
-          <select id="log-student-filter" onchange="renderAnswerBreakdown()">
-            <option value="">全部學生</option>
-          </select>
-        </label>
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+          <label style="font-size:13px;color:#cbd5e1;">篩選單元：
+            <select id="log-unit-filter" onchange="renderAnswerBreakdown()">
+              <option value="">全部單元（依單元分類）</option>
+            </select>
+          </label>
+          <label style="font-size:13px;color:#cbd5e1;">篩選學生：
+            <select id="log-student-filter" onchange="renderAnswerBreakdown()">
+              <option value="">全部學生</option>
+            </select>
+          </label>
+        </div>
       </div>
       <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:14px;">
         <div style="background:#0f172a;border:2px solid #ef4444;border-radius:12px;padding:12px;">
@@ -397,33 +404,70 @@
     function renderAnswerBreakdown() {
       if (!OVERVIEW) return;
       const filterSid = (document.getElementById('log-student-filter') || {}).value || '';
-      const wrongList = (OVERVIEW.wrong_answers || []).filter(r => !filterSid || r.student_id === filterSid);
-      const correctList = (OVERVIEW.correct_answers || []).filter(r => !filterSid || r.student_id === filterSid);
+      const unitSel = document.getElementById('log-unit-filter');
+      const allLogs = [...(OVERVIEW.wrong_answers || []), ...(OVERVIEW.correct_answers || [])];
+      if (unitSel) {
+        const prevUnit = unitSel.value;
+        const units = Array.from(new Set(allLogs.map(l => l.stage_title || l.stage_id || '其他')));
+        unitSel.innerHTML = '<option value="">全部單元（依單元分類）</option>' + units.map(u => `<option value="${u}">${u}</option>`).join('');
+        if (prevUnit && units.includes(prevUnit)) unitSel.value = prevUnit;
+      }
+      const filterUnit = (unitSel || {}).value || '';
+
+      const matchLog = (r) => (!filterSid || r.student_id === filterSid) && (!filterUnit || (r.stage_title || r.stage_id || '其他') === filterUnit);
+      const wrongList = (OVERVIEW.wrong_answers || []).filter(matchLog);
+      const correctList = (OVERVIEW.correct_answers || []).filter(matchLog);
+
+      const groupByUnit = (list) => {
+        const map = new Map();
+        for (const l of list) {
+          const unit = l.stage_title || l.stage_id || '其他';
+          if (!map.has(unit)) map.set(unit, []);
+          map.get(unit).push(l);
+        }
+        return Array.from(map.entries()).sort((a, b) => b[1].length - a[1].length);
+      };
 
       const wEl = document.getElementById('wrong-logs-body');
       const cEl = document.getElementById('correct-logs-body');
       if (wEl) {
-        wEl.innerHTML = wrongList.length
-          ? wrongList.map(l => `
-              <div style="border-bottom:1px solid #334155;padding:7px 0;">
-                <div><b style="color:#fde047;">${l.student_name}</b> <span style="color:#94a3b8;">[${l.stage_title}]</span></div>
-                <div style="margin:3px 0;color:#e2e8f0;">${l.question_text}</div>
-                <div style="font-size:12px;">
-                  <span style="color:#f87171;">❌ 學生選：${l.selected_text}</span> ｜
-                  <span style="color:#4ade80;">✅ 正解：${l.correct_text}</span>
+        const groupedW = groupByUnit(wrongList);
+        wEl.innerHTML = groupedW.length
+          ? groupedW.map(([unit, items]) => `
+              <details open style="margin-bottom:8px;background:#1e293b;border:1px solid #475569;border-radius:8px;padding:6px 10px;">
+                <summary style="cursor:pointer;font-weight:800;color:#fca5a5;">📚 ${unit} <span style="background:#991b1b;color:#fff;padding:1px 7px;border-radius:99px;font-size:11px;margin-left:4px;">錯 ${items.length} 題</span></summary>
+                <div style="margin-top:6px;">
+                  ${items.map(l => `
+                    <div style="border-top:1px solid #334155;padding:6px 0;">
+                      <div><b style="color:#fde047;">${l.student_name}</b></div>
+                      <div style="margin:3px 0;color:#e2e8f0;">${l.question_text}</div>
+                      <div style="font-size:12px;">
+                        <span style="color:#f87171;">❌ 學生選：${l.selected_text}</span> ｜
+                        <span style="color:#4ade80;">✅ 正解：${l.correct_text}</span>
+                      </div>
+                    </div>
+                  `).join('')}
                 </div>
-              </div>
+              </details>
             `).join('')
           : '<div style="color:#94a3b8;">目前沒有錯誤題目紀錄！</div>';
       }
       if (cEl) {
-        cEl.innerHTML = correctList.length
-          ? correctList.map(l => `
-              <div style="border-bottom:1px solid #334155;padding:7px 0;">
-                <div><b style="color:#fde047;">${l.student_name}</b> <span style="color:#94a3b8;">[${l.stage_title}]</span></div>
-                <div style="margin:3px 0;color:#e2e8f0;">${l.question_text}</div>
-                <div style="font-size:12px;color:#4ade80;">✅ 答對：${l.correct_text}</div>
-              </div>
+        const groupedC = groupByUnit(correctList);
+        cEl.innerHTML = groupedC.length
+          ? groupedC.map(([unit, items]) => `
+              <details open style="margin-bottom:8px;background:#1e293b;border:1px solid #334155;border-radius:8px;padding:6px 10px;">
+                <summary style="cursor:pointer;font-weight:800;color:#86efac;">📚 ${unit} <span style="background:#166534;color:#fff;padding:1px 7px;border-radius:99px;font-size:11px;margin-left:4px;">對 ${items.length} 題</span></summary>
+                <div style="margin-top:6px;">
+                  ${items.map(l => `
+                    <div style="border-top:1px solid #334155;padding:6px 0;">
+                      <div><b style="color:#fde047;">${l.student_name}</b></div>
+                      <div style="margin:3px 0;color:#e2e8f0;">${l.question_text}</div>
+                      <div style="font-size:12px;color:#4ade80;">✅ 答對：${l.correct_text}</div>
+                    </div>
+                  `).join('')}
+                </div>
+              </details>
             `).join('')
           : '<div style="color:#94a3b8;">目前沒有正確題目紀錄。</div>';
       }
