@@ -2305,3 +2305,97 @@ async def student_claim_daily_task(task_id: int, req: DailyTaskClaimReq):
         "reward_exp": trow["reward_exp"],
         "student": serialize_student(updated),
     }
+
+
+# ====== Student Wrong-Question Review Mode ======
+class WrongReviewReq(BaseModel):
+    token: str
+    question_text: str
+    selected_option: int
+
+
+def _find_question_by_text(q_text: str) -> Optional[dict]:
+    for s in get_merged_stages():
+        for q_obj in s.get("questions", []):
+            if q_obj["q"] == q_text:
+                return {
+                    "stage_id": s["id"],
+                    "stage_title": f"{s['subject']}・{s['lesson']}《{s['title']}》",
+                    "q": q_obj["q"],
+                    "options": q_obj["options"],
+                    "ans": q_obj["ans"],
+                    "exp": q_obj.get("exp", ""),
+                }
+    return None
+
+
+@app.get("/api/student/wrong-questions")
+async def get_student_wrong_questions(token: str):
+    conn = get_conn()
+    row = conn.execute("SELECT * FROM students WHERE token = ?", (token,)).fetchone()
+    if not row:
+        conn.close()
+        raise HTTPException(status_code=404, detail="找不到學生")
+    logs = conn.execute(
+        "SELECT question_text, stage_title, MAX(created_at) as last_ts, COUNT(*) as miss_count FROM answer_logs WHERE student_id = ? AND is_correct = 0 GROUP BY question_text, stage_title ORDER BY last_ts DESC LIMIT 30",
+        (row["id"],),
+    ).fetchall()
+    conn.close()
+    questions = []
+    seen = set()
+    for l in logs:
+        qt = l["question_text"]
+        if qt in seen:
+            continue
+        q_full = _find_question_by_text(qt)
+        if q_full:
+            seen.add(qt)
+            questions.append({**q_full, "miss_count": l["miss_count"]})
+    return {"questions": questions}
+
+
+@app.post("/api/student/wrong-questions/resolve")
+async def resolve_student_wrong_question(req: WrongReviewReq):
+    conn = get_conn()
+    row = conn.execute("SELECT * FROM students WHERE token = ?", (req.token,)).fetchone()
+    if not row:
+        conn.close()
+        raise HTTPException(status_code=404, detail="找不到學生")
+    q_full = _find_question_by_text(req.question_text)
+    if not q_full:
+        conn.close()
+        raise HTTPException(status_code=404, detail="找不到此題目")
+
+    is_correct = req.selected_option == q_full["ans"]
+    if is_correct:
+        conn.execute(
+            "UPDATE answer_logs SET is_correct = 1 WHERE student_id = ? AND question_text = ? AND is_correct = 0",
+            (row["id"], req.question_text),
+        )
+        gained_gold = 5
+        gained_exp = 10
+        max_lv = get_pet_max_level(row["pet_id"])
+        new_exp = min(LEVEL_EXP_TABLE[max_lv] + 200, row["pet_exp"] + gained_exp)
+        pet_exps = get_pet_exps(row)
+        if row["pet_id"]:
+            pet_exps[row["pet_id"]] = new_exp
+        conn.execute(
+            "UPDATE students SET gold = gold + ?, pet_exp = ?, pet_exps_json = ? WHERE id = ?",
+            (gained_gold, new_exp, json.dumps(pet_exps), row["id"]),
+        )
+        conn.commit()
+        updated = conn.execute("SELECT * FROM students WHERE id = ?", (row["id"],)).fetchone()
+        conn.close()
+        return {
+            "correct": True,
+            "explanation": q_full["exp"],
+            "gained_gold": gained_gold,
+            "gained_exp": gained_exp,
+            "student": serialize_student(updated),
+        }
+    conn.close()
+    return {
+        "correct": False,
+        "correct_ans": q_full["ans"],
+        "explanation": q_full["exp"],
+    }
