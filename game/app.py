@@ -1870,7 +1870,7 @@ async def teacher_overview(request: Request):
 async def teacher_student_answers(student_id: str):
     conn = get_conn()
     rows = conn.execute(
-        "SELECT * FROM answer_logs WHERE student_id = ? ORDER BY id DESC LIMIT 1000",
+        "SELECT * FROM answer_logs WHERE student_id = ? ORDER BY id DESC LIMIT 3000",
         (student_id,),
     ).fetchall()
     u_rows = conn.execute(
