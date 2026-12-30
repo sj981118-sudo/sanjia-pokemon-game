@@ -307,6 +307,7 @@
     let editingStudentId = null;
     let editingQ = { stageId: null, index: null };
     let TEACHER_TOKEN = sessionStorage.getItem('coco_teacher_token') || '';
+    let STUDENT_LOGS_CACHE = {};
 
     async function api(url, method = 'GET', body = null) {
       const headers = { 'Content-Type': 'application/json' };
@@ -379,6 +380,7 @@
         }
       }
       OVERVIEW = await api('/api/teacher/overview');
+      STUDENT_LOGS_CACHE = {};
       const dtStu = document.getElementById('dt-student');
       if (dtStu && dtStu.options.length <= 1) {
         OVERVIEW.students.filter(s => s.seat_no <= 14).forEach(s => {
@@ -499,8 +501,25 @@
       const filterUnit = (unitSel || {}).value || '';
 
       const matchLog = (r) => (!filterSid || r.student_id === filterSid) && (!filterUnit || (r.stage_title || r.stage_id || '其他') === filterUnit);
-      const wrongList = (OVERVIEW.wrong_answers || []).filter(matchLog);
-      const correctList = (OVERVIEW.correct_answers || []).filter(matchLog);
+      let wrongList = [];
+      let correctList = [];
+      let loadingStuLogs = false;
+      if (filterSid) {
+        if (!STUDENT_LOGS_CACHE[filterSid]) {
+          loadingStuLogs = true;
+          api(`/api/teacher/student/${filterSid}/answers`).then((d) => {
+            STUDENT_LOGS_CACHE[filterSid] = d;
+            renderAnswerBreakdown();
+          }).catch(() => {});
+        } else {
+          const sLogs = (STUDENT_LOGS_CACHE[filterSid].logs || []).filter(r => !filterUnit || (r.stage_title || r.stage_id || '其他') === filterUnit);
+          wrongList = sLogs.filter(r => !r.is_correct);
+          correctList = sLogs.filter(r => !!r.is_correct);
+        }
+      } else {
+        wrongList = (OVERVIEW.wrong_answers || []).filter(matchLog);
+        correctList = (OVERVIEW.correct_answers || []).filter(matchLog);
+      }
 
       const groupByUnit = (list) => {
         const map = new Map();
@@ -551,6 +570,11 @@
 
       const wEl = document.getElementById('wrong-logs-body');
       const cEl = document.getElementById('correct-logs-body');
+      if (loadingStuLogs) {
+        if (wEl) wEl.innerHTML = '<div style="color:#94a3b8;">⏳ 正在載入該生完整答題紀錄...</div>';
+        if (cEl) cEl.innerHTML = '<div style="color:#94a3b8;">⏳ 正在載入該生完整答題紀錄...</div>';
+        return;
+      }
       if (wEl) {
         const groupedW = groupByUnit(wrongList);
         wEl.innerHTML = groupedW.length
