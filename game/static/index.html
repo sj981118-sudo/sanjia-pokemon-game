@@ -1338,6 +1338,20 @@
       }
     }
 
+    const midcenturySheet = new Image();
+    midcenturySheet.src = '/static/midcentury_modern_furnitureset.png';
+    const messyFurnSheet = new Image();
+    messyFurnSheet.src = '/static/Messy_Furniture_16x16.png';
+
+    function drawSheetSprite(ctx, img, sx, sy, sw, sh, dx, dy, dw, dh) {
+      if (!img.complete || !img.naturalWidth) return false;
+      ctx.save();
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(img, sx, sy, sw, sh, Math.round(dx), Math.round(dy), Math.round(dw), Math.round(dh));
+      ctx.restore();
+      return true;
+    }
+
     function drawRoom(ts) {
       const rc = document.getElementById('room-canvas');
       if (!rc || !STUDENT || !CONFIG) return;
@@ -1352,7 +1366,6 @@
       ctx.fillRect(0, 0, W, 155);
       ctx.fillStyle = '#fde68a';
       for (let x = 0; x < W; x += 32) ctx.fillRect(x, 0, 14, 132);
-      // Baseboard trim
       ctx.fillStyle = '#d97706';
       ctx.fillRect(0, 132, W, 23);
       ctx.fillStyle = '#92400e';
@@ -1369,18 +1382,16 @@
         const offset = (row % 2) * 45;
         for (let x = offset; x < W; x += 90) ctx.fillRect(x, y, 2, 28);
       }
-      // Wall floor shadow
       ctx.fillStyle = 'rgba(0,0,0,0.12)';
       ctx.fillRect(0, 156, W, 10);
 
-      // 3. Wall Decorations (Window & Poster)
+      // 3. Wall Decorations (Window & Midcentury Framed Art)
       if (has('window_star')) {
         const wx = 465, wy = 26, ww = 115, wh = 86;
         ctx.fillStyle = '#78350f';
         ctx.fillRect(wx - 6, wy - 6, ww + 12, wh + 12);
         ctx.fillStyle = '#0f172a';
         ctx.fillRect(wx, wy, ww, wh);
-        // Moon & twinkling stars
         ctx.fillStyle = '#fde047';
         ctx.beginPath(); ctx.arc(wx + 82, wy + 26, 12, 0, Math.PI * 2); ctx.fill();
         ctx.fillStyle = '#0f172a';
@@ -1390,262 +1401,158 @@
           const r = 1.5 + Math.abs(Math.sin(t * 2 + i)) * 1.5;
           ctx.fillRect(wx + sx, wy + sy, r * 2, r * 2);
         });
-        // Window mullions
         ctx.fillStyle = '#92400e';
         ctx.fillRect(wx + ww / 2 - 3, wy, 6, wh);
         ctx.fillRect(wx, wy + wh / 2 - 2, ww, 4);
-        // Curtains
         ctx.fillStyle = '#3b82f6';
         ctx.fillRect(wx - 10, wy - 6, 16, wh + 14);
         ctx.fillRect(wx + ww - 6, wy - 6, 16, wh + 14);
       }
 
       if (has('poster_poke')) {
-        const px = 285, py = 28, pw = 64, ph = 82;
-        ctx.fillStyle = '#78350f';
-        ctx.fillRect(px - 4, py - 4, pw + 8, ph + 8);
-        ctx.fillStyle = '#38bdf8';
-        ctx.fillRect(px, py, pw, ph);
-        ctx.fillStyle = '#22c55e';
-        ctx.fillRect(px, py + 48, pw, ph - 48);
-        // Pokeball emblem
-        ctx.fillStyle = '#ef4444';
-        ctx.beginPath(); ctx.arc(px + pw / 2, py + 34, 15, Math.PI, 0); ctx.fill();
-        ctx.fillStyle = '#ffffff';
-        ctx.beginPath(); ctx.arc(px + pw / 2, py + 34, 15, 0, Math.PI); ctx.fill();
-        ctx.fillStyle = '#0f172a';
-        ctx.fillRect(px + pw / 2 - 15, py + 32, 30, 4);
-        ctx.fillStyle = '#ffffff';
-        ctx.beginPath(); ctx.arc(px + pw / 2, py + 34, 5, 0, Math.PI * 2); ctx.fill();
+        // Midcentury abstract framed art from midcentury_modern_furnitureset.png
+        drawSheetSprite(ctx, midcenturySheet, 355, 227, 42, 26, 276, 36, 88, 56);
       }
 
-      // 4. Floor Rugs
+      // 4. Flat Floor Rugs (walkable!)
       if (has('rug_sage')) {
-        // Mid-century sage woven circle rug (Messy Asset Pack style)
-        ctx.fillStyle = 'rgba(0,0,0,0.14)';
-        ctx.beginPath(); ctx.ellipse(324, 294, 134, 54, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#84a98c';
-        ctx.beginPath(); ctx.ellipse(320, 290, 132, 52, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.strokeStyle = '#52796f'; ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.ellipse(320, 290, 96, 38, 0, 0, Math.PI * 2); ctx.stroke();
-        ctx.fillStyle = '#cad2c5';
-        ctx.beginPath(); ctx.ellipse(320, 290, 48, 19, 0, 0, Math.PI * 2); ctx.fill();
+        drawSheetSprite(ctx, midcenturySheet, 449, 129, 62, 62, 232, 225, 176, 118);
       }
       if (has('rug_warm')) {
-        ctx.fillStyle = 'rgba(0,0,0,0.16)';
-        ctx.beginPath(); ctx.ellipse(324, 294, 128, 52, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#e11d48';
-        ctx.beginPath(); ctx.ellipse(320, 290, 126, 50, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.strokeStyle = '#fde047';
-        ctx.lineWidth = 4;
-        ctx.beginPath(); ctx.ellipse(320, 290, 114, 42, 0, 0, Math.PI * 2); ctx.stroke();
-        // Center star
-        ctx.fillStyle = '#fef08a';
-        ctx.beginPath();
-        for (let i = 0; i < 5; i++) {
-          const a1 = (i * 72 - 90) * Math.PI / 180;
-          const a2 = ((i * 72 + 36) - 90) * Math.PI / 180;
-          const fn = i === 0 ? 'moveTo' : 'lineTo';
-          ctx[fn](320 + Math.cos(a1) * 22, 290 + Math.sin(a1) * 14);
-          ctx.lineTo(320 + Math.cos(a2) * 9, 290 + Math.sin(a2) * 6);
-        }
-        ctx.closePath(); ctx.fill();
+        drawSheetSprite(ctx, midcenturySheet, 449, 65, 62, 62, 236, 228, 168, 112);
       }
 
-      // 5. Back-row Furniture (Bookshelf, Trophy Case, TV, Potted Plant)
+      // Collect solid furniture items with collision boxes + Y-sorted drawing
+      const solids = [];
       if (has('bookshelf')) {
-        const bx = 36, by = 40, bw = 96, bh = 128;
-        ctx.fillStyle = 'rgba(0,0,0,0.2)'; ctx.fillRect(bx + 4, by + bh - 4, bw, 10);
-        ctx.fillStyle = '#78350f'; ctx.fillRect(bx, by, bw, bh);
-        ctx.fillStyle = '#451a03'; ctx.fillRect(bx + 6, by + 8, bw - 12, bh - 16);
-        const bookColors = ['#ef4444', '#3b82f6', '#22c55e', '#facc15', '#a855f7', '#ec4899'];
-        for (let s = 0; s < 3; s++) {
-          const sy = by + 12 + s * 36;
-          ctx.fillStyle = '#92400e'; ctx.fillRect(bx + 6, sy + 26, bw - 12, 6);
-          for (let b = 0; b < 7; b++) {
-            ctx.fillStyle = bookColors[(s * 3 + b) % bookColors.length];
-            ctx.fillRect(bx + 10 + b * 11, sy + 3 + (b % 2) * 3, 9, 23 - (b % 2) * 3);
-          }
-        }
+        solids.push({ id: 'bookshelf', baseY: 168, box: { x: 28, y: 120, w: 88, h: 52 }, draw: () => drawSheetSprite(ctx, midcenturySheet, 97, 373, 44, 74, 28, 34, 88, 148) });
       }
-
       if (has('trophy_case')) {
-        const tx = 148, ty = 46, tw = 78, th = 122;
-        ctx.fillStyle = 'rgba(0,0,0,0.2)'; ctx.fillRect(tx + 4, ty + th - 4, tw, 10);
-        ctx.fillStyle = '#57534e'; ctx.fillRect(tx, ty, tw, th);
-        ctx.fillStyle = '#bae6fd'; ctx.fillRect(tx + 6, ty + 8, tw - 12, th - 20);
-        for (let s = 0; s < 2; s++) {
-          const sy = ty + 48 + s * 48;
-          ctx.fillStyle = '#78350f'; ctx.fillRect(tx + 6, sy, tw - 12, 5);
-          // Trophies
-          [tx + 22, tx + 52].forEach(gx => {
-            ctx.fillStyle = '#facc15';
-            ctx.fillRect(gx - 6, sy - 18, 12, 10);
-            ctx.fillRect(gx - 2, sy - 8, 4, 6);
-            ctx.fillStyle = '#b45309';
-            ctx.fillRect(gx - 6, sy - 3, 12, 3);
-          });
-        }
-        // Glass shine
-        ctx.fillStyle = 'rgba(255,255,255,0.28)';
-        ctx.fillRect(tx + 10, ty + 12, 10, th - 28);
+        solids.push({ id: 'trophy_case', baseY: 170, box: { x: 130, y: 125, w: 72, h: 48 }, draw: () => {
+          const tx = 130, ty = 52, tw = 72, th = 118;
+          ctx.fillStyle = '#57534e'; ctx.fillRect(tx, ty, tw, th);
+          ctx.fillStyle = '#bae6fd'; ctx.fillRect(tx + 6, ty + 8, tw - 12, th - 20);
+          for (let s = 0; s < 2; s++) {
+            const sy = ty + 46 + s * 44;
+            ctx.fillStyle = '#78350f'; ctx.fillRect(tx + 6, sy, tw - 12, 5);
+            [tx + 20, tx + 48].forEach(gx => {
+              ctx.fillStyle = '#facc15'; ctx.fillRect(gx - 6, sy - 16, 12, 9); ctx.fillRect(gx - 2, sy - 7, 4, 5);
+              ctx.fillStyle = '#b45309'; ctx.fillRect(gx - 6, sy - 3, 12, 3);
+            });
+          }
+        }});
       }
-
-      if (has('arcade_tv')) {
-        const ax = 368, ay = 98, aw = 92, ah = 74;
-        ctx.fillStyle = 'rgba(0,0,0,0.2)'; ctx.fillRect(ax + 4, ay + ah - 2, aw, 8);
-        // Stand
-        ctx.fillStyle = '#78350f'; ctx.fillRect(ax + 6, ay + 44, aw - 12, 30);
-        ctx.fillStyle = '#451a03'; ctx.fillRect(ax + 12, ay + 52, aw - 24, 16);
-        // TV body
-        ctx.fillStyle = '#1e293b'; ctx.fillRect(ax, ay, aw, 46);
-        ctx.fillStyle = '#38bdf8'; ctx.fillRect(ax + 6, ay + 5, aw - 18, 34);
-        // Animated pixel game on screen
-        const ballX = ax + 24 + Math.sin(t * 3) * 16;
-        ctx.fillStyle = '#facc15'; ctx.fillRect(ballX, ay + 18, 8, 8);
-        ctx.fillStyle = '#ef4444'; ctx.fillRect(ax + aw - 10, ay + 8, 5, 5);
-      }
-
-      if (has('plant_potted')) {
-        const lx = 248, ly = 118;
-        ctx.fillStyle = 'rgba(0,0,0,0.18)';
-        ctx.beginPath(); ctx.ellipse(lx, ly + 56, 20, 7, 0, 0, Math.PI * 2); ctx.fill();
-        // Terracotta pot
-        ctx.fillStyle = '#c2410c';
-        ctx.fillRect(lx - 14, ly + 28, 28, 26);
-        ctx.fillStyle = '#ea580c';
-        ctx.fillRect(lx - 17, ly + 24, 34, 7);
-        // Lush leaves
-        ctx.fillStyle = '#15803d';
-        [[-14, 10], [14, 12], [-8, -2], [10, 0], [0, -10]].forEach(([dx, dy]) => {
-          ctx.beginPath(); ctx.ellipse(lx + dx, ly + dy + 14, 12, 7, dx * 0.04, 0, Math.PI * 2); ctx.fill();
-        });
-        ctx.fillStyle = '#22c55e';
-        [[-10, 8], [10, 9], [0, -4]].forEach(([dx, dy]) => {
-          ctx.beginPath(); ctx.ellipse(lx + dx, ly + dy + 12, 9, 5, dx * 0.04, 0, Math.PI * 2); ctx.fill();
-        });
-      }
-
-      if (has('lamp_crystal')) {
-        const lx = 582, ly = 115;
-        // Soft light glow
-        const grad = ctx.createRadialGradient(lx, ly + 15, 6, lx, ly + 15, 68);
-        grad.addColorStop(0, 'rgba(254, 240, 138, 0.48)');
-        grad.addColorStop(1, 'rgba(254, 240, 138, 0)');
-        ctx.fillStyle = grad;
-        ctx.beginPath(); ctx.arc(lx, ly + 15, 68, 0, Math.PI * 2); ctx.fill();
-
-        ctx.fillStyle = '#b45309';
-        ctx.fillRect(lx - 14, ly + 96, 28, 7);
-        ctx.fillStyle = '#d97706';
-        ctx.fillRect(lx - 3, ly + 24, 6, 74);
-        ctx.fillStyle = '#fef08a';
-        ctx.beginPath();
-        ctx.moveTo(lx - 16, ly); ctx.lineTo(lx + 16, ly);
-        ctx.lineTo(lx + 24, ly + 26); ctx.lineTo(lx - 24, ly + 26);
-        ctx.closePath(); ctx.fill();
-      }
-
       if (has('desk_study')) {
-        // Mid-century wooden study desk + mini lamp & open book
-        const dx = 240, dy = 116, dw = 92, dh = 54;
-        ctx.fillStyle = 'rgba(0,0,0,0.18)'; ctx.fillRect(dx + 4, dy + dh - 4, dw, 8);
-        ctx.fillStyle = '#78350f';
-        ctx.fillRect(dx + 6, dy + 22, 8, 32);
-        ctx.fillRect(dx + dw - 14, dy + 22, 8, 32);
-        ctx.fillStyle = '#b45309'; ctx.fillRect(dx, dy + 14, dw, 10);
-        ctx.fillStyle = '#d97706'; ctx.fillRect(dx + 2, dy + 14, dw - 4, 4);
-        ctx.fillStyle = '#92400e'; ctx.fillRect(dx + dw - 34, dy + 24, 24, 14);
-        ctx.fillStyle = '#fef08a'; ctx.fillRect(dx + 12, dy + 2, 14, 10); // desk lamp shade
-        ctx.fillStyle = '#475569'; ctx.fillRect(dx + 17, dy + 10, 4, 5);
-        ctx.fillStyle = '#f8fafc'; ctx.fillRect(dx + 38, dy + 7, 22, 7); // open notebook
+        solids.push({ id: 'desk_study', baseY: 186, box: { x: 222, y: 134, w: 94, h: 54 }, draw: () => drawSheetSprite(ctx, midcenturySheet, 1, 217, 46, 38, 222, 110, 94, 78) });
       }
-
+      if (has('arcade_tv')) {
+        solids.push({ id: 'arcade_tv', baseY: 184, box: { x: 356, y: 132, w: 80, h: 52 }, draw: () => {
+          drawSheetSprite(ctx, midcenturySheet, 225, 155, 38, 35, 356, 114, 80, 72);
+          ctx.fillStyle = '#0f172a'; ctx.fillRect(368, 80, 56, 36);
+          ctx.fillStyle = '#38bdf8'; ctx.fillRect(372, 84, 48, 28);
+          const bx = 382 + Math.sin(t * 3) * 12;
+          ctx.fillStyle = '#facc15'; ctx.fillRect(bx, 94, 7, 7);
+        }});
+      }
+      if (has('plant_potted')) {
+        solids.push({ id: 'plant_potted', baseY: 192, box: { x: 454, y: 152, w: 52, h: 42 }, draw: () => drawSheetSprite(ctx, midcenturySheet, 416, 229, 32, 59, 452, 84, 56, 106) });
+      }
+      if (has('lamp_crystal')) {
+        solids.push({ id: 'lamp_crystal', baseY: 204, box: { x: 570, y: 168, w: 38, h: 36 }, draw: () => {
+          const grad = ctx.createRadialGradient(589, 128, 6, 589, 128, 62);
+          grad.addColorStop(0, 'rgba(254, 240, 138, 0.45)'); grad.addColorStop(1, 'rgba(254, 240, 138, 0)');
+          ctx.fillStyle = grad; ctx.beginPath(); ctx.arc(589, 128, 62, 0, Math.PI * 2); ctx.fill();
+          drawSheetSprite(ctx, messyFurnSheet, 256, 128, 16, 47, 573, 108, 32, 94);
+        }});
+      }
       if (has('lamp_arc')) {
-        // Mid-century arc floor lamp
-        const lx = 546, ly = 112;
-        const grad = ctx.createRadialGradient(lx - 14, ly + 18, 4, lx - 14, ly + 18, 62);
-        grad.addColorStop(0, 'rgba(251,146,60,0.45)'); grad.addColorStop(1, 'rgba(251,146,60,0)');
-        ctx.fillStyle = grad; ctx.beginPath(); ctx.arc(lx - 14, ly + 18, 62, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#94a3b8'; ctx.beginPath(); ctx.ellipse(lx + 10, ly + 100, 14, 5, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 4;
-        ctx.beginPath(); ctx.moveTo(lx + 10, ly + 100); ctx.quadraticCurveTo(lx + 12, ly, lx - 14, ly + 12); ctx.stroke();
-        ctx.fillStyle = '#f97316'; ctx.beginPath(); ctx.arc(lx - 14, ly + 16, 12, Math.PI, 0); ctx.fill();
+        solids.push({ id: 'lamp_arc', baseY: 208, box: { x: 526, y: 170, w: 46, h: 38 }, draw: () => {
+          const grad = ctx.createRadialGradient(538, 128, 4, 538, 128, 56);
+          grad.addColorStop(0, 'rgba(251, 146, 60, 0.42)'); grad.addColorStop(1, 'rgba(251, 146, 60, 0)');
+          ctx.fillStyle = grad; ctx.beginPath(); ctx.arc(538, 128, 56, 0, Math.PI * 2); ctx.fill();
+          drawSheetSprite(ctx, midcenturySheet, 512, 299, 32, 52, 518, 102, 62, 102);
+        }});
       }
-
-      // 6. Pet Bed
       if (has('pet_bed')) {
-        const bx = 500, by = 278;
-        ctx.fillStyle = 'rgba(0,0,0,0.18)';
-        ctx.beginPath(); ctx.ellipse(bx, by + 12, 48, 20, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#2563eb';
-        ctx.beginPath(); ctx.ellipse(bx, by + 6, 46, 22, 0, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#93c5fd';
-        ctx.beginPath(); ctx.ellipse(bx, by + 4, 34, 14, 0, 0, Math.PI * 2); ctx.fill();
+        solids.push({ id: 'pet_bed', baseY: 326, box: { x: 470, y: 242, w: 112, h: 86 }, draw: () => drawSheetSprite(ctx, midcenturySheet, 165, 192, 54, 64, 472, 210, 108, 124) });
+      }
+      if (has('sofa_cozy')) {
+        solids.push({ id: 'sofa_cozy', baseY: 314, box: { x: 34, y: 238, w: 132, h: 74 }, draw: () => drawSheetSprite(ctx, messyFurnSheet, 1, 7, 62, 38, 34, 232, 132, 82) });
+      }
+      if (has('sofa_midcentury')) {
+        solids.push({ id: 'sofa_midcentury', baseY: 322, box: { x: 38, y: 244, w: 116, h: 74 }, draw: () => drawSheetSprite(ctx, midcenturySheet, 192, 370, 48, 38, 38, 238, 116, 88) });
       }
 
-      // 7. Companion Pet wandering freely in the room (no fixed circle!)
+      // Autonomous Pet Wandering with Furniture Obstacle Avoidance
       if (!window.roomPetState) {
-        window.roomPetState = { x: 320, y: 270, tx: 420, ty: 240, dir: 'right', waitUntil: 0, lastTs: 0 };
+        window.roomPetState = { x: 320, y: 278, tx: 320, ty: 278, dir: 'down', waitUntil: 0, lastTs: 0 };
       }
-      if (STUDENT.pet) {
-        const rp = window.roomPetState;
-        const dt = rp.lastTs ? Math.min(0.05, (ts - rp.lastTs) / 1000) : 0.016;
-        rp.lastTs = ts;
-        if (ts >= rp.waitUntil) {
-          const dx = rp.tx - rp.x, dy = rp.ty - rp.y;
-          const dist = Math.hypot(dx, dy);
-          if (dist < 6) {
-            rp.waitUntil = ts + 700 + Math.random() * 1500;
-            rp.tx = 95 + Math.random() * 440;
-            rp.ty = 198 + Math.random() * 145;
-          } else {
-            const spd = 68;
-            rp.x += (dx / dist) * spd * dt;
-            rp.y += (dy / dist) * spd * dt;
-            if (Math.abs(dx) > Math.abs(dy)) rp.dir = dx < 0 ? 'left' : 'right';
-            else rp.dir = dy < 0 ? 'up' : 'down';
+      const isBlockedForPet = (px, py) => {
+        if (px < 60 || px > W - 60 || py < 185 || py > H - 40) return true;
+        const pad = 22;
+        for (const s of solids) {
+          const b = s.box;
+          if (px >= b.x - pad && px <= b.x + b.w + pad && py >= b.y - pad * 0.6 && py <= b.y + b.h + pad * 0.7) {
+            return true;
           }
         }
-        const isMoving = ts >= rp.waitUntil;
-        const bob = isMoving ? Math.abs(Math.sin(t * 8)) * -4 : Math.sin(t * 3) * 1.5;
-        drawPetSprite(ctx, STUDENT.pet.sprite, rp.x, rp.y, 76, rp.dir === 'left', bob, STUDENT.equipped, rp.dir);
+        return false;
+      };
+      const pickClearTarget = () => {
+        for (let tries = 0; tries < 25; tries++) {
+          const cx = 85 + Math.random() * (W - 170);
+          const cy = 195 + Math.random() * (H - 245);
+          if (!isBlockedForPet(cx, cy)) return { x: cx, y: cy };
+        }
+        return { x: 320, y: 278 };
+      };
+
+      const rp = window.roomPetState;
+      const dt = rp.lastTs ? Math.min(0.05, (ts - rp.lastTs) / 1000) : 0.016;
+      rp.lastTs = ts;
+      if (isBlockedForPet(rp.x, rp.y)) {
+        const safe = pickClearTarget();
+        rp.x = safe.x; rp.y = safe.y; rp.tx = safe.x; rp.ty = safe.y;
+      }
+      let petMoving = false;
+      if (ts >= rp.waitUntil) {
+        const dx = rp.tx - rp.x, dy = rp.ty - rp.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist < 6) {
+          rp.waitUntil = ts + 750 + Math.random() * 1400;
+          const nxt = pickClearTarget();
+          rp.tx = nxt.x; rp.ty = nxt.y;
+        } else {
+          const spd = 68;
+          const stepX = (dx / dist) * spd * dt;
+          const stepY = (dy / dist) * spd * dt;
+          if (!isBlockedForPet(rp.x + stepX, rp.y + stepY)) {
+            rp.x += stepX; rp.y += stepY; petMoving = true;
+          } else if (!isBlockedForPet(rp.x + stepX, rp.y)) {
+            rp.x += stepX; petMoving = true;
+          } else if (!isBlockedForPet(rp.x, rp.y + stepY)) {
+            rp.y += stepY; petMoving = true;
+          } else {
+            const nxt = pickClearTarget();
+            rp.tx = nxt.x; rp.ty = nxt.y;
+            rp.waitUntil = ts + 300;
+          }
+          if (Math.abs(dx) > Math.abs(dy)) rp.dir = dx < 0 ? 'left' : 'right';
+          else rp.dir = dy < 0 ? 'up' : 'down';
+        }
       }
 
-      if (has('sofa_midcentury')) {
-        // Mid-century warm terracotta sofa with wooden legs & pillows
-        const sx = 42, sy = 236, sw = 152, sh = 72;
-        ctx.fillStyle = 'rgba(0,0,0,0.2)'; ctx.fillRect(sx + 6, sy + sh - 4, sw - 4, 10);
-        ctx.fillStyle = '#78350f';
-        ctx.fillRect(sx + 10, sy + sh - 8, 6, 10); ctx.fillRect(sx + sw - 16, sy + sh - 8, 6, 10);
-        ctx.fillStyle = '#c2410c'; ctx.fillRect(sx + 8, sy, sw - 16, 36);
-        ctx.fillStyle = '#ea580c'; ctx.fillRect(sx + 10, sy + 26, sw - 20, 32);
-        ctx.fillStyle = '#fb923c';
-        ctx.fillRect(sx + 16, sy + 28, 56, 22); ctx.fillRect(sx + 78, sy + 28, 56, 22);
-        ctx.fillStyle = '#9a3412';
-        ctx.fillRect(sx, sy + 18, 16, 44); ctx.fillRect(sx + sw - 16, sy + 18, 16, 44);
-        ctx.fillStyle = '#fef08a'; ctx.fillRect(sx + 24, sy + 14, 20, 16);
+      // Y-sort all solid furniture + companion pet for natural depth
+      const drawQueue = solids.map(s => ({ baseY: s.baseY, draw: s.draw }));
+      if (STUDENT.pet) {
+        const bob = petMoving ? Math.abs(Math.sin(t * 8)) * -4 : Math.sin(t * 3) * 1.5;
+        drawQueue.push({
+          baseY: rp.y + 18,
+          draw: () => drawPetSprite(ctx, STUDENT.pet.sprite, rp.x, rp.y, 74, rp.dir === 'left', bob, STUDENT.equipped, rp.dir),
+        });
       }
-
-      // 8. Front-Left Cozy Sofa (proportional 2-seater!)
-      if (has('sofa_cozy')) {
-        const sx = 42, sy = 235, sw = 148, sh = 74;
-        ctx.fillStyle = 'rgba(0,0,0,0.22)'; ctx.fillRect(sx + 6, sy + sh - 4, sw - 4, 12);
-        // Backrest
-        ctx.fillStyle = '#1d4ed8'; ctx.fillRect(sx + 10, sy, sw - 20, 38);
-        // Seat cushions
-        ctx.fillStyle = '#3b82f6'; ctx.fillRect(sx + 12, sy + 28, sw - 24, 32);
-        ctx.fillStyle = '#60a5fa';
-        ctx.fillRect(sx + 16, sy + 30, 56, 22);
-        ctx.fillRect(sx + 76, sy + 30, 56, 22);
-        // Armrests
-        ctx.fillStyle = '#1e40af';
-        ctx.fillRect(sx, sy + 18, 18, 48);
-        ctx.fillRect(sx + sw - 18, sy + 18, 18, 48);
-        // Throw pillow
-        ctx.fillStyle = '#fde047';
-        ctx.fillRect(sx + 24, sy + 16, 22, 18);
-      }
+      drawQueue.sort((a, b) => a.baseY - b.baseY);
+      drawQueue.forEach(item => item.draw());
     }
 
     window.showStarterPicker = function showStarterPicker() {
