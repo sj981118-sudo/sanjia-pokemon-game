@@ -690,6 +690,17 @@
     </div>
   </div>
 
+  <!-- Pet Reveal & Evolution Silhouette Animation Modal -->
+  <div id="pet-reveal-overlay" class="overlay hidden" style="z-index:92;background:radial-gradient(circle at center, rgba(15,23,42,0.95) 0%, rgba(2,6,23,0.99) 100%);">
+    <div style="text-align:center;max-width:440px;width:92%;padding:24px;border-radius:24px;background:rgba(15,23,42,0.92);border:3px solid #facc15;box-shadow:0 0 60px rgba(250,204,21,0.35);">
+      <div id="pr-kicker" style="display:inline-block;padding:4px 14px;border-radius:99px;background:#ca8a04;color:#fff;font-size:12px;font-weight:900;margin-bottom:8px;">✨ 夥伴覺醒 ✨</div>
+      <div id="pr-title" style="font-size:24px;font-weight:900;color:#fde047;margin-bottom:4px;">正在顯現中...</div>
+      <div id="pr-sub" style="font-size:13px;color:#cbd5e1;min-height:18px;margin-bottom:10px;"></div>
+      <canvas id="pr-canvas" width="280" height="240" style="display:block;margin:0 auto;border-radius:18px;background:radial-gradient(circle, rgba(30,41,59,0.9) 0%, rgba(2,6,23,0.95) 100%);"></canvas>
+      <button id="pr-close-btn" class="btn-hud hidden" onclick="closePetRevealModal()" style="margin-top:14px;background:#eab308;color:#0f172a;font-size:16px;padding:10px 28px;border-radius:12px;">✨ 太棒了！</button>
+    </div>
+  </div>
+
   <!-- Pixel-Art Capture Screen (top-level so it works for both stage battles and gym legendary encounters) -->
   <div id="catch-panel" class="hidden" style="position:fixed;inset:0;background:rgba(2,6,23,0.9);z-index:75;display:flex;align-items:center;justify-content:center;padding:12px;">
     <div style="background:#1e293b;border:4px solid #facc15;border-radius:18px;padding:14px;max-width:480px;width:100%;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,0.75);">
@@ -4315,6 +4326,141 @@
       captureAnimId = requestAnimationFrame(drawCaptureScene);
     }
 
+    let petRevealQueue = [];
+    let petRevealAnimId = null;
+
+    function buildSilhouetteCanvas(spriteId, size = 145) {
+      const off = document.createElement('canvas');
+      off.width = 180; off.height = 180;
+      const octx = off.getContext('2d');
+      drawPetSprite(octx, spriteId, 90, 90, size);
+      const mask = document.createElement('canvas');
+      mask.width = 180; mask.height = 180;
+      const mctx = mask.getContext('2d');
+      mctx.drawImage(off, 0, 0);
+      mctx.globalCompositeOperation = 'source-in';
+      mctx.fillStyle = '#ffffff';
+      mctx.fillRect(0, 0, 180, 180);
+      return { colorCanvas: off, whiteCanvas: mask };
+    }
+
+    function queuePetReveal(opts) {
+      petRevealQueue.push(opts);
+      if (document.getElementById('pet-reveal-overlay').classList.contains('hidden')) {
+        playNextPetReveal();
+      }
+    }
+
+    function playNextPetReveal() {
+      const overlay = document.getElementById('pet-reveal-overlay');
+      if (!petRevealQueue.length) {
+        overlay.classList.add('hidden');
+        return;
+      }
+      const item = petRevealQueue.shift();
+      const canvas = document.getElementById('pr-canvas');
+      const ctx = canvas.getContext('2d');
+      const kicker = document.getElementById('pr-kicker');
+      const title = document.getElementById('pr-title');
+      const sub = document.getElementById('pr-sub');
+      const closeBtn = document.getElementById('pr-close-btn');
+
+      closeBtn.classList.add('hidden');
+      kicker.textContent = item.mode === 'evolve' ? '🌟 進化時刻 🌟' : '✨ 獲得新夥伴 ✨';
+      title.textContent = item.mode === 'evolve' ? `咦？${item.oldName || '夥伴'} 的樣子...` : '神秘夥伴正在顯現...';
+      sub.textContent = item.subtitle || '';
+
+      const targetAssets = buildSilhouetteCanvas(item.newSprite, 145);
+      const oldAssets = item.oldSprite ? buildSilhouetteCanvas(item.oldSprite, 145) : null;
+      const startTs = performance.now();
+      let revealedText = false;
+
+      if (petRevealAnimId) cancelAnimationFrame(petRevealAnimId);
+      overlay.classList.remove('hidden');
+
+      function frame(now) {
+        const elapsed = (now - startTs) / 1000;
+        const W = canvas.width, H = canvas.height;
+        const cx = W / 2, cy = H / 2 + 8;
+        ctx.clearRect(0, 0, W, H);
+
+        // Radiant yellow/gold rays after full reveal (t >= 2.05s)
+        if (elapsed >= 2.05) {
+          const rayAlpha = Math.min(1, (elapsed - 2.05) / 0.45);
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.rotate(elapsed * 0.45);
+          const rayCount = 14;
+          for (let i = 0; i < rayCount; i++) {
+            const ang = (i / rayCount) * Math.PI * 2;
+            ctx.save();
+            ctx.rotate(ang);
+            const grad = ctx.createLinearGradient(0, 0, 140, 0);
+            grad.addColorStop(0, `rgba(254, 240, 138, ${0.88 * rayAlpha})`);
+            grad.addColorStop(0.55, `rgba(250, 204, 21, ${0.5 * rayAlpha})`);
+            grad.addColorStop(1, 'rgba(250, 204, 21, 0)');
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.moveTo(12, -3);
+            ctx.lineTo(138, -11);
+            ctx.lineTo(138, 11);
+            ctx.lineTo(12, 3);
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+          }
+          ctx.restore();
+        }
+
+        // Draw sprite transition: white silhouette -> full color
+        if (elapsed < 1.0) {
+          const pulse = 0.94 + Math.sin(elapsed * 14) * 0.06;
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.scale(pulse, pulse);
+          if (item.mode === 'evolve' && oldAssets) {
+            const showWhite = Math.floor(elapsed * 8) % 2 === 1;
+            ctx.drawImage(showWhite ? oldAssets.whiteCanvas : oldAssets.colorCanvas, -90, -90);
+          } else {
+            ctx.shadowColor = '#ffffff';
+            ctx.shadowBlur = 18;
+            ctx.drawImage(targetAssets.whiteCanvas, -90, -90);
+          }
+          ctx.restore();
+        } else if (elapsed < 2.1) {
+          const p = (elapsed - 1.0) / 1.1;
+          ctx.save();
+          ctx.translate(cx, cy);
+          ctx.globalAlpha = 1 - p * 0.85;
+          ctx.shadowColor = '#fef08a';
+          ctx.shadowBlur = 22;
+          ctx.drawImage(targetAssets.whiteCanvas, -90, -90);
+          ctx.globalAlpha = p;
+          ctx.shadowBlur = 0;
+          ctx.drawImage(targetAssets.colorCanvas, -90, -90);
+          ctx.restore();
+        } else {
+          const bob = Math.sin((elapsed - 2.1) * 4) * 3;
+          ctx.drawImage(targetAssets.colorCanvas, cx - 90, cy - 90 + bob);
+          if (!revealedText) {
+            revealedText = true;
+            title.textContent = item.mode === 'evolve'
+              ? `🎉 進化成【${item.newName}】！`
+              : `🎉 獲得【${item.newName}】！`;
+            closeBtn.classList.remove('hidden');
+          }
+        }
+        petRevealAnimId = requestAnimationFrame(frame);
+      }
+      petRevealAnimId = requestAnimationFrame(frame);
+    }
+
+    window.closePetRevealModal = () => {
+      if (petRevealAnimId) cancelAnimationFrame(petRevealAnimId);
+      petRevealAnimId = null;
+      playNextPetReveal();
+    };
+
     window.throwBall = async (ballId) => {
       const bs = battleState;
       document.querySelectorAll('#catch-ball-btns button').forEach(b => b.disabled = true);
@@ -4352,11 +4498,20 @@
                 const extraTxt = res.already_owned
                   ? `（已擁有此品種，額外獲得 +${res.bonus_exp} EXP、+${res.bonus_gold} 金幣！）`
                   : `已加入你的寵物收藏！（初始 Lv.${res.caught_level}）`;
-                let msg = `🎉 太棒了！用【${res.ball_name}】成功收服了「Lv.${res.caught_level} ${res.pet_name}」！\n${extraTxt}`;
+                const caughtDef = CONFIG.pets[bs.catchablePetId];
+                const caughtSprite = (caughtDef && caughtDef.evolutions && caughtDef.evolutions[0].sprite) || bs.currentEnemySprite;
+                queuePetReveal({
+                  mode: 'obtain',
+                  newSprite: caughtSprite,
+                  newName: res.pet_name,
+                  subtitle: `用【${res.ball_name}】成功收服！${extraTxt}`,
+                });
                 if (res.newly_unlocked_legendaries && res.newly_unlocked_legendaries.length > 0) {
-                  msg += '\n\n🌟 達成傳說目標！解鎖：' + res.newly_unlocked_legendaries.map(l => `${l.name} (Lv.6)`).join('、') + '！';
+                  res.newly_unlocked_legendaries.forEach(l => {
+                    const lDef = CONFIG.pets[l.id];
+                    if (lDef) queuePetReveal({ mode: 'obtain', newSprite: lDef.evolutions[0].sprite, newName: l.name, subtitle: '🌟 達成傳說目標解鎖 (Lv.6)！' });
+                  });
                 }
-                alert(msg);
               } else {
                 alert(`💨 哎呀！【${res.ball_name}】沒有關住「${res.pet_name}」，它掙脫了！${bs.isGymCatch ? '' : '繼續戰鬥！'}`);
               }
@@ -4420,6 +4575,8 @@
             monsters_defeated: bs.monstersDefeated,
             answers: bs.answers,
           });
+          const preEvoSprite = STUDENT && STUDENT.pet ? STUDENT.pet.sprite : null;
+          const preEvoName = STUDENT && STUDENT.pet ? STUDENT.pet.name : null;
           const prevAns = (STUDENT && STUDENT.answered_questions) || [];
         STUDENT = res.student;
         if (!STUDENT.answered_questions) STUDENT.answered_questions = prevAns;
@@ -4435,16 +4592,26 @@
           if (res.new_level > res.old_level) {
             msg += `\n\n⬆️ 寵物升級了！Lv.${res.old_level} ➔ Lv.${res.new_level}！`;
           }
-          if (res.evolved && res.new_evolution) {
-            msg += `\n✨ 恭喜進化成【${res.new_evolution.name}】（${res.new_evolution.title}）！`;
-          }
           if (res.dropped_item) {
             msg += `\n🎁 獲得裝備道具：${res.dropped_item.icon} ${res.dropped_item.name}！`;
           }
-          if (res.newly_unlocked_legendaries && res.newly_unlocked_legendaries.length > 0) {
-            msg += '\n\n🌟 達成傳說目標！解鎖：' + res.newly_unlocked_legendaries.map(l => `${l.name} (Lv.6)`).join('、') + '！';
-          }
           alert(msg);
+          if (res.evolved && res.new_evolution) {
+            queuePetReveal({
+              mode: 'evolve',
+              oldSprite: preEvoSprite,
+              oldName: preEvoName,
+              newSprite: res.new_evolution.sprite,
+              newName: res.new_evolution.name,
+              subtitle: `${res.new_evolution.title || '完成進化！'}`,
+            });
+          }
+          if (res.newly_unlocked_legendaries && res.newly_unlocked_legendaries.length > 0) {
+            res.newly_unlocked_legendaries.forEach(l => {
+              const lDef = CONFIG.pets[l.id];
+              if (lDef) queuePetReveal({ mode: 'obtain', newSprite: lDef.evolutions[0].sprite, newName: l.name, subtitle: '🌟 達成傳說目標解鎖 (Lv.6)！' });
+            });
+          }
           const accPct = Math.round((bs.correctCount / Math.max(1, bs.questions.length)) * 100);
           if (accPct < 50) {
             alert(`💪 加油小勇士！\n這次答對率只有 ${accPct}%（不到一半喔），請先看清楚題目再仔細思考作答，多練習幾次一定會越來越厲害！`);
@@ -4791,10 +4958,20 @@
           gymVictoryNotifiedRound = gymLastState ? gymLastState.gym.round_no : 1;
           alert(`🎉 全班協力擊敗了道館首領！\n獲得 +${res.rewarded_gold} 金幣、+${res.rewarded_exp} EXP、徽章「${res.badge_name || ''}」${res.rewarded_item ? `、道具「${res.rewarded_item.icon} ${res.rewarded_item.name}」` : ''}${res.rewarded_ball ? ` 與「${res.rewarded_ball.icon} ${res.rewarded_ball.name}」` : ''}！`);
         } else if (res.evolved && res.new_evolution) {
-          alert(`✨ 你的寵物升級並進化成【${res.new_evolution.name}】！`);
+          queuePetReveal({
+            mode: 'evolve',
+            oldSprite: STUDENT && STUDENT.pet ? STUDENT.pet.sprite : null,
+            oldName: STUDENT && STUDENT.pet ? STUDENT.pet.name : null,
+            newSprite: res.new_evolution.sprite,
+            newName: res.new_evolution.name,
+            subtitle: '道館戰升級進化！',
+          });
         }
         if (res.newly_unlocked_legendaries && res.newly_unlocked_legendaries.length > 0) {
-          alert('🌟 達成傳說目標！解鎖：' + res.newly_unlocked_legendaries.map(l => `${l.name} (Lv.6)`).join('、') + '！');
+          res.newly_unlocked_legendaries.forEach(l => {
+            const lDef = CONFIG.pets[l.id];
+            if (lDef) queuePetReveal({ mode: 'obtain', newSprite: lDef.evolutions[0].sprite, newName: l.name, subtitle: '🌟 達成傳說目標解鎖 (Lv.6)！' });
+          });
         }
       } else {
         const cDmg = res.boss_counter_damage || 10;
