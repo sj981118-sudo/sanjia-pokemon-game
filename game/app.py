@@ -1414,7 +1414,7 @@ async def complete_random_encounter(req: EncounterCompleteReq):
         "new_evolution": new_evo_info if evolved else None,
         "newly_unlocked_slot": newly_unlocked_slot,
         "newly_unlocked_legendaries": newly_unlocked_legendaries,
-        "student": serialize_student(updated),
+        "student": serialize_student(updated, include_answered=True),
     }
 
 
