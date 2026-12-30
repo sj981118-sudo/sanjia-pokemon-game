@@ -240,36 +240,66 @@
     .map-dropdown-item:hover { filter: brightness(1.15); transform: translateX(2px); }
     #stage-intro-overlay {
       position: fixed; inset: 0; z-index: 82;
-      display: flex; align-items: center; justify-content: center;
-      background: radial-gradient(circle at center, rgba(30,41,59,0.94) 0%, rgba(2,6,23,0.98) 100%);
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      background: radial-gradient(circle at center, rgba(15,23,42,0.92) 0%, rgba(2,6,23,0.98) 100%);
       overflow: hidden; pointer-events: none;
     }
     #stage-intro-overlay.hidden { display: none; }
+    .si-bar-top, .si-bar-bot {
+      position: absolute; left: 0; right: 0; height: 11vh; background: #020617; z-index: 3;
+      border-color: #facc15;
+    }
+    .si-bar-top { top: 0; border-bottom: 3px solid #facc15; animation: siSlideDown 0.35s ease-out forwards; }
+    .si-bar-bot { bottom: 0; border-top: 3px solid #facc15; animation: siSlideUp 0.35s ease-out forwards; }
+    @keyframes siSlideDown { from { transform: translateY(-100%); } to { transform: translateY(0); } }
+    @keyframes siSlideUp { from { transform: translateY(100%); } to { transform: translateY(0); } }
     .stage-intro-stripes {
       position: absolute; inset: -40%;
       background: repeating-linear-gradient(
-        -22deg,
-        rgba(56,189,248,0.08) 0px, rgba(56,189,248,0.08) 16px,
-        transparent 16px, transparent 42px
+        -20deg,
+        rgba(56,189,248,0.12) 0px, rgba(56,189,248,0.12) 14px,
+        transparent 14px, transparent 38px
       );
-      animation: stageStripeSlide 1.4s linear infinite;
+      animation: stageStripeSlide 0.9s linear infinite;
     }
-    @keyframes stageStripeSlide { from { transform: translateX(-40px); } to { transform: translateX(40px); } }
-    .stage-intro-card {
-      position: relative; z-index: 2; text-align: center;
-      padding: 28px 44px; border-radius: 24px;
-      background: linear-gradient(145deg, rgba(15,23,42,0.95), rgba(30,41,59,0.95));
-      border: 3px solid #facc15;
-      box-shadow: 0 0 50px rgba(250,204,21,0.35), 0 20px 50px rgba(0,0,0,0.7);
-      animation: stageCardPop 1.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    @keyframes stageStripeSlide { from { transform: translateX(-38px); } to { transform: translateX(38px); } }
+    .si-vs-stage {
+      position: relative; z-index: 2; width: min(92vw, 820px);
+      display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 18px;
+      animation: siBannerFade 1.45s cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
-    @keyframes stageCardPop {
-      0% { opacity: 0; transform: scale(0.72) translateY(24px); }
-      18% { opacity: 1; transform: scale(1.04) translateY(0); }
-      30% { transform: scale(1); }
-      84% { opacity: 1; transform: scale(1); }
-      100% { opacity: 0; transform: scale(1.06); }
+    @keyframes siBannerFade {
+      0% { opacity: 0; transform: scale(0.92); }
+      15% { opacity: 1; transform: scale(1); }
+      85% { opacity: 1; transform: scale(1); }
+      100% { opacity: 0; transform: scale(1.04); }
     }
+    .si-side-left {
+      background: linear-gradient(135deg, rgba(30,58,138,0.92), rgba(15,23,42,0.95));
+      border: 3px solid #38bdf8; border-radius: 20px; padding: 16px 20px;
+      display: flex; align-items: center; gap: 14px;
+      box-shadow: 0 0 32px rgba(56,189,248,0.35);
+      animation: siFromLeft 0.45s cubic-bezier(0.22,1,0.36,1) forwards;
+    }
+    .si-side-right {
+      background: linear-gradient(135deg, rgba(127,29,29,0.92), rgba(15,23,42,0.95));
+      border: 3px solid #f97316; border-radius: 20px; padding: 16px 20px;
+      display: flex; align-items: center; justify-content: flex-end; gap: 14px; text-align: right;
+      box-shadow: 0 0 32px rgba(249,115,22,0.35);
+      animation: siFromRight 0.45s cubic-bezier(0.22,1,0.36,1) forwards;
+    }
+    @keyframes siFromLeft { from { opacity: 0; transform: translateX(-70px); } to { opacity: 1; transform: translateX(0); } }
+    @keyframes siFromRight { from { opacity: 0; transform: translateX(70px); } to { opacity: 1; transform: translateX(0); } }
+    .si-vs-badge {
+      width: 78px; height: 78px; border-radius: 50%;
+      background: radial-gradient(circle, #fef08a 0%, #f59e0b 65%, #b45309 100%);
+      border: 4px solid #fff; color: #0f172a;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 30px; font-weight: 900; font-style: italic;
+      box-shadow: 0 0 36px rgba(250,204,21,0.85);
+      animation: siVsPop 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+    @keyframes siVsPop { from { transform: scale(0.2) rotate(-25deg); } to { transform: scale(1) rotate(-6deg); } }
   </style>
 </head>
 <body>
@@ -617,17 +647,30 @@
 
   <!-- Refined Stage Battle Entry Animation -->
   <div id="stage-intro-overlay" class="hidden">
+    <div class="si-bar-top"></div>
+    <div class="si-bar-bot"></div>
     <div class="stage-intro-stripes"></div>
-    <div class="stage-intro-card">
-      <div id="si-badge" style="display:inline-block;padding:4px 14px;border-radius:99px;font-size:13px;font-weight:900;background:#0284c7;color:#fff;margin-bottom:10px;">國語・第7課</div>
-      <div id="si-title" style="font-size:32px;font-weight:900;color:#fde047;text-shadow:0 4px 18px rgba(250,204,21,0.4);margin-bottom:14px;">《風的味道》</div>
-      <div style="display:flex;align-items:center;justify-content:center;gap:14px;margin-bottom:12px;">
-        <canvas id="si-enemy-canvas" width="96" height="96" style="background:rgba(15,23,42,0.75);border-radius:16px;border:2px solid #475569;"></canvas>
-        <div style="text-align:left;">
-          <div style="font-size:12px;color:#94a3b8;font-weight:700;">關卡守護怪獸</div>
-          <div id="si-enemy-name" style="font-size:20px;font-weight:900;color:#f8fafc;">微風精靈</div>
-          <div id="si-meta" style="font-size:12px;color:#38bdf8;margin-top:3px;">⚔️ 準備迎戰！</div>
+    <div style="position:relative;z-index:2;text-align:center;margin-bottom:18px;">
+      <div id="si-badge" style="display:inline-block;padding:5px 18px;border-radius:99px;font-size:14px;font-weight:900;background:#0284c7;color:#fff;box-shadow:0 4px 16px rgba(0,0,0,0.5);">國語・第7課</div>
+      <div id="si-title" style="font-size:34px;font-weight:900;color:#fde047;text-shadow:0 4px 20px rgba(250,204,21,0.55);margin-top:6px;">《風的味道》</div>
+    </div>
+    <div class="si-vs-stage">
+      <div class="si-side-left">
+        <canvas id="si-player-canvas" width="90" height="90" style="background:rgba(15,23,42,0.7);border-radius:14px;border:2px solid #38bdf8;"></canvas>
+        <div>
+          <div id="si-player-tag" style="font-size:12px;color:#7dd3fc;font-weight:800;">我方出戰</div>
+          <div id="si-player-name" style="font-size:20px;font-weight:900;color:#fff;">小火狐</div>
+          <div id="si-player-lv" style="font-size:12px;color:#fde047;font-weight:800;">Lv.1</div>
         </div>
+      </div>
+      <div class="si-vs-badge">VS</div>
+      <div class="si-side-right">
+        <div>
+          <div style="font-size:12px;color:#fdba74;font-weight:800;">關卡守護者</div>
+          <div id="si-enemy-name" style="font-size:20px;font-weight:900;color:#fff;">微風精靈</div>
+          <div id="si-meta" style="font-size:12px;color:#fde047;font-weight:800;">Lv.1 ・ 8 題</div>
+        </div>
+        <canvas id="si-enemy-canvas" width="90" height="90" style="background:rgba(15,23,42,0.7);border-radius:14px;border:2px solid #f97316;"></canvas>
       </div>
     </div>
   </div>
@@ -1800,12 +1843,20 @@
       mctx.fillText('冒險', 23.1 * LT, 9.3 * LT);
       mctx.fillText('地圖', 23.1 * LT, 10.0 * LT);
 
-      // 5. Companion Pet & Player in Lobby
-      if (STUDENT && STUDENT.pet) {
-        const bob = Math.sin(tSec * 6) * 2;
-        drawPetSprite(mctx, STUDENT.pet.sprite, lobbyPrevX * LT + LT / 2, lobbyPrevY * LT + LT / 2, 40, false, bob, STUDENT.equipped, lobbyDir);
+      // 5. Companion Pet & Player in Lobby (Y-sorted so pet covers player when walking upward/backward)
+      const lobbyBob = Math.sin(tSec * 6) * 2;
+      const lobbyPetInFront = lobbyPrevY > lobbyY || (lobbyPrevY === lobbyY && lobbyDir === 'up');
+      if (lobbyPetInFront) {
+        drawPlayerSprite(mctx, lobbyX * LT + LT / 2, lobbyY * LT + LT / 2, 44, lobbyDir, lobbyFrame);
+        if (STUDENT && STUDENT.pet) {
+          drawPetSprite(mctx, STUDENT.pet.sprite, lobbyPrevX * LT + LT / 2, lobbyPrevY * LT + LT / 2, 40, false, lobbyBob, STUDENT.equipped, lobbyDir);
+        }
+      } else {
+        if (STUDENT && STUDENT.pet) {
+          drawPetSprite(mctx, STUDENT.pet.sprite, lobbyPrevX * LT + LT / 2, lobbyPrevY * LT + LT / 2, 40, false, lobbyBob, STUDENT.equipped, lobbyDir);
+        }
+        drawPlayerSprite(mctx, lobbyX * LT + LT / 2, lobbyY * LT + LT / 2, 44, lobbyDir, lobbyFrame);
       }
-      drawPlayerSprite(mctx, lobbyX * LT + LT / 2, lobbyY * LT + LT / 2, 44, lobbyDir, lobbyFrame);
       mctx.textAlign = 'left';
     }
 
@@ -2422,11 +2473,19 @@
       }
       mctx.textAlign = 'left';
 
-      if (STUDENT && STUDENT.pet) {
-        const bob = Math.sin(tSec * 6) * 2;
-        drawPetSprite(mctx, STUDENT.pet.sprite, prevX * TILE + 16, prevY * TILE + 16, 28, false, bob, STUDENT.equipped, playerDir);
+      const mapBob = Math.sin(tSec * 6) * 2;
+      const mapPetInFront = prevY > playerY || (prevY === playerY && playerDir === 'up');
+      if (mapPetInFront) {
+        drawPlayerSprite(mctx, playerX * TILE + 16, playerY * TILE + 16, 32, playerDir, walkFrame);
+        if (STUDENT && STUDENT.pet) {
+          drawPetSprite(mctx, STUDENT.pet.sprite, prevX * TILE + 16, prevY * TILE + 16, 28, false, mapBob, STUDENT.equipped, playerDir);
+        }
+      } else {
+        if (STUDENT && STUDENT.pet) {
+          drawPetSprite(mctx, STUDENT.pet.sprite, prevX * TILE + 16, prevY * TILE + 16, 28, false, mapBob, STUDENT.equipped, playerDir);
+        }
+        drawPlayerSprite(mctx, playerX * TILE + 16, playerY * TILE + 16, 32, playerDir, walkFrame);
       }
-      drawPlayerSprite(mctx, playerX * TILE + 16, playerY * TILE + 16, 32, playerDir, walkFrame);
       mctx.restore();
     }
 
@@ -3096,28 +3155,79 @@
       ctx.clearRect(0, 0, W, H);
 
       const plats = document.querySelectorAll('#battle-arena .platform');
+
+      const drawPine = (px, py, scale, colDark, colMid, colLight) => {
+        ctx.fillStyle = '#5c4033';
+        ctx.fillRect(px - 6 * scale, py - 24 * scale, 12 * scale, 28 * scale);
+        [[0, -32, 34], [-18, -54, 28], [-34, -74, 20]].forEach(([dy, top, hw]) => {
+          ctx.fillStyle = colDark;
+          ctx.beginPath(); ctx.moveTo(px - hw * scale, py + dy * scale); ctx.lineTo(px, py + top * scale); ctx.lineTo(px + hw * scale, py + dy * scale); ctx.fill();
+          ctx.fillStyle = colMid;
+          ctx.beginPath(); ctx.moveTo(px - (hw - 4) * scale, py + (dy - 4) * scale); ctx.lineTo(px, py + (top + 2) * scale); ctx.lineTo(px + (hw - 6) * scale, py + (dy - 4) * scale); ctx.fill();
+          ctx.fillStyle = colLight;
+          ctx.beginPath(); ctx.moveTo(px - (hw * 0.45) * scale, py + (dy - 6) * scale); ctx.lineTo(px, py + (top + 3) * scale); ctx.lineTo(px + 2 * scale, py + (dy - 6) * scale); ctx.fill();
+        });
+      };
+
+      const drawPalm = (px, py, lean) => {
+        ctx.strokeStyle = '#92400e'; ctx.lineWidth = 10; ctx.lineCap = 'round';
+        ctx.beginPath(); ctx.moveTo(px, py); ctx.quadraticCurveTo(px + lean * 0.5, py - 55, px + lean, py - 105); ctx.stroke();
+        ctx.strokeStyle = '#b45309'; ctx.lineWidth = 5;
+        ctx.beginPath(); ctx.moveTo(px, py); ctx.quadraticCurveTo(px + lean * 0.5, py - 55, px + lean, py - 105); ctx.stroke();
+        const tx = px + lean, ty = py - 105;
+        [-2.4, -1.5, -0.5, 0.5, 1.5].forEach(ang => {
+          ctx.fillStyle = '#16a34a';
+          ctx.beginPath();
+          ctx.ellipse(tx + Math.cos(ang) * 26, ty + Math.sin(ang) * 14 + 8, 28, 8, ang * 0.4, 0, Math.PI * 2);
+          ctx.fill();
+        });
+      };
+
+      const drawGrassCliffs = (cliffCol, capCol) => {
+        ctx.fillStyle = cliffCol;
+        ctx.beginPath();
+        ctx.moveTo(0, 198); ctx.lineTo(140, 148); ctx.lineTo(295, 165); ctx.lineTo(360, 198); ctx.closePath(); ctx.fill();
+        ctx.beginPath();
+        ctx.moveTo(590, 198); ctx.lineTo(665, 142); ctx.lineTo(840, 134); ctx.lineTo(W, 148); ctx.lineTo(W, 198); ctx.closePath(); ctx.fill();
+        ctx.fillStyle = capCol;
+        ctx.fillRect(0, 145, 300, 14);
+        ctx.fillRect(655, 130, W - 655, 16);
+        // Wild grass tufts & small flowers along cliff base (matching img_howtoplay_08.jpg)
+        for (let gx = 12; gx < W; gx += 34) {
+          ctx.fillStyle = '#16a34a';
+          ctx.beginPath(); ctx.moveTo(gx, 200); ctx.lineTo(gx + 4, 184); ctx.lineTo(gx + 9, 200); ctx.fill();
+          ctx.beginPath(); ctx.moveTo(gx + 7, 200); ctx.lineTo(gx + 12, 187); ctx.lineTo(gx + 16, 200); ctx.fill();
+        }
+      };
+
       if (theme === 'ocean') {
         const g = ctx.createLinearGradient(0, 0, 0, H);
-        g.addColorStop(0, '#38bdf8'); g.addColorStop(0.46, '#bae6fd');
-        g.addColorStop(0.47, '#0284c7'); g.addColorStop(0.75, '#0ea5e9'); g.addColorStop(1, '#fde68a');
+        g.addColorStop(0, '#0ea5e9'); g.addColorStop(0.42, '#bae6fd');
+        g.addColorStop(0.43, '#0284c7'); g.addColorStop(0.68, '#38bdf8'); g.addColorStop(0.76, '#fef3c7'); g.addColorStop(1, '#d97706');
         ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-        // Distant island & sun
-        ctx.fillStyle = '#fef08a'; ctx.beginPath(); ctx.arc(140, 65, 36, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#15803d'; ctx.beginPath(); ctx.arc(760, 195, 95, Math.PI, 0); ctx.fill();
-        // Sparkling waves
+        ctx.fillStyle = 'rgba(255,255,255,0.85)';
+        [[140, 58], [460, 46], [790, 62]].forEach(([cx, cy]) => {
+          ctx.beginPath(); ctx.arc(cx, cy, 24, 0, Math.PI * 2); ctx.arc(cx + 26, cy - 6, 28, 0, Math.PI * 2); ctx.arc(cx + 54, cy, 22, 0, Math.PI * 2); ctx.fill();
+        });
+        ctx.fillStyle = '#15803d'; ctx.beginPath(); ctx.arc(760, 175, 95, Math.PI, 0); ctx.fill();
+        drawPalm(110, 215, 22);
+        drawPalm(850, 210, -24);
         ctx.fillStyle = 'rgba(255,255,255,0.45)';
-        for (let i = 0; i < 14; i++) ctx.fillRect((i * 73) % W, 215 + (i % 4) * 26, 48, 4);
+        for (let i = 0; i < 16; i++) ctx.fillRect((i * 71) % W, 185 + (i % 3) * 16, 52, 3);
         plats.forEach(p => { p.style.background = 'radial-gradient(ellipse, #fef3c7 0%, #fcd34d 70%, #d97706 100%)'; p.style.borderColor = '#b45309'; });
       } else if (theme === 'desert') {
         const g = ctx.createLinearGradient(0, 0, 0, H);
-        g.addColorStop(0, '#fb923c'); g.addColorStop(0.45, '#fde68a');
-        g.addColorStop(0.46, '#f59e0b'); g.addColorStop(1, '#d97706');
+        g.addColorStop(0, '#38bdf8'); g.addColorStop(0.42, '#fde68a');
+        g.addColorStop(0.43, '#f59e0b'); g.addColorStop(1, '#b45309');
         ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-        // Sun & Dunes & Cacti
-        ctx.fillStyle = '#fef08a'; ctx.beginPath(); ctx.arc(810, 75, 42, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#b45309';
-        ctx.beginPath(); ctx.moveTo(0, 210); ctx.quadraticCurveTo(240, 140, 520, 210); ctx.quadraticCurveTo(750, 150, W, 210); ctx.lineTo(W, 240); ctx.lineTo(0, 240); ctx.fill();
-        [[110, 155], [840, 165]].forEach(([cx, cy]) => {
+        ctx.fillStyle = '#fef08a'; ctx.beginPath(); ctx.arc(800, 68, 38, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#92400e';
+        ctx.beginPath(); ctx.moveTo(0, 200); ctx.quadraticCurveTo(240, 130, 520, 198); ctx.quadraticCurveTo(750, 140, W, 198); ctx.lineTo(W, 225); ctx.lineTo(0, 225); ctx.fill();
+        // Sunlit sand clearing
+        const sandGrad = ctx.createRadialGradient(W * 0.5, H * 0.72, 40, W * 0.5, H * 0.72, 440);
+        sandGrad.addColorStop(0, '#fde68a'); sandGrad.addColorStop(1, 'rgba(217,119,6,0)');
+        ctx.fillStyle = sandGrad; ctx.fillRect(0, 190, W, H - 190);
+        [[110, 165], [840, 175]].forEach(([cx, cy]) => {
           ctx.fillStyle = '#15803d';
           ctx.fillRect(cx - 8, cy - 45, 16, 55);
           ctx.fillRect(cx - 22, cy - 30, 14, 10); ctx.fillRect(cx - 22, cy - 42, 8, 16);
@@ -3126,47 +3236,51 @@
         plats.forEach(p => { p.style.background = 'radial-gradient(ellipse, #fef3c7 0%, #f59e0b 70%, #b45309 100%)'; p.style.borderColor = '#78350f'; });
       } else if (theme === 'rock') {
         const g = ctx.createLinearGradient(0, 0, 0, H);
-        g.addColorStop(0, '#64748b'); g.addColorStop(0.45, '#cbd5e1');
-        g.addColorStop(0.46, '#78716c'); g.addColorStop(1, '#44403c');
+        g.addColorStop(0, '#38bdf8'); g.addColorStop(0.42, '#e2e8f0');
+        g.addColorStop(0.43, '#78716c'); g.addColorStop(1, '#44403c');
         ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-        // Mountains & boulders
-        ctx.fillStyle = '#475569';
-        [[0, 200, 260, 55], [200, 200, 440, 70], [420, 200, 680, 40], [640, 200, 960, 75]].forEach(([x1, y1, x2, top]) => {
-          ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo((x1 + x2) / 2, top); ctx.lineTo(x2, y1); ctx.fill();
-        });
-        ctx.fillStyle = '#57534e';
-        ctx.beginPath(); ctx.arc(130, 240, 36, Math.PI, 0); ctx.fill();
-        ctx.beginPath(); ctx.arc(850, 230, 44, Math.PI, 0); ctx.fill();
-        plats.forEach(p => { p.style.background = 'radial-gradient(ellipse, #d6d3d1 0%, #78716c 70%, #44403c 100%)'; p.style.borderColor = '#292524'; });
+        drawGrassCliffs('#78716c', '#65a30d');
+        drawPine(190, 198, 1.0, '#14532d', '#166534', '#22c55e');
+        drawPine(740, 192, 1.1, '#14532d', '#166534', '#22c55e');
+        plats.forEach(p => { p.style.background = 'radial-gradient(ellipse, #e7e5e4 0%, #a8a29e 70%, #57534e 100%)'; p.style.borderColor = '#292524'; });
       } else if (theme === 'night_town') {
         const g = ctx.createLinearGradient(0, 0, 0, H);
-        g.addColorStop(0, '#0f172a'); g.addColorStop(0.48, '#312e81');
-        g.addColorStop(0.49, '#334155'); g.addColorStop(1, '#1e293b');
+        g.addColorStop(0, '#0f172a'); g.addColorStop(0.45, '#312e81');
+        g.addColorStop(0.46, '#1e293b'); g.addColorStop(1, '#0f172a');
         ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-        // Stars & Moon & Lanterns
         ctx.fillStyle = '#fef08a'; ctx.beginPath(); ctx.arc(800, 65, 28, 0, Math.PI * 2); ctx.fill();
-        for (let i = 0; i < 24; i++) ctx.fillRect((i * 97) % W, (i * 43) % 160, 3, 3);
+        for (let i = 0; i < 28; i++) ctx.fillRect((i * 97) % W, (i * 43) % 160, 3, 3);
         ctx.fillStyle = '#ef4444';
-        [[180, 120], [320, 110], [640, 115]].forEach(([lx, ly]) => {
-          ctx.beginPath(); ctx.arc(lx, ly, 14, 0, Math.PI * 2); ctx.fill();
+        [[180, 130], [320, 120], [640, 125]].forEach(([lx, ly]) => {
+          ctx.beginPath(); ctx.arc(lx, ly, 12, 0, Math.PI * 2); ctx.fill();
         });
         plats.forEach(p => { p.style.background = 'radial-gradient(ellipse, #cbd5e1 0%, #64748b 70%, #334155 100%)'; p.style.borderColor = '#0f172a'; });
       } else {
-        // Default: lush forest
-        const g = ctx.createLinearGradient(0, 0, 0, H);
-        g.addColorStop(0, '#38bdf8'); g.addColorStop(0.45, '#bae6fd');
-        g.addColorStop(0.46, '#4ade80'); g.addColorStop(1, '#16a34a');
-        ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-        // Clouds & Pine forest silhouette
-        ctx.fillStyle = 'rgba(255,255,255,0.8)';
-        [[150, 65], [520, 50], [820, 75]].forEach(([cx, cy]) => {
-          ctx.beginPath(); ctx.arc(cx, cy, 24, 0, Math.PI * 2); ctx.arc(cx + 24, cy - 6, 28, 0, Math.PI * 2); ctx.arc(cx + 50, cy, 22, 0, Math.PI * 2); ctx.fill();
+        // Default: Lush 3DS/Switch Outdoor Forest & Sunlit Meadow (from 題目對戰風格/背景)
+        const sky = ctx.createLinearGradient(0, 0, 0, 198);
+        sky.addColorStop(0, '#0284c7'); sky.addColorStop(0.65, '#38bdf8'); sky.addColorStop(1, '#bae6fd');
+        ctx.fillStyle = sky; ctx.fillRect(0, 0, W, 198);
+        // Distant misty mountain hills
+        ctx.fillStyle = '#7dd3fc';
+        ctx.beginPath(); ctx.moveTo(0, 198); ctx.lineTo(130, 108); ctx.lineTo(290, 170); ctx.lineTo(470, 95); ctx.lineTo(660, 165); ctx.lineTo(840, 98); ctx.lineTo(W, 168); ctx.lineTo(W, 198); ctx.fill();
+        // Soft sunlit clouds
+        ctx.fillStyle = 'rgba(255,255,255,0.88)';
+        [[135, 58], [490, 44], [810, 66]].forEach(([cx, cy]) => {
+          ctx.beginPath(); ctx.arc(cx, cy, 22, 0, Math.PI * 2); ctx.arc(cx + 24, cy - 8, 28, 0, Math.PI * 2); ctx.arc(cx + 52, cy, 20, 0, Math.PI * 2); ctx.fill();
         });
-        for (let x = 20; x < W; x += 65) {
-          ctx.fillStyle = '#15803d';
-          ctx.beginPath(); ctx.moveTo(x, 195); ctx.lineTo(x + 32, 110 + (x % 20)); ctx.lineTo(x + 64, 195); ctx.fill();
-        }
-        plats.forEach(p => { p.style.background = 'radial-gradient(ellipse, #bbf7d0 0%, #4ade80 65%, #16a34a 100%)'; p.style.borderColor = '#15803d'; });
+        // Rocky cliffs with grassy tops + layered pine forest (like img_howtoplay_08.jpg)
+        drawGrassCliffs('#a16207', '#4ade80');
+        [[95, 196, 0.95], [220, 194, 1.35], [385, 196, 1.15], [560, 194, 1.4], [740, 196, 1.05], [895, 194, 1.3]].forEach(([px, py, sc]) => {
+          drawPine(px, py, sc, '#0f5132', '#15803d', '#4ade80');
+        });
+        // Sunlit meadow ground with warm sandy clearing in center
+        const meadow = ctx.createLinearGradient(0, 196, 0, H);
+        meadow.addColorStop(0, '#4ade80'); meadow.addColorStop(0.35, '#84cc16'); meadow.addColorStop(1, '#65a30d');
+        ctx.fillStyle = meadow; ctx.fillRect(0, 196, W, H - 196);
+        const clearing = ctx.createRadialGradient(W * 0.52, H * 0.72, 40, W * 0.52, H * 0.72, 420);
+        clearing.addColorStop(0, 'rgba(253,224,71,0.52)'); clearing.addColorStop(0.55, 'rgba(234,179,8,0.22)'); clearing.addColorStop(1, 'rgba(101,163,13,0)');
+        ctx.fillStyle = clearing; ctx.fillRect(0, 196, W, H - 196);
+        plats.forEach(p => { p.style.background = 'radial-gradient(ellipse, #dcfce7 0%, #4ade80 65%, #15803d 100%)'; p.style.borderColor = '#166534'; });
       }
     }
 
@@ -3620,19 +3734,28 @@
           badge.textContent = `${stage.subject}・${stage.lesson}`;
           badge.style.background = stage.subject === '國語' ? '#0284c7' : '#d97706';
           document.getElementById('si-title').textContent = `《${stage.title}》`;
+          document.getElementById('si-player-tag').textContent = `${STUDENT.seat_no}號 ${STUDENT.name}`;
+          document.getElementById('si-player-name').textContent = p.name;
+          document.getElementById('si-player-lv').textContent = `Lv.${p.level}`;
+          const pc = document.getElementById('si-player-canvas');
+          if (pc) {
+            const pctx = pc.getContext('2d');
+            pctx.clearRect(0, 0, 90, 90);
+            drawPetSprite(pctx, p.sprite, 45, 45, 72, false, 0, STUDENT.equipped, 'back_right');
+          }
           document.getElementById('si-enemy-name').textContent = rolled.name;
-          document.getElementById('si-meta').textContent = `⚔️ Lv.${enemyStats.lv} ・ 共 ${battleQuestions.length} 題挑戰開始！`;
+          document.getElementById('si-meta').textContent = `Lv.${enemyStats.lv} ・ 共 ${battleQuestions.length} 題`;
           const sc = document.getElementById('si-enemy-canvas');
           if (sc) {
             const sctx = sc.getContext('2d');
-            sctx.clearRect(0, 0, 96, 96);
-            drawPetSprite(sctx, rolled.sprite, 48, 48, 76);
+            sctx.clearRect(0, 0, 90, 90);
+            drawPetSprite(sctx, rolled.sprite, 45, 45, 72);
           }
           intro.classList.remove('hidden');
           setTimeout(() => {
             intro.classList.add('hidden');
             openBattleScreenNow(stage, isRandomEncounter, rolled, enemyStats, battleQuestions);
-          }, 1350);
+          }, 1450);
           return;
         }
       }
