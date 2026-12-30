@@ -253,6 +253,7 @@
       <button class="btn-hud" onclick="openDailyTasksModal()" style="background:#b45309;color:#fff;">📅 每日任務</button>
       <button class="btn-hud" onclick="openWrongReviewModal()" style="background:#be123c;color:#fff;">📖 錯題複習</button>
       <button class="btn-hud" id="hud-save-btn" onclick="manualSaveProgress()" style="background:#16a34a;color:#fff;">💾 儲存進度</button>
+      <button class="btn-hud hidden" id="hud-switch-btn" onclick="showLoginList()" style="background:#475569;color:#fff;">🔄 換人</button>
     </div>
   </div>
 
@@ -1493,6 +1494,8 @@
     function updateHUD() {
       if (!STUDENT || !STUDENT.pet) return;
       saveProgressToLocal(STUDENT);
+      const switchBtn = document.getElementById('hud-switch-btn');
+      if (switchBtn) switchBtn.classList.toggle('hidden', ![15, 16].includes(Number(STUDENT.seat_no)));
       document.getElementById('hud-student-name').textContent = `${STUDENT.seat_no}號 ${STUDENT.name}`;
       document.getElementById('hud-gold').textContent = STUDENT.gold;
       document.getElementById('hud-badges').textContent = STUDENT.badges.length;
