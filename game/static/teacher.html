@@ -380,7 +380,12 @@
         }
       }
       OVERVIEW = await api('/api/teacher/overview');
-      STUDENT_LOGS_CACHE = {};
+      const activeSid = (document.getElementById('log-student-filter') || {}).value || '';
+      if (activeSid) {
+        try {
+          STUDENT_LOGS_CACHE[activeSid] = await api(`/api/teacher/student/${activeSid}/answers`);
+        } catch (_) {}
+      }
       const dtStu = document.getElementById('dt-student');
       if (dtStu && dtStu.options.length <= 1) {
         OVERVIEW.students.filter(s => s.seat_no <= 14).forEach(s => {
@@ -422,7 +427,7 @@
 
       // Student filter & Wrong/Correct breakdown
       const fSel = document.getElementById('log-student-filter');
-      if (fSel) {
+      if (fSel && fSel.options.length !== OVERVIEW.students.length + 1) {
         const prevF = fSel.value;
         fSel.innerHTML = '<option value="">全部學生</option>' +
           OVERVIEW.students.map(s => `<option value="${s.id}">${s.seat_no}號 ${s.name}</option>`).join('');
@@ -475,6 +480,13 @@
       });
     }
 
+    function openStudentWrongPopup(studentId, name, unit = '') {
+      const sel = document.getElementById('log-student-filter');
+      if (sel) sel.value = studentId;
+      renderAnswerBreakdown();
+      viewAnswers(studentId, name, { unit, wrongOnly: true });
+    }
+
     function toggleStudentFilter(studentId) {
       const sel = document.getElementById('log-student-filter');
       if (!sel) return;
@@ -495,8 +507,12 @@
           const found = (OVERVIEW.unit_stats || []).find(u => u.stage_title === t) || allLogs.find(l => (l.stage_title || l.stage_id || '其他') === t) || {};
           return { stage_id: found.stage_id || '', stage_title: t };
         })).map(x => x.stage_title);
-        unitSel.innerHTML = '<option value="">全部單元（依單元分類）</option>' + units.map(u => `<option value="${escHtml(u)}">${escHtml(u)}</option>`).join('');
-        if (prevUnit && units.includes(prevUnit)) unitSel.value = prevUnit;
+        const newUnitKey = units.join('||');
+        if (unitSel.dataset.unitKey !== newUnitKey) {
+          unitSel.innerHTML = '<option value="">全部單元（依單元分類）</option>' + units.map(u => `<option value="${escHtml(u)}">${escHtml(u)}</option>`).join('');
+          unitSel.dataset.unitKey = newUnitKey;
+          if (prevUnit && units.includes(prevUnit)) unitSel.value = prevUnit;
+        }
       }
       const filterUnit = (unitSel || {}).value || '';
 
@@ -554,9 +570,11 @@
             const rows = (OVERVIEW.students || []).filter(s => s.seat_no <= 14).map(s => {
               const st = (s.unit_stats || []).find(x => x.stage_title === filterUnit);
               const isSelectedStu = filterSid === s.id;
-              if (!st) return `<button onclick="toggleStudentFilter('${s.id}')" style="background:${isSelectedStu ? '#312e81' : '#0f172a'};border:1px solid ${isSelectedStu ? '#a855f7' : '#334155'};padding:5px 9px;border-radius:8px;font-size:12px;color:#64748b;">${s.seat_no}號 ${s.name}：未作答</button>`;
+              const safeUnit = escHtml(filterUnit).replace(/'/g, "\\'");
+              const safeName = escHtml(s.name).replace(/'/g, "\\'");
+              if (!st) return `<button onclick="openStudentWrongPopup('${s.id}','${safeName}','${safeUnit}')" style="background:${isSelectedStu ? '#312e81' : '#0f172a'};border:1px solid ${isSelectedStu ? '#a855f7' : '#334155'};padding:5px 9px;border-radius:8px;font-size:12px;color:#64748b;">${s.seat_no}號 ${s.name}：未作答</button>`;
               const sc = st.accuracy_pct >= 80 ? '#4ade80' : (st.accuracy_pct >= 60 ? '#facc15' : '#f87171');
-              return `<button onclick="toggleStudentFilter('${s.id}')" style="background:${isSelectedStu ? '#312e81' : '#0f172a'};border:2px solid ${isSelectedStu ? '#facc15' : sc};padding:5px 9px;border-radius:8px;font-size:12px;color:#fff;"><b>${s.seat_no}號 ${s.name}</b>：<b style="color:${sc};">${st.accuracy_pct}%</b> (${st.correct_q}/${st.total_q})</button>`;
+              return `<button onclick="openStudentWrongPopup('${s.id}','${safeName}','${safeUnit}')" style="background:${isSelectedStu ? '#312e81' : '#0f172a'};border:2px solid ${isSelectedStu ? '#facc15' : sc};padding:5px 9px;border-radius:8px;font-size:12px;color:#fff;"><b>${s.seat_no}號 ${s.name}</b>：<b style="color:${sc};">${st.accuracy_pct}%</b> (${st.correct_q}/${st.total_q})</button>`;
             }).join('');
             perStuHtml = `<div style="margin-top:8px;background:#0f172a;border:1px solid #475569;border-radius:10px;padding:10px;">
               <div style="font-size:12px;color:#38bdf8;font-weight:800;margin-bottom:6px;">👤 【${escHtml(filterUnit)}】各學生答題成功率（點擊學生直接查看該生錯誤題目）：</div>
@@ -660,10 +678,17 @@
       }
     }
 
-    async function viewAnswers(studentId, name) {
+    async function viewAnswers(studentId, name, opts = {}) {
       const data = await api(`/api/teacher/student/${studentId}/answers`);
+      STUDENT_LOGS_CACHE[studentId] = data;
       document.getElementById('ans-modal-title').textContent = `📊 ${name} 的答題狀況明細`;
-      stuModalState = { studentId, name, data, unit: '', wrongOnly: false };
+      stuModalState = {
+        studentId,
+        name,
+        data,
+        unit: opts.unit || '',
+        wrongOnly: !!opts.wrongOnly,
+      };
       renderStudentAnswerModal();
       document.getElementById('ans-modal').classList.remove('hidden');
     }
@@ -1089,7 +1114,13 @@
     } else {
       setTimeout(() => document.getElementById('teacher-pw-input').focus(), 50);
     }
-    setInterval(() => { if (TEACHER_TOKEN) load(false); }, 6000);
+    setInterval(() => {
+      if (!TEACHER_TOKEN) return;
+      if (document.querySelector('.modal-bg:not(.hidden)')) return;
+      const ae = document.activeElement;
+      if (ae && (ae.tagName === 'SELECT' || ae.tagName === 'INPUT' || ae.tagName === 'TEXTAREA')) return;
+      load(false);
+    }, 15000);
   </script>
 </body>
 </html>
