@@ -1424,12 +1424,21 @@
 
       // Collect solid furniture items with collision boxes + Y-sorted drawing
       const solids = [];
+      if (has('lamp_crystal')) {
+        // Left-side floor lamp
+        solids.push({ id: 'lamp_crystal', baseY: 204, box: { x: 8, y: 168, w: 34, h: 36 }, draw: () => {
+          const grad = ctx.createRadialGradient(25, 128, 6, 25, 128, 62);
+          grad.addColorStop(0, 'rgba(254, 240, 138, 0.45)'); grad.addColorStop(1, 'rgba(254, 240, 138, 0)');
+          ctx.fillStyle = grad; ctx.beginPath(); ctx.arc(25, 128, 62, 0, Math.PI * 2); ctx.fill();
+          drawSheetSprite(ctx, messyFurnSheet, 256, 128, 16, 47, 9, 108, 32, 94);
+        }});
+      }
       if (has('bookshelf')) {
-        solids.push({ id: 'bookshelf', baseY: 168, box: { x: 28, y: 120, w: 88, h: 52 }, draw: () => drawSheetSprite(ctx, midcenturySheet, 97, 373, 44, 74, 28, 34, 88, 148) });
+        solids.push({ id: 'bookshelf', baseY: 168, box: { x: 48, y: 120, w: 86, h: 52 }, draw: () => drawSheetSprite(ctx, midcenturySheet, 97, 373, 44, 74, 48, 34, 86, 148) });
       }
       if (has('trophy_case')) {
-        solids.push({ id: 'trophy_case', baseY: 170, box: { x: 130, y: 125, w: 72, h: 48 }, draw: () => {
-          const tx = 130, ty = 52, tw = 72, th = 118;
+        solids.push({ id: 'trophy_case', baseY: 170, box: { x: 144, y: 125, w: 72, h: 48 }, draw: () => {
+          const tx = 144, ty = 52, tw = 72, th = 118;
           ctx.fillStyle = '#57534e'; ctx.fillRect(tx, ty, tw, th);
           ctx.fillStyle = '#bae6fd'; ctx.fillRect(tx + 6, ty + 8, tw - 12, th - 20);
           for (let s = 0; s < 2; s++) {
@@ -1443,7 +1452,7 @@
         }});
       }
       if (has('desk_study')) {
-        solids.push({ id: 'desk_study', baseY: 186, box: { x: 222, y: 134, w: 94, h: 54 }, draw: () => drawSheetSprite(ctx, midcenturySheet, 1, 217, 46, 38, 222, 110, 94, 78) });
+        solids.push({ id: 'desk_study', baseY: 186, box: { x: 226, y: 134, w: 94, h: 54 }, draw: () => drawSheetSprite(ctx, midcenturySheet, 1, 217, 46, 38, 226, 110, 94, 78) });
       }
       if (has('arcade_tv')) {
         solids.push({ id: 'arcade_tv', baseY: 184, box: { x: 356, y: 132, w: 80, h: 52 }, draw: () => {
@@ -1457,20 +1466,13 @@
       if (has('plant_potted')) {
         solids.push({ id: 'plant_potted', baseY: 192, box: { x: 454, y: 152, w: 52, h: 42 }, draw: () => drawSheetSprite(ctx, midcenturySheet, 416, 229, 32, 59, 452, 84, 56, 106) });
       }
-      if (has('lamp_crystal')) {
-        solids.push({ id: 'lamp_crystal', baseY: 204, box: { x: 570, y: 168, w: 38, h: 36 }, draw: () => {
-          const grad = ctx.createRadialGradient(589, 128, 6, 589, 128, 62);
-          grad.addColorStop(0, 'rgba(254, 240, 138, 0.45)'); grad.addColorStop(1, 'rgba(254, 240, 138, 0)');
-          ctx.fillStyle = grad; ctx.beginPath(); ctx.arc(589, 128, 62, 0, Math.PI * 2); ctx.fill();
-          drawSheetSprite(ctx, messyFurnSheet, 256, 128, 16, 47, 573, 108, 32, 94);
-        }});
-      }
       if (has('lamp_arc')) {
-        solids.push({ id: 'lamp_arc', baseY: 208, box: { x: 526, y: 170, w: 46, h: 38 }, draw: () => {
-          const grad = ctx.createRadialGradient(538, 128, 4, 538, 128, 56);
+        // Right-side floor lamp
+        solids.push({ id: 'lamp_arc', baseY: 208, box: { x: 562, y: 170, w: 46, h: 38 }, draw: () => {
+          const grad = ctx.createRadialGradient(574, 128, 4, 574, 128, 56);
           grad.addColorStop(0, 'rgba(251, 146, 60, 0.42)'); grad.addColorStop(1, 'rgba(251, 146, 60, 0)');
-          ctx.fillStyle = grad; ctx.beginPath(); ctx.arc(538, 128, 56, 0, Math.PI * 2); ctx.fill();
-          drawSheetSprite(ctx, midcenturySheet, 512, 299, 32, 52, 518, 102, 62, 102);
+          ctx.fillStyle = grad; ctx.beginPath(); ctx.arc(574, 128, 56, 0, Math.PI * 2); ctx.fill();
+          drawSheetSprite(ctx, midcenturySheet, 512, 299, 32, 52, 554, 102, 62, 102);
         }});
       }
       if (has('pet_bed')) {
@@ -1478,9 +1480,6 @@
       }
       if (has('sofa_cozy')) {
         solids.push({ id: 'sofa_cozy', baseY: 314, box: { x: 34, y: 238, w: 132, h: 74 }, draw: () => drawSheetSprite(ctx, messyFurnSheet, 1, 7, 62, 38, 34, 232, 132, 82) });
-      }
-      if (has('sofa_midcentury')) {
-        solids.push({ id: 'sofa_midcentury', baseY: 322, box: { x: 38, y: 244, w: 116, h: 74 }, draw: () => drawSheetSprite(ctx, midcenturySheet, 192, 370, 48, 38, 38, 238, 116, 88) });
       }
 
       // Autonomous Pet Wandering with Furniture Obstacle Avoidance
