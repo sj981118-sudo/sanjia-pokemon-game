@@ -3376,3 +3376,31 @@ def compute_pet_stats(pet_id: str, level: int, equipped_items: list[str]) -> dic
         "next_exp": LEVEL_EXP_TABLE.get(level + 1, LEVEL_EXP_TABLE[max_lv]),
         "curr_level_exp": LEVEL_EXP_TABLE[level],
     }
+
+
+def _load_imported_questions():
+    """Append textbook/curriculum-categorized questions from imported_questions.json without shifting existing indices."""
+    import json
+    from pathlib import Path
+
+    imp_path = Path(__file__).resolve().parent / "imported_questions.json"
+    if not imp_path.exists():
+        return
+    try:
+        data = json.loads(imp_path.read_text(encoding="utf-8"))
+    except Exception:
+        return
+    stage_map = {s["id"]: s for s in STAGES}
+    for sid, qlist in data.items():
+        st = stage_map.get(sid)
+        if not st or not isinstance(qlist, list):
+            continue
+        existing = {q.get("q", "").strip() for q in st["questions"]}
+        for q in qlist:
+            qt = (q.get("q") or "").strip()
+            if qt and qt not in existing:
+                st["questions"].append(q)
+                existing.add(qt)
+
+
+_load_imported_questions()
