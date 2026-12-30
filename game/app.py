@@ -284,10 +284,12 @@ def init_db():
         cur.execute("INSERT INTO settings (key, value) VALUES ('teacher_password', 'coco1234')")
     if not cur.execute("SELECT value FROM settings WHERE key = 'teacher_token'").fetchone():
         cur.execute("INSERT INTO settings (key, value) VALUES ('teacher_token', ?)", (secrets.token_urlsafe(16),))
+    conn.commit()
     try:
         cur.execute("ALTER TABLE students ADD COLUMN purchased_items_json TEXT NOT NULL DEFAULT '[]'")
+        conn.commit()
     except Exception:
-        pass
+        conn.rollback()
     # One-time migration: reclaim battle items dropped by clearing stages (keep student-purchased items)
     if not cur.execute("SELECT value FROM settings WHERE key = 'reclaimed_stage_drops_v1'").fetchone():
         stage_drop_map = {s["id"]: s.get("drop_item") for s in STAGES if s.get("drop_item")}
