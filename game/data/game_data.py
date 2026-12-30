@@ -812,7 +812,6 @@ ROOM_ITEMS = {
     "trophy_case": {"id": "trophy_case", "name": "榮耀獎盃展示櫃", "icon": "🏆", "slot": "trophy", "x": 175, "y": 105, "price": 150, "desc": "展示三甲學霸榮耀的閃亮獎盃櫃"},
     "rug_sage": {"id": "rug_sage", "name": "北歐森系圓地毯", "icon": "🌿", "slot": "floor2", "x": 200, "y": 210, "price": 45, "desc": "參考質感家具設計的鼠尾草綠編織圓地毯"},
     "desk_study": {"id": "desk_study", "name": "原木學習書桌", "icon": "🪑", "slot": "desk", "x": 280, "y": 150, "price": 85, "desc": "擺著小檯燈與書本的質感原木書桌"},
-    "sofa_midcentury": {"id": "sofa_midcentury", "name": "復古暖橘沙發", "icon": "🛋️", "slot": "sofa2", "x": 120, "y": 165, "price": 95, "desc": "附抱枕的復古摩登雙人沙發"},
     "lamp_arc": {"id": "lamp_arc", "name": "幾何弧形立燈", "icon": "💡", "slot": "lamp2", "x": 420, "y": 125, "price": 110, "desc": "散發柔暖黃光的弧形質感立燈"},
 }
 
