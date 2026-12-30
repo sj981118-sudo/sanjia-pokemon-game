@@ -284,6 +284,33 @@ def init_db():
         cur.execute("INSERT INTO settings (key, value) VALUES ('teacher_password', 'coco1234')")
     if not cur.execute("SELECT value FROM settings WHERE key = 'teacher_token'").fetchone():
         cur.execute("INSERT INTO settings (key, value) VALUES ('teacher_token', ?)", (secrets.token_urlsafe(16),))
+    try:
+        cur.execute("ALTER TABLE students ADD COLUMN purchased_items_json TEXT NOT NULL DEFAULT '[]'")
+    except Exception:
+        pass
+    # One-time migration: reclaim battle items dropped by clearing stages (keep student-purchased items)
+    if not cur.execute("SELECT value FROM settings WHERE key = 'reclaimed_stage_drops_v1'").fetchone():
+        stage_drop_map = {s["id"]: s.get("drop_item") for s in STAGES if s.get("drop_item")}
+        s_rows = cur.execute("SELECT id, seat_no, inventory_json, equipped_json, cleared_stages_json, purchased_items_json FROM students WHERE seat_no <= 14").fetchall()
+        for sr in s_rows:
+            try:
+                inv = json.loads(sr["inventory_json"] or "[]")
+                eq = json.loads(sr["equipped_json"] or "[]")
+                clr = json.loads(sr["cleared_stages_json"] or "{}")
+                purch = set(json.loads(sr["purchased_items_json"] or "[]")) if "purchased_items_json" in sr.keys() else set()
+            except Exception:
+                continue
+            drops_from_clears = {stage_drop_map[sid] for sid in clr.keys() if sid in stage_drop_map}
+            reclaim_set = {iid for iid in drops_from_clears if iid not in purch and ITEMS.get(iid, {}).get("price", 0) < 500}
+            if reclaim_set:
+                new_inv = [x for x in inv if x not in reclaim_set]
+                new_eq = [x for x in eq if x not in reclaim_set]
+                if new_inv != inv or new_eq != eq:
+                    cur.execute(
+                        "UPDATE students SET inventory_json = ?, equipped_json = ? WHERE id = ?",
+                        (json.dumps(new_inv), json.dumps(new_eq), sr["id"]),
+                    )
+        cur.execute("INSERT INTO settings (key, value) VALUES ('reclaimed_stage_drops_v1', '1')")
     for g in GYMS:
         existing_g = cur.execute("SELECT id, max_hp FROM gyms WHERE id = ?", (g["id"],)).fetchone()
         if not existing_g:
@@ -1058,10 +1085,13 @@ async def buy_item(req: BuyReq):
         conn.close()
         raise HTTPException(status_code=400, detail="金幣不足！")
     inventory.append(req.item_id)
+    purchased = json.loads(row["purchased_items_json"]) if ("purchased_items_json" in row.keys() and row["purchased_items_json"]) else []
+    if req.item_id not in purchased:
+        purchased.append(req.item_id)
     new_gold = row["gold"] - item["price"]
     conn.execute(
-        "UPDATE students SET gold = ?, inventory_json = ? WHERE token = ?",
-        (new_gold, json.dumps(inventory), req.token),
+        "UPDATE students SET gold = ?, inventory_json = ?, purchased_items_json = ? WHERE token = ?",
+        (new_gold, json.dumps(inventory), json.dumps(purchased), req.token),
     )
     conn.commit()
     updated = conn.execute("SELECT * FROM students WHERE token = ?", (req.token,)).fetchone()
@@ -1443,19 +1473,27 @@ async def complete_stage(req: StageCompleteReq):
     pet_exps[row["pet_id"]] = new_exp
 
     inventory = json.loads(row["inventory_json"])
+    room_owned = json.loads(row["room_owned_json"])
+    room_placed = json.loads(row["room_placed_json"])
     cleared = json.loads(row["cleared_stages_json"])
     stage_pcts = json.loads(row["stage_pcts_json"]) if ("stage_pcts_json" in row.keys() and row["stage_pcts_json"]) else {}
     pct = int(round(req.correct_count * 100 / max(1, req.total_count)))
     stage_pcts[req.stage_id] = max(stage_pcts.get(req.stage_id, 0), pct)
     dropped_item = None
+    dropped_room_item = None
 
     if req.won:
         prev_best = cleared.get(req.stage_id, 0)
         cleared[req.stage_id] = max(prev_best, req.correct_count)
-        drop_id = stage.get("drop_item")
-        if drop_id and drop_id not in inventory:
-            inventory.append(drop_id)
-            dropped_item = ITEMS[drop_id]
+        unowned_room = [rid for rid in ROOM_ITEMS.keys() if rid not in room_owned]
+        if unowned_room:
+            got_rid = random.choice(unowned_room)
+            room_owned.append(got_rid)
+            if got_rid not in room_placed:
+                room_placed.append(got_rid)
+            dropped_room_item = ROOM_ITEMS[got_rid]
+        else:
+            gained_gold += 15
 
     unlocked = json.loads(row["unlocked_pets_json"])
     badges = json.loads(row["badges_json"])
@@ -1464,10 +1502,10 @@ async def complete_stage(req: StageCompleteReq):
     conn.execute(
         """
         UPDATE students
-        SET pet_exp = ?, pet_exps_json = ?, unlocked_pets_json = ?, total_correct = ?, gold = ?, inventory_json = ?, cleared_stages_json = ?, stage_pcts_json = ?
+        SET pet_exp = ?, pet_exps_json = ?, unlocked_pets_json = ?, total_correct = ?, gold = ?, inventory_json = ?, room_owned_json = ?, room_placed_json = ?, cleared_stages_json = ?, stage_pcts_json = ?
         WHERE token = ?
         """,
-        (new_exp, json.dumps(pet_exps), json.dumps(unlocked), new_total_correct, row["gold"] + gained_gold, json.dumps(inventory), json.dumps(cleared), json.dumps(stage_pcts), req.token),
+        (new_exp, json.dumps(pet_exps), json.dumps(unlocked), new_total_correct, row["gold"] + gained_gold, json.dumps(inventory), json.dumps(room_owned), json.dumps(room_placed), json.dumps(cleared), json.dumps(stage_pcts), req.token),
     )
     conn.commit()
     updated = conn.execute("SELECT * FROM students WHERE token = ?", (req.token,)).fetchone()
@@ -1485,7 +1523,8 @@ async def complete_stage(req: StageCompleteReq):
         "evolved": evolved,
         "new_evolution": new_evo_info if evolved else None,
         "dropped_item": dropped_item,
-        "student": serialize_student(updated),
+        "dropped_room_item": dropped_room_item,
+        "student": serialize_student(updated, include_answered=True),
     }
 
 
@@ -1694,8 +1733,16 @@ async def attack_gym(gym_id: str, req: GymAttackReq):
                 p_badges = json.loads(p_row["badges_json"])
                 if gym_def["badge_name"] not in p_badges:
                     p_badges.append(gym_def["badge_name"])
-                if gym_def["reward_item"] not in p_inv:
-                    p_inv.append(gym_def["reward_item"])
+                p_room_owned = json.loads(p_row["room_owned_json"] or "[]")
+                p_room_placed = json.loads(p_row["room_placed_json"] or "[]")
+                unowned_r = [rid for rid in ROOM_ITEMS.keys() if rid not in p_room_owned]
+                if unowned_r:
+                    got_r = random.choice(unowned_r)
+                    p_room_owned.append(got_r)
+                    if got_r not in p_room_placed:
+                        p_room_placed.append(got_r)
+                    if p["student_id"] == row["id"]:
+                        rewarded_item = ROOM_ITEMS[got_r]
                 p_max_lv = get_pet_max_level(p_row["pet_id"])
                 is_finisher = p["student_id"] == row["id"]
                 add_exp = gym_def["reward_exp"] + (gained_exp if is_finisher else 0)
@@ -1715,10 +1762,9 @@ async def attack_gym(gym_id: str, req: GymAttackReq):
                 if p["student_id"] == row["id"]:
                     newly_unlocked_legendaries = leg_unlocked
                 conn.execute(
-                    "UPDATE students SET pet_exp = ?, pet_exps_json = ?, unlocked_pets_json = ?, gold = ?, balls_json = ?, inventory_json = ?, badges_json = ? WHERE id = ?",
-                    (p_exp, json.dumps(p_exps), json.dumps(p_unlocked), p_gold, json.dumps(p_balls), json.dumps(p_inv), json.dumps(p_badges), p["student_id"]),
+                    "UPDATE students SET pet_exp = ?, pet_exps_json = ?, unlocked_pets_json = ?, gold = ?, balls_json = ?, inventory_json = ?, room_owned_json = ?, room_placed_json = ?, badges_json = ? WHERE id = ?",
+                    (p_exp, json.dumps(p_exps), json.dumps(p_unlocked), p_gold, json.dumps(p_balls), json.dumps(p_inv), json.dumps(p_room_owned), json.dumps(p_room_placed), json.dumps(p_badges), p["student_id"]),
                 )
-            rewarded_item = ITEMS.get(gym_def["reward_item"])
             gained_exp += gym_def["reward_exp"]
             gained_gold += gym_def["reward_gold"]
         else:
