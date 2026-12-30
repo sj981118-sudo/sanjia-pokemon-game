@@ -3226,37 +3226,57 @@
       };
 
       if (theme === 'ocean') {
-        const g = ctx.createLinearGradient(0, 0, 0, H);
-        g.addColorStop(0, '#0ea5e9'); g.addColorStop(0.42, '#bae6fd');
-        g.addColorStop(0.43, '#0284c7'); g.addColorStop(0.68, '#38bdf8'); g.addColorStop(0.76, '#fef3c7'); g.addColorStop(1, '#d97706');
-        ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+        const seaY = 158, beachY = 224;
+        const sky = ctx.createLinearGradient(0, 0, 0, seaY);
+        sky.addColorStop(0, '#0284c7'); sky.addColorStop(1, '#bae6fd');
+        ctx.fillStyle = sky; ctx.fillRect(0, 0, W, seaY);
         ctx.fillStyle = 'rgba(255,255,255,0.85)';
-        [[140, 58], [460, 46], [790, 62]].forEach(([cx, cy]) => {
+        [[140, 56], [460, 44], [790, 58]].forEach(([cx, cy]) => {
           ctx.beginPath(); ctx.arc(cx, cy, 24, 0, Math.PI * 2); ctx.arc(cx + 26, cy - 6, 28, 0, Math.PI * 2); ctx.arc(cx + 54, cy, 22, 0, Math.PI * 2); ctx.fill();
         });
-        ctx.fillStyle = '#15803d'; ctx.beginPath(); ctx.arc(760, 175, 95, Math.PI, 0); ctx.fill();
-        drawPalm(110, 215, 22);
-        drawPalm(850, 210, -24);
+        // Distant island on sea horizon
+        ctx.fillStyle = '#15803d'; ctx.beginPath(); ctx.arc(760, seaY + 2, 95, Math.PI, 0); ctx.fill();
+        // Ocean water band
+        const sea = ctx.createLinearGradient(0, seaY, 0, beachY + 14);
+        sea.addColorStop(0, '#0284c7'); sea.addColorStop(1, '#38bdf8');
+        ctx.fillStyle = sea; ctx.fillRect(0, seaY, W, beachY + 14 - seaY);
         ctx.fillStyle = 'rgba(255,255,255,0.45)';
-        for (let i = 0; i < 16; i++) ctx.fillRect((i * 71) % W, 185 + (i % 3) * 16, 52, 3);
+        for (let i = 0; i < 14; i++) ctx.fillRect((i * 75) % W, seaY + 14 + (i % 3) * 16, 48, 3);
+        // Curved sunlit sandy beach foreground + wave foam
+        const sand = ctx.createLinearGradient(0, beachY, 0, H);
+        sand.addColorStop(0, '#fef3c7'); sand.addColorStop(0.5, '#fde68a'); sand.addColorStop(1, '#d97706');
+        ctx.fillStyle = sand;
+        ctx.beginPath(); ctx.moveTo(0, beachY + 8); ctx.quadraticCurveTo(W * 0.5, beachY - 16, W, beachY + 6); ctx.lineTo(W, H); ctx.lineTo(0, H); ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = 'rgba(255,255,255,0.8)'; ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.moveTo(0, beachY + 8); ctx.quadraticCurveTo(W * 0.5, beachY - 16, W, beachY + 6); ctx.stroke();
+        // Palms rooted cleanly on the beach
+        drawPalm(92, beachY + 34, 24);
+        drawPalm(868, beachY + 28, -24);
         plats.forEach(p => { p.style.background = 'radial-gradient(ellipse, #fef3c7 0%, #fcd34d 70%, #d97706 100%)'; p.style.borderColor = '#b45309'; });
       } else if (theme === 'desert') {
-        const g = ctx.createLinearGradient(0, 0, 0, H);
-        g.addColorStop(0, '#38bdf8'); g.addColorStop(0.42, '#fde68a');
-        g.addColorStop(0.43, '#f59e0b'); g.addColorStop(1, '#b45309');
-        ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-        ctx.fillStyle = '#fef08a'; ctx.beginPath(); ctx.arc(800, 68, 38, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = '#92400e';
-        ctx.beginPath(); ctx.moveTo(0, 200); ctx.quadraticCurveTo(240, 130, 520, 198); ctx.quadraticCurveTo(750, 140, W, 198); ctx.lineTo(W, 225); ctx.lineTo(0, 225); ctx.fill();
-        // Sunlit sand clearing
+        const horizonY = 182;
+        const sky = ctx.createLinearGradient(0, 0, 0, horizonY);
+        sky.addColorStop(0, '#0ea5e9'); sky.addColorStop(0.6, '#7dd3fc'); sky.addColorStop(1, '#fde68a');
+        ctx.fillStyle = sky; ctx.fillRect(0, 0, W, horizonY);
+        ctx.fillStyle = '#fef08a'; ctx.beginPath(); ctx.arc(800, 66, 36, 0, Math.PI * 2); ctx.fill();
+        // Distant dunes resting directly on horizonY
+        ctx.fillStyle = '#b45309';
+        ctx.beginPath(); ctx.moveTo(0, horizonY); ctx.quadraticCurveTo(220, 122, 480, horizonY); ctx.quadraticCurveTo(730, 128, W, horizonY); ctx.closePath(); ctx.fill();
+        // Desert sand ground
+        const ground = ctx.createLinearGradient(0, horizonY, 0, H);
+        ground.addColorStop(0, '#f59e0b'); ground.addColorStop(1, '#b45309');
+        ctx.fillStyle = ground; ctx.fillRect(0, horizonY, W, H - horizonY);
         const sandGrad = ctx.createRadialGradient(W * 0.5, H * 0.72, 40, W * 0.5, H * 0.72, 440);
-        sandGrad.addColorStop(0, '#fde68a'); sandGrad.addColorStop(1, 'rgba(217,119,6,0)');
-        ctx.fillStyle = sandGrad; ctx.fillRect(0, 190, W, H - 190);
-        [[110, 165], [840, 175]].forEach(([cx, cy]) => {
+        sandGrad.addColorStop(0, 'rgba(254,243,199,0.55)'); sandGrad.addColorStop(1, 'rgba(217,119,6,0)');
+        ctx.fillStyle = sandGrad; ctx.fillRect(0, horizonY, W, H - horizonY);
+        // Cacti rooted cleanly on sand with shadows
+        [[110, horizonY + 18], [845, horizonY + 16]].forEach(([cx, cy]) => {
+          ctx.fillStyle = 'rgba(0,0,0,0.18)';
+          ctx.beginPath(); ctx.ellipse(cx, cy + 2, 16, 4, 0, 0, Math.PI * 2); ctx.fill();
           ctx.fillStyle = '#15803d';
-          ctx.fillRect(cx - 8, cy - 45, 16, 55);
-          ctx.fillRect(cx - 22, cy - 30, 14, 10); ctx.fillRect(cx - 22, cy - 42, 8, 16);
-          ctx.fillRect(cx + 8, cy - 22, 14, 10); ctx.fillRect(cx + 14, cy - 36, 8, 18);
+          ctx.fillRect(cx - 8, cy - 52, 16, 54);
+          ctx.fillRect(cx - 22, cy - 36, 14, 10); ctx.fillRect(cx - 22, cy - 48, 8, 16);
+          ctx.fillRect(cx + 8, cy - 28, 14, 10); ctx.fillRect(cx + 14, cy - 42, 8, 18);
         });
         plats.forEach(p => { p.style.background = 'radial-gradient(ellipse, #fef3c7 0%, #f59e0b 70%, #b45309 100%)'; p.style.borderColor = '#78350f'; });
       } else if (theme === 'rock') {
@@ -3273,15 +3293,26 @@
         drawPine(740, horizonY + 2, 1.1, '#14532d', '#166534', '#22c55e');
         plats.forEach(p => { p.style.background = 'radial-gradient(ellipse, #e7e5e4 0%, #a8a29e 70%, #57534e 100%)'; p.style.borderColor = '#292524'; });
       } else if (theme === 'night_town') {
-        const g = ctx.createLinearGradient(0, 0, 0, H);
-        g.addColorStop(0, '#0f172a'); g.addColorStop(0.45, '#312e81');
-        g.addColorStop(0.46, '#1e293b'); g.addColorStop(1, '#0f172a');
-        ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
-        ctx.fillStyle = '#fef08a'; ctx.beginPath(); ctx.arc(800, 65, 28, 0, Math.PI * 2); ctx.fill();
-        for (let i = 0; i < 28; i++) ctx.fillRect((i * 97) % W, (i * 43) % 160, 3, 3);
-        ctx.fillStyle = '#ef4444';
-        [[180, 130], [320, 120], [640, 125]].forEach(([lx, ly]) => {
-          ctx.beginPath(); ctx.arc(lx, ly, 12, 0, Math.PI * 2); ctx.fill();
+        const horizonY = 182;
+        const sky = ctx.createLinearGradient(0, 0, 0, horizonY);
+        sky.addColorStop(0, '#0f172a'); sky.addColorStop(1, '#312e81');
+        ctx.fillStyle = sky; ctx.fillRect(0, 0, W, horizonY);
+        ctx.fillStyle = '#fef08a'; ctx.beginPath(); ctx.arc(800, 62, 26, 0, Math.PI * 2); ctx.fill();
+        for (let i = 0; i < 28; i++) ctx.fillRect((i * 97) % W, (i * 43) % 150, 2.5, 2.5);
+        // Town silhouettes rooted on horizonY
+        [[40, 62, 84], [140, 48, 72], [680, 56, 82], [790, 68, 96]].forEach(([bx, bh, bw]) => {
+          ctx.fillStyle = '#1e1b4b'; ctx.fillRect(bx, horizonY - bh, bw, bh);
+          ctx.fillStyle = '#facc15';
+          ctx.fillRect(bx + 14, horizonY - bh + 16, 12, 14);
+          ctx.fillRect(bx + bw - 26, horizonY - bh + 16, 12, 14);
+        });
+        const ground = ctx.createLinearGradient(0, horizonY, 0, H);
+        ground.addColorStop(0, '#334155'); ground.addColorStop(1, '#0f172a');
+        ctx.fillStyle = ground; ctx.fillRect(0, horizonY, W, H - horizonY);
+        // Lantern posts rooted on ground
+        [[250, horizonY + 8], [630, horizonY + 8]].forEach(([lx, ly]) => {
+          ctx.fillStyle = '#475569'; ctx.fillRect(lx - 2, ly - 58, 4, 58);
+          ctx.fillStyle = '#ef4444'; ctx.beginPath(); ctx.arc(lx, ly - 58, 10, 0, Math.PI * 2); ctx.fill();
         });
         plats.forEach(p => { p.style.background = 'radial-gradient(ellipse, #cbd5e1 0%, #64748b 70%, #334155 100%)'; p.style.borderColor = '#0f172a'; });
       } else {
