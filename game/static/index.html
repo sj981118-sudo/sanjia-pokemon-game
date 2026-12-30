@@ -1045,7 +1045,12 @@
       };
       try {
         const res = await api('/api/save/sync', 'POST', { token: STUDENT.token, ...payload });
+        const prevAns = (STUDENT && STUDENT.answered_questions) || [];
         STUDENT = res.student;
+        if (!STUDENT.answered_questions) STUDENT.answered_questions = prevAns;
+        if (typeof question !== "undefined" && question && question.q && !STUDENT.answered_questions.includes(question.q)) {
+          STUDENT.answered_questions.push(question.q);
+        }
         saveProgressToLocal(STUDENT);
         updateHUD();
       } catch (e) {}
@@ -1179,7 +1184,12 @@
           try {
             const url = owned ? '/api/room/toggle' : '/api/room/buy';
             const res = await api(url, 'POST', { token: STUDENT.token, room_item_id: item.id });
-            STUDENT = res.student;
+            const prevAns = (STUDENT && STUDENT.answered_questions) || [];
+        STUDENT = res.student;
+        if (!STUDENT.answered_questions) STUDENT.answered_questions = prevAns;
+        if (typeof question !== "undefined" && question && question.q && !STUDENT.answered_questions.includes(question.q)) {
+          STUDENT.answered_questions.push(question.q);
+        }
             updateHUD();
             renderRoomShop();
           } catch (e) {
@@ -1460,7 +1470,12 @@
         `;
         card.querySelector('button').onclick = async () => {
           const res = await api('/api/pet/select', 'POST', { token: STUDENT.token, pet_id: pet.id });
-          STUDENT = res.student;
+          const prevAns = (STUDENT && STUDENT.answered_questions) || [];
+        STUDENT = res.student;
+        if (!STUDENT.answered_questions) STUDENT.answered_questions = prevAns;
+        if (typeof question !== "undefined" && question && question.q && !STUDENT.answered_questions.includes(question.q)) {
+          STUDENT.answered_questions.push(question.q);
+        }
           document.getElementById('starter-overlay').classList.add('hidden');
           updateHUD();
           switchMode('lobby');
@@ -2559,7 +2574,7 @@
     async function startNpcQuest(npc) {
       encounterActive = true;
       try {
-        const data = await api('/api/npc/quest');
+        const data = await api(`/api/npc/quest?token=${encodeURIComponent((STUDENT && STUDENT.token) || '')}`);
         activeNpcQuest = { npc, question: data.question };
         document.getElementById('nq-title').textContent = `❗ ${npc.name} 的特別任務！`;
         document.getElementById('nq-npc-name').textContent = `${npc.name}：「答對這題就送你豐厚獎勵！」`;
@@ -2598,7 +2613,12 @@
           question_index: question.q_index,
           selected_option: selectedIdx,
         });
+        const prevAns = (STUDENT && STUDENT.answered_questions) || [];
         STUDENT = res.student;
+        if (!STUDENT.answered_questions) STUDENT.answered_questions = prevAns;
+        if (typeof question !== "undefined" && question && question.q && !STUDENT.answered_questions.includes(question.q)) {
+          STUDENT.answered_questions.push(question.q);
+        }
         updateHUD();
         updateBattleBallStrip();
         const fb = document.getElementById('nq-feedback');
@@ -2630,7 +2650,7 @@
       encounterActive = true;
       const trans = document.getElementById('encounter-transition');
       trans.classList.remove('hidden');
-      const dataPromise = api('/api/encounter/random');
+      const dataPromise = api(`/api/encounter/random?token=${encodeURIComponent((STUDENT && STUDENT.token) || '')}`);
       setTimeout(async () => {
         const data = await dataPromise;
         trans.classList.add('hidden');
@@ -2693,7 +2713,12 @@
             token: STUDENT.token,
             answers: encState.answers,
           });
-          STUDENT = res.student;
+          const prevAns = (STUDENT && STUDENT.answered_questions) || [];
+        STUDENT = res.student;
+        if (!STUDENT.answered_questions) STUDENT.answered_questions = prevAns;
+        if (typeof question !== "undefined" && question && question.q && !STUDENT.answered_questions.includes(question.q)) {
+          STUDENT.answered_questions.push(question.q);
+        }
           updateHUD();
           document.getElementById('encounter-overlay').classList.add('hidden');
           encounterActive = false;
@@ -2843,7 +2868,12 @@
       } else if (currentInteract.type === 'weekly_npc') {
         try {
           const res = await api('/api/lobby/claim-weekly', 'POST', { token: STUDENT.token });
-          STUDENT = res.student;
+          const prevAns = (STUDENT && STUDENT.answered_questions) || [];
+        STUDENT = res.student;
+        if (!STUDENT.answered_questions) STUDENT.answered_questions = prevAns;
+        if (typeof question !== "undefined" && question && question.q && !STUDENT.answered_questions.includes(question.q)) {
+          STUDENT.answered_questions.push(question.q);
+        }
           updateHUD();
           checkLobbyInteract();
           alert(`🎁 補給員小嵐：送給你本週補給【${res.gift}】！祝你收服更多寶可夢！`);
@@ -2881,7 +2911,12 @@
         enterGym(currentInteract.data.id);
       } else if (currentInteract.type === 'chest') {
         const res = await api('/api/chest/open', 'POST', { token: STUDENT.token, chest_id: currentInteract.data.id });
+        const prevAns = (STUDENT && STUDENT.answered_questions) || [];
         STUDENT = res.student;
+        if (!STUDENT.answered_questions) STUDENT.answered_questions = prevAns;
+        if (typeof question !== "undefined" && question && question.q && !STUDENT.answered_questions.includes(question.q)) {
+          STUDENT.answered_questions.push(question.q);
+        }
         updateHUD();
         updateBattleBallStrip();
         checkNearbyInteract();
@@ -3343,14 +3378,26 @@
       const enemyStats = computeScaledMonsterStats(baseEnemyLv, isRandomEncounter);
       const rolled = isRandomEncounter ? { catchablePetId: null, name: stage.enemy_name, sprite: stage.enemy_sprite } : rollCatchableEnemy(stage);
       let battleQuestions = stage.questions.map((q, idx) => ({ ...q, origIndex: isRandomEncounter ? q.q_index : idx }));
-      if (!isRandomEncounter && battleQuestions.length > 8) {
-        for (let i = battleQuestions.length - 1; i > 0; i--) {
-          const j = Math.floor(Math.random() * (i + 1));
-          [battleQuestions[i], battleQuestions[j]] = [battleQuestions[j], battleQuestions[i]];
+      if (!isRandomEncounter) {
+        const doneSet = new Set(((STUDENT && STUDENT.answered_questions) || []).map(x => String(x).trim()));
+        const unseen = battleQuestions.filter(q => !doneSet.has(String(q.q || '').trim()));
+        if (unseen.length > 0) {
+          battleQuestions = unseen;
         }
-        const isMap1 = (stage.map_id || 1) === 1;
-        const pickCount = isMap1 ? (6 + Math.floor(Math.random() * 3)) : (Math.random() < 0.5 ? 8 : 10);
-        battleQuestions = battleQuestions.slice(0, Math.min(pickCount, battleQuestions.length));
+        if (battleQuestions.length > 8) {
+          for (let i = battleQuestions.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [battleQuestions[i], battleQuestions[j]] = [battleQuestions[j], battleQuestions[i]];
+          }
+          const isMap1 = (stage.map_id || 1) === 1;
+          const pickCount = isMap1 ? (6 + Math.floor(Math.random() * 3)) : (Math.random() < 0.5 ? 8 : 10);
+          battleQuestions = battleQuestions.slice(0, Math.min(pickCount, battleQuestions.length));
+        } else if (battleQuestions.length > 1) {
+          for (let i = battleQuestions.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [battleQuestions[i], battleQuestions[j]] = [battleQuestions[j], battleQuestions[i]];
+          }
+        }
       }
       battleState = {
         stage,
@@ -3495,7 +3542,12 @@
       }
       try {
         const res = await api('/api/pet/switch', 'POST', { token: STUDENT.token, pet_id: pid });
+        const prevAns = (STUDENT && STUDENT.answered_questions) || [];
         STUDENT = res.student;
+        if (!STUDENT.answered_questions) STUDENT.answered_questions = prevAns;
+        if (typeof question !== "undefined" && question && question.q && !STUDENT.answered_questions.includes(question.q)) {
+          STUDENT.answered_questions.push(question.q);
+        }
         updateHUD();
         updateBattleBallStrip();
         const p = STUDENT.pet;
@@ -3963,7 +4015,12 @@
           ball_id: ballId,
           target_pet_id: bs.catchablePetId,
         });
+        const prevAns = (STUDENT && STUDENT.answered_questions) || [];
         STUDENT = res.student;
+        if (!STUDENT.answered_questions) STUDENT.answered_questions = prevAns;
+        if (typeof question !== "undefined" && question && question.q && !STUDENT.answered_questions.includes(question.q)) {
+          STUDENT.answered_questions.push(question.q);
+        }
         updateHUD();
         updateBattleBallStrip();
 
@@ -4024,7 +4081,12 @@
               token: STUDENT.token,
               answers: bs.answers,
             });
-            STUDENT = res.student;
+            const prevAns = (STUDENT && STUDENT.answered_questions) || [];
+        STUDENT = res.student;
+        if (!STUDENT.answered_questions) STUDENT.answered_questions = prevAns;
+        if (typeof question !== "undefined" && question && question.q && !STUDENT.answered_questions.includes(question.q)) {
+          STUDENT.answered_questions.push(question.q);
+        }
             updateHUD();
             document.getElementById('battle-overlay').classList.add('hidden');
             encounterActive = false;
@@ -4046,7 +4108,12 @@
             monsters_defeated: bs.monstersDefeated,
             answers: bs.answers,
           });
-          STUDENT = res.student;
+          const prevAns = (STUDENT && STUDENT.answered_questions) || [];
+        STUDENT = res.student;
+        if (!STUDENT.answered_questions) STUDENT.answered_questions = prevAns;
+        if (typeof question !== "undefined" && question && question.q && !STUDENT.answered_questions.includes(question.q)) {
+          STUDENT.answered_questions.push(question.q);
+        }
           updateHUD();
           document.getElementById('battle-overlay').classList.add('hidden');
           let msg = `${won ? '🏆 挑戰成功！' : '💪 再接再厲！'}\n⭐ 本關總分：${res.total_score} 分\n👾 擊敗怪獸數：${res.monsters_defeated} 隻\n✅ 答對題數：${bs.correctCount}/${bs.questions.length} 題（累積答對 ${STUDENT.total_correct} 題）\n🎁 獲得 ${res.gained_exp} 經驗值、${res.gained_gold} 金幣！`;
@@ -4656,7 +4723,12 @@
       if (!confirm(`確定要出售「${name}」換取 ${sellGold} 金幣嗎？`)) return;
       try {
         const res = await api('/api/pet/sell', 'POST', { token: STUDENT.token, pet_id: petId });
+        const prevAns = (STUDENT && STUDENT.answered_questions) || [];
         STUDENT = res.student;
+        if (!STUDENT.answered_questions) STUDENT.answered_questions = prevAns;
+        if (typeof question !== "undefined" && question && question.q && !STUDENT.answered_questions.includes(question.q)) {
+          STUDENT.answered_questions.push(question.q);
+        }
         updateHUD();
         updateBattleBallStrip();
         alert(`💰 已出售「${res.pet_name}」，獲得 +${res.sold_gold} 金幣！`);
@@ -4673,7 +4745,12 @@
           item_id: itemId,
           action: isEquipped ? 'unequip' : 'equip',
         });
+        const prevAns = (STUDENT && STUDENT.answered_questions) || [];
         STUDENT = res.student;
+        if (!STUDENT.answered_questions) STUDENT.answered_questions = prevAns;
+        if (typeof question !== "undefined" && question && question.q && !STUDENT.answered_questions.includes(question.q)) {
+          STUDENT.answered_questions.push(question.q);
+        }
         updateHUD();
         openPetModal();
       } catch (e) {
@@ -4702,7 +4779,12 @@
         card.querySelector('button').onclick = async () => {
           try {
             const res = await api('/api/shop/buy-ball', 'POST', { token: STUDENT.token, ball_id: b.id });
-            STUDENT = res.student;
+            const prevAns = (STUDENT && STUDENT.answered_questions) || [];
+        STUDENT = res.student;
+        if (!STUDENT.answered_questions) STUDENT.answered_questions = prevAns;
+        if (typeof question !== "undefined" && question && question.q && !STUDENT.answered_questions.includes(question.q)) {
+          STUDENT.answered_questions.push(question.q);
+        }
             saveProgressToLocal(STUDENT);
             updateHUD();
             openShopModal();
@@ -4737,7 +4819,12 @@
           card.querySelector('button').onclick = async () => {
             try {
               const res = await api('/api/shop/buy', 'POST', { token: STUDENT.token, item_id: it.id });
-              STUDENT = res.student;
+              const prevAns = (STUDENT && STUDENT.answered_questions) || [];
+        STUDENT = res.student;
+        if (!STUDENT.answered_questions) STUDENT.answered_questions = prevAns;
+        if (typeof question !== "undefined" && question && question.q && !STUDENT.answered_questions.includes(question.q)) {
+          STUDENT.answered_questions.push(question.q);
+        }
               updateHUD();
               openShopModal();
               alert(`✅ 成功購買「${it.icon} ${it.name}」！快去「寵物與背包」讓寶可夢穿戴吧！`);
@@ -5201,7 +5288,12 @@
     window.claimDailyTask = async (taskId) => {
       try {
         const res = await api(`/api/daily-tasks/${taskId}/claim`, 'POST', { token: STUDENT.token });
+        const prevAns = (STUDENT && STUDENT.answered_questions) || [];
         STUDENT = res.student;
+        if (!STUDENT.answered_questions) STUDENT.answered_questions = prevAns;
+        if (typeof question !== "undefined" && question && question.q && !STUDENT.answered_questions.includes(question.q)) {
+          STUDENT.answered_questions.push(question.q);
+        }
         saveProgressToLocal(STUDENT);
         updateHUD();
         openDailyTasksModal();
@@ -5273,7 +5365,12 @@
           selected_option: selectedIdx,
         });
         if (res.correct) {
-          STUDENT = res.student;
+          const prevAns = (STUDENT && STUDENT.answered_questions) || [];
+        STUDENT = res.student;
+        if (!STUDENT.answered_questions) STUDENT.answered_questions = prevAns;
+        if (typeof question !== "undefined" && question && question.q && !STUDENT.answered_questions.includes(question.q)) {
+          STUDENT.answered_questions.push(question.q);
+        }
           saveProgressToLocal(STUDENT);
           updateHUD();
           fb.style.color = '#4ade80';
