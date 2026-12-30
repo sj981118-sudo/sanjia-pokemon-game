@@ -392,7 +392,7 @@ def get_pet_exps(row: sqlite3.Row) -> dict:
     return m
 
 
-def serialize_student(row: sqlite3.Row) -> dict:
+def serialize_student(row: sqlite3.Row, include_answered: bool = False) -> dict:
     inventory = json.loads(row["inventory_json"])
     equipped = json.loads(row["equipped_json"])
     balls = json.loads(row["balls_json"]) if row["balls_json"] else {"poke_ball": 0, "great_ball": 0, "master_ball": 0}
@@ -428,7 +428,7 @@ def serialize_student(row: sqlite3.Row) -> dict:
         map2_required_pct = 85
     map1_ids = [s["id"] for s in STAGES if s.get("map_id", 1) == 1]
     map2_unlocked = (map2_required_pct == 0) or all(stage_pcts.get(sid, 0) >= map2_required_pct for sid in map1_ids)
-    return {
+    out = {
         "id": row["id"],
         "seat_no": row["seat_no"],
         "name": row["name"],
@@ -457,6 +457,15 @@ def serialize_student(row: sqlite3.Row) -> dict:
         "pos_y": row["pos_y"],
         "weekly_claimed": last_claim == current_week,
     }
+    if include_answered:
+        conn = get_conn()
+        arows = conn.execute(
+            "SELECT DISTINCT question_text FROM answer_logs WHERE student_id = ?",
+            (row["id"],),
+        ).fetchall()
+        conn.close()
+        out["answered_questions"] = [r["question_text"] for r in arows if r["question_text"]]
+    return out
 
 
 def check_legendary_unlocks(
@@ -620,7 +629,7 @@ async def game_config():
 @app.get("/api/auth/login")
 async def login_by_token(token: str):
     row = get_student_by_token(token)
-    return {"student": serialize_student(row)}
+    return {"student": serialize_student(row, include_answered=True)}
 
 
 @app.get("/api/auth/quick-list")
@@ -664,7 +673,7 @@ async def pin_login(req: PinLoginReq):
         raise HTTPException(status_code=401, detail="密碼錯誤！請再試一次，或請 coco 老師幫忙重設密碼")
 
     conn.close()
-    return {"student": serialize_student(row), "created_new_pin": created_new_pin}
+    return {"student": serialize_student(row, include_answered=True), "created_new_pin": created_new_pin}
 
 
 @app.post("/api/pet/select")
@@ -998,7 +1007,7 @@ async def sync_save(req: SaveSyncReq):
     conn.commit()
     updated = conn.execute("SELECT * FROM students WHERE token = ?", (req.token,)).fetchone()
     conn.close()
-    return {"saved": True, "student": serialize_student(updated)}
+    return {"saved": True, "student": serialize_student(updated, include_answered=True)}
 
 
 @app.post("/api/lobby/claim-weekly")
@@ -1162,10 +1171,31 @@ class EncounterCompleteReq(BaseModel):
     answers: list[AnswerItem]
 
 
+def _get_student_answered_set(token: str) -> set[str]:
+    if not token:
+        return set()
+    conn = get_conn()
+    srow = conn.execute("SELECT id FROM students WHERE token = ?", (token,)).fetchone()
+    if not srow:
+        conn.close()
+        return set()
+    rows = conn.execute(
+        "SELECT DISTINCT question_text FROM answer_logs WHERE student_id = ?",
+        (srow["id"],),
+    ).fetchall()
+    conn.close()
+    return {(r["question_text"] or "").strip() for r in rows if r["question_text"]}
+
+
 @app.get("/api/encounter/random")
-async def get_random_encounter():
+async def get_random_encounter(token: str = ""):
     count = random.choice([1, 2])
-    indices = random.sample(range(len(RANDOM_QUESTIONS)), count)
+    done_set = _get_student_answered_set(token)
+    avail = [i for i, q in enumerate(RANDOM_QUESTIONS) if q["q"].strip() not in done_set]
+    pool = avail if len(avail) >= count else (avail + [i for i in range(len(RANDOM_QUESTIONS)) if i not in avail])
+    indices = random.sample(pool[: max(count, len(avail))], count) if len(avail) >= count else random.sample(range(len(RANDOM_QUESTIONS)), count)
+    if len(avail) > 0 and len(avail) < count:
+        indices = avail
     questions = []
     for idx in indices:
         q = RANDOM_QUESTIONS[idx]
@@ -1188,8 +1218,10 @@ class NpcQuestCompleteReq(BaseModel):
 
 
 @app.get("/api/npc/quest")
-async def get_npc_quest():
-    idx = random.randrange(len(RANDOM_QUESTIONS))
+async def get_npc_quest(token: str = ""):
+    done_set = _get_student_answered_set(token)
+    avail = [i for i, q in enumerate(RANDOM_QUESTIONS) if q["q"].strip() not in done_set]
+    idx = random.choice(avail) if avail else random.randrange(len(RANDOM_QUESTIONS))
     q = RANDOM_QUESTIONS[idx]
     return {
         "question": {
@@ -1739,7 +1771,7 @@ async def attack_gym(gym_id: str, req: GymAttackReq):
         "gym_current_hp": gym_row_after["current_hp"],
         "gym_status": gym_row_after["status"],
         "next_question": pick_gym_question(gym_def),
-        "student": serialize_student(updated_student),
+        "student": serialize_student(updated_student, include_answered=True),
     }
 
 
