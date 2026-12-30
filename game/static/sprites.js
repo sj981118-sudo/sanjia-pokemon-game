@@ -989,6 +989,142 @@ export function drawPetSprite(ctx, spriteId, cx, cy, size = 64, flip = false, bo
       pxBox(ctx, ox + 5, oy + 12, 2, 3, '#475569', '#0f172a', s);
       pxBox(ctx, ox + 9, oy + 12, 2, 3, '#475569', '#0f172a', s);
     }
+  } else if (spriteId === 'wind_spirit') {
+    // 微風精靈：青綠與天藍微風精靈，帶飄逸風翼與葉片
+    px(ctx, ox + 1, oy + 4, 4, 3, '#a7f3d0', s);
+    px(ctx, ox + 11, oy + 4, 4, 3, '#a7f3d0', s);
+    px(ctx, ox + 2, oy + 7, 3, 2, '#67e8f9', s);
+    px(ctx, ox + 11, oy + 7, 3, 2, '#67e8f9', s);
+    pxBox(ctx, ox + 4, oy + 3, 8, 8, '#34d399', '#0f766e', s);
+    px(ctx, ox + 5, oy + 4, 6, 3, '#d1fae5', s);
+    px(ctx, ox + 6, oy + 1, 4, 2, '#6ee7b7', s);
+    px(ctx, ox + 5.5, oy + 6, 1.5, 2, '#0f172a', s);
+    px(ctx, ox + 9, oy + 6, 1.5, 2, '#0f172a', s);
+    px(ctx, ox + 5.5, oy + 6, 0.7, 0.7, '#fff', s);
+    px(ctx, ox + 9, oy + 6, 0.7, 0.7, '#fff', s);
+    px(ctx, ox + 5, oy + 11, 6, 3, '#2dd4bf', s);
+    px(ctx, ox + 6, oy + 14, 4, 1.5, '#99f6e4', s);
+  } else if (spriteId === 'crab_mon') {
+    // 沙灘寄居蟹：橘紅蟹螯 + 背負螺旋貝殼
+    pxBox(ctx, ox + 4, oy + 1, 8, 7, '#fde68a', '#92400e', s);
+    px(ctx, ox + 5, oy + 2, 6, 2, '#f59e0b', s);
+    px(ctx, ox + 6, oy + 4, 4, 2, '#d97706', s);
+    pxBox(ctx, ox + 3, oy + 7, 10, 6, '#fb7185', '#9f1239', s);
+    pxBox(ctx, ox + 0, oy + 6, 3, 4, '#f43f5e', '#9f1239', s);
+    pxBox(ctx, ox + 13, oy + 6, 3, 4, '#f43f5e', '#9f1239', s);
+    px(ctx, ox + 5, oy + 9, 2, 2, '#0f172a', s);
+    px(ctx, ox + 9, oy + 9, 2, 2, '#0f172a', s);
+    px(ctx, ox + 5, oy + 9, 0.8, 0.8, '#fff', s);
+    px(ctx, ox + 9, oy + 9, 0.8, 0.8, '#fff', s);
+    px(ctx, ox + 3, oy + 13, 2, 2, '#e11d48', s);
+    px(ctx, ox + 11, oy + 13, 2, 2, '#e11d48', s);
+  } else if (spriteId === 'stone_golem') {
+    // 古道石巨人：岩灰巨軀 + 青苔與金黃符文
+    pxBox(ctx, ox + 3, oy + 2, 10, 10, '#78716c', '#292524', s);
+    px(ctx, ox + 4, oy + 2, 4, 2, '#4d7c0f', s);
+    px(ctx, ox + 9, oy + 3, 3, 1.5, '#65a30d', s);
+    pxBox(ctx, ox + 0, oy + 5, 3, 6, '#57534e', '#292524', s);
+    pxBox(ctx, ox + 13, oy + 5, 3, 6, '#57534e', '#292524', s);
+    px(ctx, ox + 5, oy + 6, 2, 2, '#fbbf24', s);
+    px(ctx, ox + 9, oy + 6, 2, 2, '#fbbf24', s);
+    px(ctx, ox + 6, oy + 9, 4, 1.5, '#f59e0b', s);
+    pxBox(ctx, ox + 4, oy + 12, 3, 3, '#44403c', '#292524', s);
+    pxBox(ctx, ox + 9, oy + 12, 3, 3, '#44403c', '#292524', s);
+  } else if (spriteId === 'flower_bird') {
+    // 百花祈福鳥：花冠羽翼與粉金彩羽
+    px(ctx, ox + 5, oy + 0, 6, 3, '#f472b6', s);
+    px(ctx, ox + 7, oy + 1, 2, 2, '#fde047', s);
+    pxBox(ctx, ox + 1, oy + 5, 3, 5, '#fb7185', '#9d174d', s);
+    pxBox(ctx, ox + 12, oy + 5, 3, 5, '#fb7185', '#9d174d', s);
+    pxBox(ctx, ox + 4, oy + 3, 8, 9, '#fef08a', '#b45309', s);
+    px(ctx, ox + 5, oy + 4, 6, 3, '#fffbeb', s);
+    px(ctx, ox + 5, oy + 6, 1.5, 2, '#0f172a', s);
+    px(ctx, ox + 9.5, oy + 6, 1.5, 2, '#0f172a', s);
+    px(ctx, ox + 7, oy + 7.5, 2, 1.5, '#f97316', s);
+    px(ctx, ox + 5, oy + 12, 2, 3, '#f59e0b', s);
+    px(ctx, ox + 9, oy + 12, 2, 3, '#f59e0b', s);
+  } else if (spriteId === 'mecha_dog') {
+    // 暖心機械犬：暖橘鋼鐵機甲犬 + 胸口愛心核心
+    pxBox(ctx, ox + 2, oy + 3, 2, 5, '#ea580c', '#431407', s);
+    pxBox(ctx, ox + 12, oy + 3, 2, 5, '#ea580c', '#431407', s);
+    pxBox(ctx, ox + 4, oy + 2, 8, 6, '#cbd5e1', '#334155', s);
+    px(ctx, ox + 5, oy + 4, 6, 2, '#38bdf8', s);
+    pxBox(ctx, ox + 4, oy + 8, 8, 5, '#94a3b8', '#334155', s);
+    px(ctx, ox + 6.5, oy + 9.5, 3, 2.5, '#f43f5e', s);
+    pxBox(ctx, ox + 4, oy + 13, 3, 2, '#475569', '#1e293b', s);
+    pxBox(ctx, ox + 9, oy + 13, 3, 2, '#475569', '#1e293b', s);
+  } else if (spriteId === 'star_cat') {
+    // 團圓星光貓：深藍紫貓耳 + 額頭星光寶石
+    px(ctx, ox + 3, oy + 1, 3, 3, '#4f46e5', s);
+    px(ctx, ox + 10, oy + 1, 3, 3, '#4f46e5', s);
+    px(ctx, ox + 4, oy + 2, 1.5, 1.5, '#f472b6', s);
+    px(ctx, ox + 10.5, oy + 2, 1.5, 1.5, '#f472b6', s);
+    pxBox(ctx, ox + 4, oy + 3, 8, 9, '#6366f1', '#1e1b4b', s);
+    px(ctx, ox + 7, oy + 4, 2, 2, '#fde047', s);
+    px(ctx, ox + 5, oy + 6.5, 2, 2, '#fef08a', s);
+    px(ctx, ox + 9, oy + 6.5, 2, 2, '#fef08a', s);
+    px(ctx, ox + 12, oy + 8, 3, 2, '#fde047', s);
+    pxBox(ctx, ox + 4, oy + 12, 3, 3, '#4338ca', '#1e1b4b', s);
+    pxBox(ctx, ox + 9, oy + 12, 3, 3, '#4338ca', '#1e1b4b', s);
+  } else if (spriteId === 'geo_beetle') {
+    // 三角鐵甲獸：幾何三角鋼甲 + 翡翠甲殼
+    px(ctx, ox + 6, oy + 0, 4, 3, '#fde047', s);
+    px(ctx, ox + 7, oy + 0, 2, 2, '#f59e0b', s);
+    pxBox(ctx, ox + 3, oy + 3, 10, 9, '#10b981', '#064e3b', s);
+    px(ctx, ox + 5, oy + 4, 6, 3, '#a7f3d0', s);
+    px(ctx, ox + 5, oy + 6, 2, 2, '#0f172a', s);
+    px(ctx, ox + 9, oy + 6, 2, 2, '#0f172a', s);
+    px(ctx, ox + 1, oy + 7, 2, 4, '#64748b', s);
+    px(ctx, ox + 13, oy + 7, 2, 4, '#64748b', s);
+    pxBox(ctx, ox + 4, oy + 12, 3, 3, '#047857', '#064e3b', s);
+    pxBox(ctx, ox + 9, oy + 12, 3, 3, '#047857', '#064e3b', s);
+  } else if (spriteId === 'div_wizard') {
+    // 除號魔術師：魔法尖帽 + 紫袍 + 發光魔法杖
+    pxBox(ctx, ox + 4, oy + 0, 8, 3, '#581c87', '#1e1b4b', s);
+    px(ctx, ox + 2, oy + 3, 12, 1.5, '#facc15', s);
+    pxBox(ctx, ox + 4, oy + 4, 8, 9, '#7c3aed', '#2e1065', s);
+    px(ctx, ox + 5, oy + 6, 2, 2, '#fef08a', s);
+    px(ctx, ox + 9, oy + 6, 2, 2, '#fef08a', s);
+    px(ctx, ox + 13, oy + 4, 1.5, 9, '#92400e', s);
+    px(ctx, ox + 12.5, oy + 2, 2.5, 2.5, '#38bdf8', s);
+    pxBox(ctx, ox + 4, oy + 13, 3, 2, '#4c1d95', '#1e1b4b', s);
+    pxBox(ctx, ox + 9, oy + 13, 3, 2, '#4c1d95', '#1e1b4b', s);
+  } else if (spriteId === 'water_slime') {
+    // 水壺史萊姆：透明水壺造型藍水史萊姆 + 水位與提把
+    px(ctx, ox + 5, oy + 1, 6, 2, '#94a3b8', s);
+    px(ctx, ox + 12, oy + 5, 3, 5, '#64748b', s);
+    px(ctx, ox + 12, oy + 6, 2, 3, '#e0f2fe', s);
+    pxBox(ctx, ox + 3, oy + 3, 10, 10, '#38bdf8', '#0369a1', s);
+    px(ctx, ox + 4, oy + 4, 8, 3, '#bae6fd', s);
+    px(ctx, ox + 5, oy + 7, 2, 2, '#0f172a', s);
+    px(ctx, ox + 9, oy + 7, 2, 2, '#0f172a', s);
+    px(ctx, ox + 5, oy + 7, 0.8, 0.8, '#fff', s);
+    px(ctx, ox + 9, oy + 7, 0.8, 0.8, '#fff', s);
+    px(ctx, ox + 5, oy + 11, 6, 2, '#0284c7', s);
+  } else if (spriteId === 'pizza_mon') {
+    // 披薩分身獸：金黃三角披薩外皮 + 起司與臘腸片
+    pxBox(ctx, ox + 3, oy + 2, 10, 2.5, '#d97706', '#78350f', s);
+    pxBox(ctx, ox + 3, oy + 4, 10, 8, '#fde047', '#b45309', s);
+    px(ctx, ox + 4.5, oy + 5, 2, 2, '#ef4444', s);
+    px(ctx, ox + 9.5, oy + 9, 2, 2, '#ef4444', s);
+    px(ctx, ox + 5, oy + 7, 2, 2, '#0f172a', s);
+    px(ctx, ox + 9, oy + 7, 2, 2, '#0f172a', s);
+    px(ctx, ox + 5, oy + 7, 0.8, 0.8, '#fff', s);
+    px(ctx, ox + 9, oy + 7, 0.8, 0.8, '#fff', s);
+    pxBox(ctx, ox + 4, oy + 12, 3, 3, '#b45309', '#78350f', s);
+    pxBox(ctx, ox + 9, oy + 12, 3, 3, '#b45309', '#78350f', s);
+  } else if (spriteId === 'wheel_mech') {
+    // 摩天輪機甲：環狀摩天輪光環 + 鋼鐵機器人核心
+    ctx.strokeStyle = '#38bdf8';
+    ctx.lineWidth = Math.max(2, s * 1.1);
+    ctx.beginPath(); ctx.arc(0, -1 * s, 6.5 * s, 0, Math.PI * 2); ctx.stroke();
+    px(ctx, ox + 7, oy + 0, 2, 2, '#f43f5e', s);
+    px(ctx, ox + 1, oy + 6, 2, 2, '#facc15', s);
+    px(ctx, ox + 13, oy + 6, 2, 2, '#4ade80', s);
+    pxBox(ctx, ox + 4, oy + 4, 8, 8, '#94a3b8', '#1e293b', s);
+    px(ctx, ox + 5, oy + 6, 6, 2, '#22d3ee', s);
+    pxBox(ctx, ox + 4, oy + 12, 3, 3, '#475569', '#1e293b', s);
+    pxBox(ctx, ox + 9, oy + 12, 3, 3, '#475569', '#1e293b', s);
   } else {
     // Gym Bosses (Dragon, Titan, Star God)
     const bossColors = {
