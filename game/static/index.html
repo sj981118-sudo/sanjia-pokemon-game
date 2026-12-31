@@ -984,7 +984,9 @@
         for (let x = 0; x < MAP_W; x++) {
           let t = 0;
           if (x === 0 || y === 0 || x === MAP_W - 1 || y === MAP_H - 1) t = 9; // canyon rim
-          else if (x >= 29 && y >= 18 && x <= 33 && y <= 21) t = 3; // SE desert oasis pool
+          else if (
+            ((x - 31) ** 2) / 16 + ((y - 19.5) ** 2) / 10 + Math.sin(x * 1.1 + y * 0.8) * 0.28 <= 1.12
+          ) t = 3; // SE organic irregular desert oasis pool
           else if (x === 19 && y >= 7 && y <= 22) t = (y === 11 || y === 17) ? 5 : 3; // desert canal & bridges
           else if (y === 11 && x >= 1 && x <= 32) t = 2;
           else if (y === 17 && x >= 9 && x <= 28) t = 2;
@@ -996,7 +998,11 @@
           else if (x === 22 && y >= 5 && y <= 17) t = 2;
           else if (x === 27 && y >= 6 && y <= 15) t = 2;
           else if (x === 31 && y >= 6 && y <= 11) t = 2;
-          else if ((x >= 3 && x <= 9 && y >= 14 && y <= 20) || (x >= 13 && x <= 17 && y >= 13 && y <= 16) || (x >= 24 && x <= 29 && y >= 18 && y <= 21)) t = 10; // raised terracotta sand plateaus (2.jpeg)
+          else if (
+            (((x - 6) ** 2) / 22 + ((y - 17) ** 2) / 16 + Math.sin(x * 0.9 + y * 0.7) * 0.32 <= 1.15) ||
+            (((x - 14.5) ** 2) / 14 + ((y - 15) ** 2) / 10 + Math.cos(x * 0.8 - y * 0.9) * 0.3 <= 1.12) ||
+            (((x - 25.5) ** 2) / 18 + ((y - 19) ** 2) / 11 + Math.sin(x * 0.7 + y * 1.1) * 0.32 <= 1.15)
+          ) t = 10; // larger organic irregular terracotta sand plateaus (2.jpeg)
           else if ((x * 7 + y * 13) % 19 === 0) t = 11; // desert green cactus (2.jpeg)
           else if ((x * 5 + y * 11) % 23 === 0) t = 12; // desert palm tree (2.jpeg)
           row2.push(t);
