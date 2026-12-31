@@ -589,29 +589,40 @@ export function drawPetSprite(ctx, spriteId, cx, cy, size = 64, flip = false, bo
     pxBox(ctx, ox + 4, oy + 13, 3, 2, '#cbd5e1', '#0f172a', s);
     pxBox(ctx, ox + 9, oy + 13, 3, 2, '#cbd5e1', '#0f172a', s);
   } else if (family === 'rayquaza') {
-    // 翡翠裂空龍 (emerald serpentine dragon, golden rings/streamers, crimson fin trim)
-    pxBox(ctx, ox + 1, oy + 4, 3, 3, '#10b981', '#0f172a', s); // left wing fin
-    pxBox(ctx, ox + 12, oy + 4, 3, 3, '#10b981', '#0f172a', s); // right wing fin
-    px(ctx, ox + 1, oy + 6.2, 2.5, 0.8, '#ef4444', s);
-    px(ctx, ox + 12.5, oy + 6.2, 2.5, 0.8, '#ef4444', s);
-    // Serpentine coiled body
-    pxBox(ctx, ox + 4, oy + 6, 8, 5, '#059669', '#0f172a', s);
-    pxBox(ctx, ox + 3, oy + 10, 10, 4, '#047857', '#0f172a', s);
-    px(ctx, ox + 5, oy + 7, 6, 1.5, '#facc15', s); // golden chest ring
-    px(ctx, ox + 4, oy + 11.2, 8, 1.4, '#facc15', s); // lower golden ring
-    // Dragon head + horns + golden whisker streamers
-    pxBox(ctx, ox + 5, oy + 1, 6, 5, '#10b981', '#0f172a', s);
-    px(ctx, ox + 4, oy + 0, 2, 2, '#facc15', s);
-    px(ctx, ox + 10, oy + 0, 2, 2, '#facc15', s);
-    px(ctx, ox + 1, oy + 2, 2, 1, '#fde047', s);
-    px(ctx, ox + 13, oy + 2, 2, 1, '#fde047', s);
+    // 翡翠烈空龍 (long S-curved emerald serpentine dragon with golden rings & crimson fins)
+    // Tail & lower S-coil (winding left -> right -> flaring tail fin)
+    pxBox(ctx, ox + 11, oy + 11, 4, 3, '#047857', '#0f172a', s); // tail tip
+    px(ctx, ox + 13, oy + 11, 2.5, 1, '#ef4444', s); // crimson tail trim
+    px(ctx, ox + 13, oy + 13, 2.5, 1, '#ef4444', s);
+    pxBox(ctx, ox + 4, oy + 12, 8, 3, '#059669', '#0f172a', s); // bottom coil
+    px(ctx, ox + 6, oy + 12.6, 1.5, 1.8, '#facc15', s); // golden ring
+    px(ctx, ox + 10, oy + 12.6, 1.5, 1.8, '#facc15', s);
+    pxBox(ctx, ox + 0, oy + 9, 6, 3.5, '#047857', '#0f172a', s); // left S-bend
+    px(ctx, ox + 1.5, oy + 9.6, 1.5, 2.2, '#facc15', s); // golden ring
+    px(ctx, ox + 0, oy + 8.5, 2, 1, '#ef4444', s); // dorsal fin trim
+    // Middle S-coil (curving right)
+    pxBox(ctx, ox + 5, oy + 6.5, 8, 3.5, '#059669', '#0f172a', s);
+    px(ctx, ox + 7.5, oy + 7.1, 1.6, 2.2, '#facc15', s); // golden ring
+    px(ctx, ox + 11, oy + 7.1, 1.5, 2.2, '#facc15', s);
+    // Wing fins on upper body
+    pxBox(ctx, ox + 11, oy + 4, 4, 2.5, '#10b981', '#0f172a', s);
+    px(ctx, ox + 12, oy + 5.8, 3, 0.8, '#ef4444', s);
+    // Upper neck coil
+    pxBox(ctx, ox + 4, oy + 4, 6, 3, '#10b981', '#0f172a', s);
+    px(ctx, ox + 6.5, oy + 4.5, 1.5, 2, '#facc15', s);
+    // Dragon head + horns + golden whisker streamers (top-left)
+    pxBox(ctx, ox + 2, oy + 0.5, 6, 4.2, '#10b981', '#0f172a', s);
+    px(ctx, ox + 2, oy - 0.8, 2, 1.8, '#facc15', s); // left horn
+    px(ctx, ox + 6.5, oy - 0.8, 2, 1.8, '#facc15', s); // right horn
+    px(ctx, ox - 0.5, oy + 2, 2.5, 1, '#fde047', s); // whisker
+    px(ctx, ox + 8, oy + 2, 2.5, 1, '#fde047', s);
     if (!isBack) {
-      px(ctx, ox + 6, oy + 3, 1.5, 1.2, '#fde047', s);
-      px(ctx, ox + 8.5, oy + 3, 1.5, 1.2, '#fde047', s);
-      px(ctx, ox + 6.5, oy + 4.8, 3, 1, '#ef4444', s);
+      px(ctx, ox + 3, oy + 2, 1.4, 1.2, '#fde047', s);
+      px(ctx, ox + 5.8, oy + 2, 1.4, 1.2, '#fde047', s);
+      px(ctx, ox + 3, oy + 3.6, 3.2, 0.9, '#ef4444', s);
     } else {
-      px(ctx, ox + 7, oy + 2, 2, 9, '#065f46', s);
-      px(ctx, ox + 7.4, oy + 3, 1.2, 7, '#facc15', s);
+      px(ctx, ox + 4, oy + 1.5, 2, 3, '#065f46', s);
+      px(ctx, ox + 4.4, oy + 2, 1.2, 2, '#facc15', s);
     }
   } else if (family === 'dialga') {
     // 星鑽時空龍 (deep navy armored dragon, silver back crest & glowing cyan chest diamond)
@@ -941,21 +952,36 @@ export function drawPetSprite(ctx, spriteId, cx, cy, size = 64, flip = false, bo
       pxBox(ctx, ox + 4, oy + 13, 3, 2, '#78350f', '#0f172a', s);
       pxBox(ctx, ox + 9, oy + 13, 3, 2, '#78350f', '#0f172a', s);
     } else if (dex === 130) {
-      // 暴鯉海龍王 (Gyarados)
-      px(ctx, ox + 5, oy + 0, 2, 3, '#38bdf8', s);
-      px(ctx, ox + 7.5, oy + 0, 1, 3, '#38bdf8', s);
-      px(ctx, ox + 9, oy + 0, 2, 3, '#38bdf8', s);
-      pxBox(ctx, ox + 2, oy + 7, 3, 5, '#1d4ed8', '#0f172a', s);
-      pxBox(ctx, ox + 11, oy + 7, 3, 5, '#1d4ed8', '#0f172a', s);
-      pxBox(ctx, ox + 4, oy + 3, 8, 10, '#2563eb', '#0f172a', s);
+      // 蒼藍怒濤龍 (Gyarados - long S-curved sea-serpent dragon!)
+      // Tail fan & lower S-coil
+      pxBox(ctx, ox + 11.5, oy + 10.5, 4, 3.5, '#38bdf8', '#0f172a', s); // aqua tail fin
+      px(ctx, ox + 13.5, oy + 11, 2, 1, '#e0f2fe', s);
+      pxBox(ctx, ox + 4, oy + 11.5, 8.5, 3, '#1d4ed8', '#0f172a', s); // lower coil
+      if (!isBack) px(ctx, ox + 5, oy + 13, 6.5, 1.2, '#fef08a', s); // cream-gold belly
+      // Left S-bend coil
+      pxBox(ctx, ox + 0.5, oy + 8.5, 5.5, 3.5, '#2563eb', '#0f172a', s);
+      px(ctx, ox + 0.5, oy + 7.5, 1.8, 1.2, '#e2e8f0', s); // dorsal spike
+      // Middle S-coil (curving right)
+      pxBox(ctx, ox + 5, oy + 6, 8, 3.2, '#2563eb', '#0f172a', s);
+      px(ctx, ox + 9.5, oy + 5, 1.8, 1.2, '#e2e8f0', s); // dorsal spike
+      if (!isBack) px(ctx, ox + 6, oy + 7.8, 6, 1.2, '#fef08a', s);
+      // Upper neck curving up to fierce dragon head
+      pxBox(ctx, ox + 3.5, oy + 3.8, 5, 3, '#2563eb', '#0f172a', s);
+      px(ctx, ox + 8, oy + 4.2, 2, 1.2, '#e2e8f0', s);
+      // Head + 3-pronged sky-blue crest + whiskers
+      px(ctx, ox + 2.5, oy - 0.5, 1.5, 2, '#38bdf8', s);
+      px(ctx, ox + 4.8, oy - 1, 1.4, 2.2, '#38bdf8', s);
+      px(ctx, ox + 7, oy - 0.5, 1.5, 2, '#38bdf8', s);
+      pxBox(ctx, ox + 2, oy + 1, 6.5, 3.8, '#2563eb', '#0f172a', s);
+      px(ctx, ox - 0.5, oy + 2.8, 2.5, 0.8, '#bae6fd', s); // whisker
+      px(ctx, ox + 8.5, oy + 2.8, 2.5, 0.8, '#bae6fd', s);
       if (!isBack) {
-        px(ctx, ox + 5, oy + 8, 6, 5, '#fef08a', s);
-        px(ctx, ox + 5, oy + 5, 2, 2, '#ef4444', s);
-        px(ctx, ox + 9, oy + 5, 2, 2, '#ef4444', s);
+        px(ctx, ox + 3, oy + 2, 1.4, 1.3, '#ef4444', s);
+        px(ctx, ox + 5.8, oy + 2, 1.4, 1.3, '#ef4444', s);
+        px(ctx, ox + 3, oy + 3.8, 4.2, 0.9, '#fef08a', s);
       } else {
-        px(ctx, ox + 6, oy + 5, 4, 7, '#1e3a8a', s);
+        px(ctx, ox + 4, oy + 2, 2, 9, '#1e3a8a', s);
       }
-      pxBox(ctx, ox + 5, oy + 13, 6, 2, '#1e3a8a', '#0f172a', s);
     } else if (dex === 131) {
       // 拉普拉斯海龍 (Lapras)
       pxBox(ctx, ox + 3, oy + 7, 10, 6, '#94a3b8', '#0f172a', s);
