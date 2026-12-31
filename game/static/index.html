@@ -332,6 +332,7 @@
       <button class="btn-hud hidden" id="hud-overview-btn" onclick="openWorldMapModal()" style="background:#0284c7;color:#fff;">🗺️ 地圖全景</button>
       <button class="btn-hud" onclick="openStageListModal()">🚀 傳送</button>
       <button class="btn-hud" onclick="openWrongReviewModal()" style="background:#be123c;color:#fff;">📖 錯題複習</button>
+      <button class="btn-hud" id="hud-terr-btn" onclick="joinTerritoryFromHud()" style="background:linear-gradient(135deg,#059669,#0284c7);color:#fff;">🏰 領地戰</button>
       <button class="btn-hud" id="hud-save-btn" onclick="manualSaveProgress()" style="background:#16a34a;color:#fff;">💾 儲存進度</button>
       <button class="btn-hud hidden" id="hud-switch-btn" onclick="showLoginList()" style="background:#475569;color:#fff;">🔄 換人</button>
     </div>
@@ -551,7 +552,10 @@
     <div style="width:96vw;max-width:860px;max-height:94vh;overflow-y:auto;border-radius:20px;border:4px solid #3f6212;background:radial-gradient(circle at 50% 45%, #a3e635 0%, #65a30d 100%);padding:14px;box-shadow:0 24px 70px rgba(0,0,0,0.85);color:#fff;">
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
         <div id="stu-terr-team-badge" style="background:rgba(15,23,42,0.9);border:2px solid #fde047;border-radius:999px;padding:6px 14px;font-weight:900;font-size:15px;">🏰 領地爭奪戰</div>
-        <div id="stu-terr-scores" style="display:flex;gap:8px;flex-wrap:wrap;font-size:13px;font-weight:900;"></div>
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+          <div id="stu-terr-scores" style="display:flex;gap:8px;flex-wrap:wrap;font-size:13px;font-weight:900;"></div>
+          <button onclick="document.getElementById('student-terr-overlay').classList.add('hidden')" style="background:#475569;color:#fff;padding:5px 10px;border-radius:8px;font-size:12px;font-weight:800;">✕ 縮起</button>
+        </div>
       </div>
 
       <!-- Phase 1: Student Answers Question on Tablet -->
@@ -6832,10 +6836,48 @@
       }
     });
 
+    window.joinTerritoryFromHud = async () => {
+      if (!STUDENT) return;
+      if (STUDENT.seat_no >= 15) {
+        openTerritoryModal();
+        return;
+      }
+      try {
+        const st = await api('/api/territory/state');
+        if (st.status !== 'active') {
+          alert('⏳ 老師還沒開始「三隊領地戰」喔！\n請等老師按下「🚀 開始全班同步搶地」，畫面就會自動跳出，或再點此按鈕參加！');
+          return;
+        }
+        await ensureTerritoryTeams();
+        applyTerritorySnapshot(st);
+        const isNewRound = !stuTerr.active || stuTerr.roundId !== st.round_id;
+        stuTerr.active = true;
+        stuTerr.roundId = st.round_id;
+        document.getElementById('student-terr-overlay').classList.remove('hidden');
+        updateStudentTerrHeader();
+        if (isNewRound || !stuTerr.q) loadNextStudentTerrQuestion();
+        else if (stuTerr.phase === 'claim') {
+          drawSharedHexMap('stu-terr-canvas', terrState.board, terrState.castles, terrState.cellLabels, terrState.teams, terrState.rows, terrState.cols, true);
+        }
+      } catch (e) {
+        alert(e.message || '無法連線領地戰');
+      }
+    };
+
     setInterval(async () => {
       if (!STUDENT || !STUDENT.token || STUDENT.seat_no >= 15) return;
       try {
         const st = await api('/api/territory/state');
+        const hudBtn = document.getElementById('hud-terr-btn');
+        if (hudBtn) {
+          if (st.status === 'active') {
+            hudBtn.textContent = '🔥 參加領地戰！';
+            hudBtn.style.border = '2px solid #fde047';
+          } else {
+            hudBtn.textContent = '🏰 領地戰';
+            hudBtn.style.border = '';
+          }
+        }
         if (st.status === 'active') {
           await ensureTerritoryTeams();
           const isNewRound = !stuTerr.active || stuTerr.roundId !== st.round_id;
