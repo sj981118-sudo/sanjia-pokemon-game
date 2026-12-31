@@ -1655,11 +1655,24 @@
     }
 
     // ====== Game Lobby (遊戲大廳 - 參考 遊戲大廳/1718609329_4.png.jpeg) ======
+    const LOBBY_ZOOM = 1.7;
+    let lobbyCamX = 0, lobbyCamY = 0;
+
     function drawLobby(ts) {
       const tSec = ts / 1000;
       const W = mapCanvas.width, H = mapCanvas.height;
-      const LT = 48; // 24x16 grid
+      const LT = 48; // 24x16 grid (1152x768)
+      const viewW = W / LOBBY_ZOOM;
+      const viewH = H / LOBBY_ZOOM;
+      const targetCamX = Math.max(0, Math.min(24 * LT - viewW, lobbyX * LT + LT / 2 - viewW / 2));
+      const targetCamY = Math.max(0, Math.min(16 * LT - viewH, lobbyY * LT + LT / 2 - viewH / 2));
+      lobbyCamX += (targetCamX - lobbyCamX) * 0.22;
+      lobbyCamY += (targetCamY - lobbyCamY) * 0.22;
+
       mctx.clearRect(0, 0, W, H);
+      mctx.save();
+      mctx.scale(LOBBY_ZOOM, LOBBY_ZOOM);
+      mctx.translate(-lobbyCamX, -lobbyCamY);
 
       // 1. Cream checkered Pokemon Center floor
       for (let y = 0; y < 16; y++) {
@@ -1857,6 +1870,7 @@
         drawPlayerSprite(mctx, lobbyX * LT + LT / 2, lobbyY * LT + LT / 2, 44, lobbyDir, lobbyFrame);
       }
       mctx.textAlign = 'left';
+      mctx.restore();
     }
 
     const MAP1_HOUSES = [
@@ -2990,8 +3004,10 @@
     mapCanvas.addEventListener('click', (e) => {
       if (currentMode !== 'lobby') return;
       const rect = mapCanvas.getBoundingClientRect();
-      const cx = (e.clientX - rect.left) * (mapCanvas.width / rect.width);
-      const cy = (e.clientY - rect.top) * (mapCanvas.height / rect.height);
+      const rawX = (e.clientX - rect.left) * (mapCanvas.width / rect.width);
+      const rawY = (e.clientY - rect.top) * (mapCanvas.height / rect.height);
+      const cx = lobbyCamX + rawX / LOBBY_ZOOM;
+      const cy = lobbyCamY + rawY / LOBBY_ZOOM;
       const LT = 48;
       if (cx >= 2.8 * LT && cx <= 6.2 * LT && cy >= 2.0 * LT && cy <= 5.0 * LT) {
         openDailyTasksModal();
