@@ -1063,7 +1063,7 @@
       requestAnimationFrame(renderLoop);
     }
 
-    async function showLoginList() {
+    window.showLoginList = async function showLoginList() {
       document.getElementById('login-overlay').classList.remove('hidden');
       const data = await api('/api/auth/quick-list');
       const el = document.getElementById('student-list');
