@@ -2839,6 +2839,108 @@ async def finish_pk_match(req: PkFinishReq):
     return {"ok": True, "rewards": results, "updated_students": updated_students}
 
 
+# ====== 3-Team Go-Style Territory Capture Game ======
+TERRITORY_GROUPS = [
+    {"id": 1, "name": "第一組・烈焰紅城", "color": "#ef4444", "bg": "rgba(239,68,68,0.22)", "castle": [0, 0], "seats": [3, 6, 11, 1, 13]},
+    {"id": 2, "name": "第二組・蒼藍水城", "color": "#38bdf8", "bg": "rgba(56,189,248,0.22)", "castle": [0, 6], "seats": [9, 12, 8, 4, 14]},
+    {"id": 3, "name": "第三組・翡翠綠城", "color": "#22c55e", "bg": "rgba(34,197,94,0.22)", "castle": [6, 3], "seats": [7, 5, 10, 2]},
+]
+
+
+@app.get("/api/territory/setup")
+async def get_territory_setup():
+    conn = get_conn()
+    rows = conn.execute("SELECT id, seat_no, name, pet_id, pet_exp FROM students WHERE seat_no <= 14 ORDER BY seat_no ASC").fetchall()
+    conn.close()
+    by_seat = {}
+    for r in rows:
+        pid = r["pet_id"] or "flame_fox"
+        lv = compute_level_from_exp(r["pet_exp"], pid)
+        evo = get_pet_evolution(pid, lv)
+        by_seat[r["seat_no"]] = {
+            "id": r["id"],
+            "seat_no": r["seat_no"],
+            "name": r["name"],
+            "pet_sprite": evo["sprite"],
+            "pet_level": lv,
+        }
+    teams = []
+    for g in TERRITORY_GROUPS:
+        teams.append({
+            **g,
+            "members": [by_seat[s] for s in g["seats"] if s in by_seat],
+        })
+    lessons = [
+        {
+            "id": s["id"],
+            "subject": s.get("subject", "國語"),
+            "map_id": s.get("map_id", 1),
+            "lesson": s.get("lesson", s["id"]),
+            "title": s.get("title", ""),
+        }
+        for s in get_merged_stages()
+        if s.get("subject") in ("國語", "數學")
+    ]
+    return {"teams": teams, "lessons": lessons, "board_size": 7}
+
+
+@app.get("/api/territory/question")
+async def get_territory_question(stage_id: str = "ALL"):
+    stages = [s for s in get_merged_stages() if s.get("subject") in ("國語", "數學")]
+    if stage_id in ("國語", "數學"):
+        pool_stages = [s for s in stages if s.get("subject") == stage_id]
+    elif stage_id != "ALL":
+        pool_stages = [s for s in stages if s["id"] == stage_id]
+    else:
+        pool_stages = stages
+    pool = []
+    for st in pool_stages:
+        for q in st.get("questions", []):
+            pool.append((st, q))
+    if not pool:
+        raise HTTPException(status_code=404, detail="找不到題目")
+    st, q = secrets.choice(pool)
+    return {
+        "stage_title": f"{st.get('subject', '')}・{st.get('lesson', '')}",
+        "q": q["q"],
+        "options": q["options"],
+        "ans": q["ans"],
+        "exp": q.get("exp", ""),
+    }
+
+
+class TerritoryRewardReq(BaseModel):
+    scores: dict[str, int]  # team_id ("1","2","3") -> tile count
+
+
+@app.post("/api/territory/reward")
+async def reward_territory_game(req: TerritoryRewardReq):
+    ranked = sorted(TERRITORY_GROUPS, key=lambda g: req.scores.get(str(g["id"]), 0), reverse=True)
+    gold_tiers = [30, 15, 10]
+    exp_tiers = [40, 20, 15]
+    conn = get_conn()
+    rewards = []
+    for idx, g in enumerate(ranked):
+        bg = gold_tiers[idx]
+        be = exp_tiers[idx]
+        for seat_no in g["seats"]:
+            row = conn.execute("SELECT * FROM students WHERE seat_no = ?", (seat_no,)).fetchone()
+            if not row or not row["pet_id"]:
+                continue
+            max_lv = get_pet_max_level(row["pet_id"])
+            new_exp = min(LEVEL_EXP_TABLE[max_lv] + 200, row["pet_exp"] + be)
+            pet_exps = get_pet_exps(row)
+            pet_exps[row["pet_id"]] = new_exp
+            conn.execute(
+                "UPDATE students SET gold = ?, pet_exp = ?, pet_exps_json = ? WHERE id = ?",
+                (row["gold"] + bg, new_exp, json.dumps(pet_exps), row["id"]),
+            )
+        rewards.append({"team_id": g["id"], "name": g["name"], "tiles": req.scores.get(str(g["id"]), 0), "gold": bg, "exp": be})
+    conn.commit()
+    conn.close()
+    return {"ok": True, "rewards": rewards}
+
+
 # ====== Teacher-Assigned Daily Tasks ======
 class DailyTaskCreateReq(BaseModel):
     title: str
