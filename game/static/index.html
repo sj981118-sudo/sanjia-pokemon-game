@@ -500,43 +500,53 @@
     </div>
   </div>
 
-  <!-- 3-Team Go-Style Territory Capture Game Modal -->
+  <!-- 3-Team Hexagonal Kingdom Territory Capture Game Modal (Kahoot Kingdom Style) -->
   <div id="territory-overlay" class="overlay hidden" style="z-index:86;">
-    <div class="card" style="max-width:1120px;width:96vw;max-height:94vh;overflow-y:auto;">
-      <div class="card-header" style="flex-wrap:wrap;gap:8px;">
-        <h2 style="margin:0;">🏰 三甲三隊領地爭奪戰（答題佔格・圍棋包圍吃子）</h2>
+    <div style="width:97vw;max-width:1220px;max-height:94vh;overflow-y:auto;border-radius:20px;border:4px solid #3f6212;background:radial-gradient(circle at 48% 45%, #a3e635 0%, #84cc16 48%, #65a30d 100%);padding:14px;box-shadow:0 24px 70px rgba(0,0,0,0.75);position:relative;color:#fff;">
+      <!-- Top Bar -->
+      <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px;">
+        <div style="background:rgba(20,83,45,0.88);border:2px solid #bef264;border-radius:999px;padding:6px 16px;font-weight:900;font-size:16px;color:#fef08a;">
+          🏰 三甲領地爭奪戰（六角圍棋攻城）
+        </div>
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-          <select id="terr-lesson-select" style="background:#0f172a;color:#f8fafc;border:1px solid #475569;border-radius:8px;padding:6px 10px;font-size:13px;font-weight:700;">
+          <select id="terr-lesson-select" style="background:rgba(15,23,42,0.88);color:#f8fafc;border:2px solid #bef264;border-radius:10px;padding:6px 10px;font-size:13px;font-weight:700;">
             <option value="ALL">📚 全部國數題庫隨機</option>
             <option value="國語">📖 國語全部隨機</option>
             <option value="數學">📐 數學全部隨機</option>
           </select>
-          <button onclick="resetTerritoryGame()" style="background:#475569;color:#fff;padding:6px 12px;border-radius:8px;font-size:12px;font-weight:800;">🔄 重開一局</button>
-          <button onclick="finishTerritoryGame()" style="background:#eab308;color:#0f172a;padding:6px 12px;border-radius:8px;font-size:12px;font-weight:900;">🏆 結算頒獎</button>
+          <button onclick="resetTerritoryGame()" style="background:#334155;color:#fff;padding:7px 12px;border-radius:10px;font-size:12px;font-weight:800;">🔄 重開一局</button>
+          <button onclick="finishTerritoryGame()" style="background:#facc15;color:#0f172a;padding:7px 14px;border-radius:10px;font-size:12px;font-weight:900;">🏆 結算頒獎</button>
           <button class="close-btn" onclick="closeTerritoryModal()">✕ 關閉</button>
         </div>
       </div>
 
-      <!-- 3 Team Scoreboard Cards -->
-      <div id="terr-teams-bar" style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px;"></div>
+      <!-- Main Arena: Left Team Rosters | Center Hex Meadow Map | Right Floating Quiz Card -->
+      <div style="display:grid;grid-template-columns:230px minmax(360px,1fr) 310px;gap:12px;align-items:start;">
+        <!-- Left: 3 Team Shield Roster Cards -->
+        <div id="terr-teams-bar" style="display:flex;flex-direction:column;gap:10px;"></div>
 
-      <!-- Main Split: 7x7 Go Territory Board + Question Panel -->
-      <div style="display:grid;grid-template-columns:minmax(310px,1.05fr) minmax(300px,1fr);gap:14px;align-items:start;">
-        <div style="background:#0f172a;border:2px solid #334155;border-radius:14px;padding:12px;text-align:center;">
-          <div id="terr-board-hint" style="font-size:13px;font-weight:800;color:#fde047;margin-bottom:8px;">點擊各隊「🎲 隨機出題」開始爭奪領地！</div>
-          <div id="terr-board" style="display:grid;grid-template-columns:repeat(7,1fr);gap:5px;max-width:410px;margin:0 auto;"></div>
-          <div style="font-size:11px;color:#94a3b8;margin-top:8px;">💡 規則：答對可佔領任意非城堡格（含敵方格子）；將敵方棋子上下左右包圍即可一併佔領！</div>
-        </div>
-        <div id="terr-q-panel" style="background:#0f172a;border:2px solid #334155;border-radius:14px;padding:14px;">
-          <div id="terr-q-header" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:8px;flex-wrap:wrap;">
-            <span id="terr-q-team" style="font-weight:900;font-size:15px;color:#facc15;">準備就緒</span>
-            <span id="terr-q-challenger" style="font-size:13px;color:#38bdf8;font-weight:800;"></span>
+        <!-- Center: Hexagonal Meadow Map Canvas -->
+        <div style="text-align:center;position:relative;">
+          <div id="terr-board-hint" style="display:inline-block;background:rgba(15,23,42,0.82);border:2px solid #fde047;border-radius:999px;padding:5px 16px;font-size:13px;font-weight:900;color:#fde047;margin-bottom:6px;">點擊左側隊伍「🎲 隨機出題」開始！</div>
+          <canvas id="terr-hex-canvas" width="540" height="460" style="display:block;margin:0 auto;max-width:100%;height:auto;cursor:pointer;"></canvas>
+          <div style="display:inline-block;background:rgba(15,23,42,0.72);border-radius:10px;padding:4px 12px;font-size:11px;color:#ecfccb;margin-top:4px;">
+            💡 答對可點擊六角格佔領（含敵方格子）；把敵方圍起來可一併吃下！🏰 城堡不可被搶奪
           </div>
-          <div id="terr-q-meta" style="font-size:12px;color:#94a3b8;margin-bottom:6px;"></div>
-          <div id="terr-q-text" style="font-size:18px;font-weight:800;min-height:66px;background:#1e293b;padding:12px;border-radius:10px;color:#fff;line-height:1.5;margin-bottom:8px;">請點選任一隊伍的「🎲 隨機出題」開始！</div>
-          <div id="terr-q-img" class="q-diagram-box hidden"></div>
-          <div id="terr-q-opts" style="display:grid;grid-template-columns:1fr;gap:8px;margin-bottom:8px;"></div>
-          <div id="terr-q-fb" style="min-height:22px;font-size:14px;font-weight:800;"></div>
+        </div>
+
+        <!-- Right: Kahoot-Style Floating Quiz Card -->
+        <div id="terr-q-panel" style="background:#dbeafe;border:3px solid #1e40af;border-radius:16px;overflow:hidden;box-shadow:0 12px 30px rgba(0,0,0,0.38);color:#0f172a;">
+          <div style="background:#60a5fa;padding:8px 12px;display:flex;justify-content:space-between;align-items:center;color:#fff;font-weight:900;font-size:13px;">
+            <span id="terr-q-team">🧩 Quiz 題目區</span>
+            <span id="terr-q-challenger" style="background:rgba(15,23,42,0.35);padding:2px 8px;border-radius:99px;font-size:12px;"></span>
+          </div>
+          <div style="padding:12px;">
+            <div id="terr-q-meta" style="font-size:11px;color:#1e3a8a;font-weight:800;margin-bottom:6px;"></div>
+            <div id="terr-q-text" style="font-size:16px;font-weight:900;min-height:74px;background:#ffffff;padding:12px;border-radius:10px;color:#0f172a;line-height:1.5;margin-bottom:10px;box-shadow:inset 0 1px 3px rgba(0,0,0,0.12);">請點選左側任一隊伍的「🎲 出題」開始爭奪領地！</div>
+            <div id="terr-q-img" class="q-diagram-box hidden" style="margin-bottom:8px;"></div>
+            <div id="terr-q-opts" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;"></div>
+            <div id="terr-q-fb" style="min-height:22px;font-size:13px;font-weight:900;text-align:center;"></div>
+          </div>
         </div>
       </div>
     </div>
@@ -6421,10 +6431,12 @@
       teams: [],
       board: [], // 7x7 array: 0=empty, 1/2/3=teamId
       castles: {}, // "r,c" -> teamId
+      cellLabels: {}, // "r,c" -> challenger short name
       size: 7,
       turnIdx: 0,
       activeQ: null,
       activeTeamId: null,
+      activeChallengerName: '',
       pendingCaptureTeamId: null,
       lastCapturedKeys: new Set(),
       locked: false,
@@ -6465,16 +6477,18 @@
       });
       terrState.board = b;
       terrState.castles = cMap;
+      terrState.cellLabels = {};
       terrState.turnIdx = 0;
       terrState.activeQ = null;
       terrState.activeTeamId = null;
+      terrState.activeChallengerName = '';
       terrState.pendingCaptureTeamId = null;
       terrState.lastCapturedKeys = new Set();
       terrState.locked = false;
-      document.getElementById('terr-q-team').textContent = '準備就緒';
+      document.getElementById('terr-q-team').textContent = '🧩 Quiz 題目區';
       document.getElementById('terr-q-challenger').textContent = '';
       document.getElementById('terr-q-meta').textContent = '';
-      document.getElementById('terr-q-text').textContent = '請點選第一組的「🎲 隨機出題」開始！';
+      document.getElementById('terr-q-text').textContent = '請點選左側任一隊伍的「🎲 出題」開始爭奪領地！';
       document.getElementById('terr-q-img').classList.add('hidden');
       document.getElementById('terr-q-opts').innerHTML = '';
       document.getElementById('terr-q-fb').textContent = '';
@@ -6491,22 +6505,146 @@
       return counts;
     }
 
+    const HEX_R = 34;
+    function hexCenter(r, c) {
+      const dx = Math.sqrt(3) * HEX_R;
+      const dy = 1.5 * HEX_R;
+      const ox = 80 + (r % 2 === 1 ? dx / 2 : 0);
+      const oy = 68;
+      return [ox + c * dx, oy + r * dy];
+    }
+
+    function drawHexPoly(ctx, cx, cy, rad) {
+      ctx.beginPath();
+      for (let i = 0; i < 6; i++) {
+        const ang = (Math.PI / 180) * (60 * i - 30);
+        const px = cx + rad * Math.cos(ang);
+        const py = cy + rad * Math.sin(ang);
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+    }
+
+    function drawHexCastle(ctx, cx, cy, teamColor) {
+      // Stone watchtower base + battlements + colored shield banner (Kahoot Kingdom style)
+      ctx.fillStyle = 'rgba(0,0,0,0.28)';
+      ctx.beginPath(); ctx.ellipse(cx, cy + 12, 16, 6, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#64748b';
+      ctx.fillRect(cx - 10, cy - 20, 20, 30);
+      ctx.fillStyle = '#94a3b8';
+      ctx.fillRect(cx - 8, cy - 20, 7, 30);
+      // Battlements
+      ctx.fillStyle = '#475569';
+      ctx.fillRect(cx - 12, cy - 25, 6, 6);
+      ctx.fillRect(cx - 3, cy - 25, 6, 6);
+      ctx.fillRect(cx + 6, cy - 25, 6, 6);
+      ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 1.5;
+      ctx.strokeRect(cx - 10, cy - 20, 20, 30);
+      // Team shield banner on tower front
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.arc(cx, cy - 5, 8, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = teamColor;
+      ctx.beginPath(); ctx.arc(cx, cy - 5, 6, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fde047';
+      ctx.fillRect(cx - 2, cy - 7, 4, 4);
+    }
+
+    function drawTerritoryHexBoard() {
+      const canvas = document.getElementById('terr-hex-canvas');
+      if (!canvas) return;
+      const ctx = canvas.getContext('2d');
+      const W = canvas.width, H = canvas.height;
+      ctx.clearRect(0, 0, W, H);
+      const N = terrState.size || 7;
+
+      // Subtle grass patches on meadow
+      ctx.fillStyle = 'rgba(217, 249, 157, 0.22)';
+      [[90, 95, 36], [430, 120, 42], [140, 360, 38], [410, 370, 32]].forEach(([gx, gy, gr]) => {
+        ctx.beginPath(); ctx.ellipse(gx, gy, gr, gr * 0.6, 0.3, 0, Math.PI * 2); ctx.fill();
+      });
+
+      const canClickBoard = !!terrState.pendingCaptureTeamId;
+      for (let r = 0; r < N; r++) {
+        for (let c = 0; c < N; c++) {
+          const [cx, cy] = hexCenter(r, c);
+          const val = terrState.board[r][c];
+          const key = `${r},${c}`;
+          const castleTeam = terrState.castles[key];
+          const tObj = terrState.teams.find(x => x.id === val);
+          const isFlash = terrState.lastCapturedKeys.has(key);
+
+          drawHexPoly(ctx, cx, cy, HEX_R - 1.5);
+          if (tObj) {
+            ctx.fillStyle = tObj.color;
+            ctx.fill();
+            ctx.lineWidth = isFlash ? 3.5 : 2.2;
+            ctx.strokeStyle = isFlash ? '#fef08a' : '#ffffff';
+            ctx.stroke();
+          } else {
+            ctx.fillStyle = canClickBoard ? 'rgba(255,255,255,0.16)' : 'rgba(255,255,255,0.06)';
+            ctx.fill();
+            ctx.lineWidth = canClickBoard ? 1.8 : 1.2;
+            ctx.strokeStyle = canClickBoard ? 'rgba(254,240,138,0.75)' : 'rgba(63,98,18,0.42)';
+            ctx.stroke();
+          }
+        }
+      }
+
+      // Draw castles and student white name pills on top of hexes
+      for (let r = 0; r < N; r++) {
+        for (let c = 0; c < N; c++) {
+          const [cx, cy] = hexCenter(r, c);
+          const key = `${r},${c}`;
+          const val = terrState.board[r][c];
+          const castleTeam = terrState.castles[key];
+          const tObj = terrState.teams.find(x => x.id === val);
+          if (castleTeam && tObj) {
+            drawHexCastle(ctx, cx, cy, tObj.color);
+          } else if (val && terrState.cellLabels[key]) {
+            const lbl = terrState.cellLabels[key];
+            ctx.font = 'bold 11px sans-serif';
+            const tw = Math.min(48, ctx.measureText(lbl).width + 10);
+            ctx.fillStyle = '#ffffff';
+            ctx.fillRect(cx - tw / 2, cy - 8, tw, 16);
+            ctx.strokeStyle = '#334155';
+            ctx.lineWidth = 1;
+            ctx.strokeRect(cx - tw / 2, cy - 8, tw, 16);
+            ctx.fillStyle = '#0f172a';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(lbl, cx, cy);
+          }
+        }
+      }
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'alphabetic';
+    }
+
     function renderTerritoryAll() {
       const scores = countTerritoryScores();
       const teamsBar = document.getElementById('terr-teams-bar');
       const curTurnTeam = terrState.teams[terrState.turnIdx % Math.max(1, terrState.teams.length)];
-      teamsBar.innerHTML = terrState.teams.map((t, idx) => {
+      teamsBar.innerHTML = terrState.teams.map((t) => {
         const isTurn = curTurnTeam && curTurnTeam.id === t.id && !terrState.pendingCaptureTeamId;
         const isCapturing = terrState.pendingCaptureTeamId === t.id;
-        const membersTxt = (t.members || []).map(m => `${m.seat_no}號${m.name}`).join('、');
+        const membersHtml = (t.members || []).map(m =>
+          `<div style="display:flex;align-items:center;gap:6px;padding:3px 6px;border-radius:6px;background:rgba(255,255,255,0.08);font-size:12px;">
+            <span style="background:${t.color};color:${t.id === 3 ? '#0f172a' : '#fff'};border-radius:99px;padding:0 6px;font-size:10px;font-weight:900;">${m.seat_no}號</span>
+            <span style="font-weight:700;color:#fff;">${m.name}</span>
+          </div>`
+        ).join('');
         return `
-          <div style="background:${isCapturing ? t.bg : '#0f172a'};border:2px solid ${isCapturing || isTurn ? t.color : '#334155'};border-radius:12px;padding:10px;">
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
-              <div style="font-weight:900;color:${t.color};font-size:15px;">🏰 ${t.name}</div>
-              <div style="font-size:16px;font-weight:900;color:#fde047;">${scores[t.id] || 0} 格</div>
+          <div style="background:rgba(15,23,42,0.82);border:3px solid ${isCapturing || isTurn ? '#fde047' : t.color};border-radius:14px;padding:8px 10px;box-shadow:0 6px 18px rgba(0,0,0,0.35);">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
+              <div style="display:flex;align-items:center;gap:6px;">
+                <span style="display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:6px;background:${t.color};border:2px solid #fff;font-size:13px;">🏰</span>
+                <span style="font-weight:900;color:#fff;font-size:13px;">${t.name}</span>
+              </div>
+              <span style="font-size:14px;font-weight:900;color:#fde047;">${scores[t.id] || 0} 格</span>
             </div>
-            <div style="font-size:11px;color:#cbd5e1;margin:4px 0 8px;line-height:1.4;">${membersTxt}</div>
-            <button onclick="askTerritoryQuestion(${t.id})" ${terrState.pendingCaptureTeamId ? 'disabled' : ''} style="width:100%;padding:7px 10px;border-radius:8px;font-weight:900;font-size:13px;background:${t.color};color:${t.id === 2 || t.id === 3 ? '#0f172a' : '#fff'};opacity:${terrState.pendingCaptureTeamId ? 0.5 : 1};">
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-bottom:7px;">${membersHtml}</div>
+            <button onclick="askTerritoryQuestion(${t.id})" ${terrState.pendingCaptureTeamId ? 'disabled' : ''} style="width:100%;padding:6px 8px;border-radius:8px;font-weight:900;font-size:12px;background:${t.color};color:${t.id === 3 ? '#0f172a' : '#fff'};opacity:${terrState.pendingCaptureTeamId ? 0.5 : 1};">
               ${isTurn ? '👉 ' : ''}🎲 隨機出題
             </button>
           </div>
@@ -6516,36 +6654,13 @@
       const hint = document.getElementById('terr-board-hint');
       if (terrState.pendingCaptureTeamId) {
         const pt = terrState.teams.find(x => x.id === terrState.pendingCaptureTeamId);
-        hint.style.color = pt ? pt.color : '#fde047';
-        hint.textContent = `🎯 請【${pt ? pt.name : ''}】點選地圖上任一非城堡格子來佔領！`;
+        hint.style.color = '#fde047';
+        hint.textContent = `🎯 請【${pt ? pt.name : ''}】點擊六角地圖任一非城堡格佔領！`;
       } else {
         hint.style.color = '#fde047';
-        hint.textContent = curTurnTeam ? `輪到【${curTurnTeam.name}】出題作答！` : '點擊「🎲 隨機出題」開始！';
+        hint.textContent = curTurnTeam ? `輪到【${curTurnTeam.name}】出題作答！` : '點擊左側「🎲 隨機出題」開始！';
       }
-
-      const boardEl = document.getElementById('terr-board');
-      const N = terrState.size || 7;
-      let html = '';
-      for (let r = 0; r < N; r++) {
-        for (let c = 0; c < N; c++) {
-          const val = terrState.board[r][c];
-          const key = `${r},${c}`;
-          const castleTeam = terrState.castles[key];
-          const tObj = terrState.teams.find(x => x.id === val);
-          const isFlash = terrState.lastCapturedKeys.has(key);
-          const canClick = !!terrState.pendingCaptureTeamId && !castleTeam;
-          const bg = tObj ? tObj.color : '#1e293b';
-          const border = isFlash ? '#fde047' : (canClick ? 'rgba(250,204,21,0.75)' : '#334155');
-          const content = castleTeam ? '🏰' : (val ? '🚩' : '');
-          html += `
-            <button onclick="claimTerritoryCell(${r},${c})" ${canClick ? '' : 'disabled'}
-              style="aspect-ratio:1/1;border-radius:8px;border:2px solid ${border};background:${bg};color:#fff;font-size:${castleTeam ? '20px' : '15px'};font-weight:900;display:flex;align-items:center;justify-content:center;cursor:${canClick ? 'pointer' : 'default'};box-shadow:${isFlash ? '0 0 12px #fde047' : 'none'};opacity:${val ? 1 : 0.88};">
-              ${content}
-            </button>
-          `;
-        }
-      }
-      boardEl.innerHTML = html;
+      drawTerritoryHexBoard();
     }
 
     window.askTerritoryQuestion = async (teamId) => {
@@ -6559,9 +6674,9 @@
         terrState.activeTeamId = teamId;
         const members = (tObj && tObj.members) || [];
         const challenger = members.length ? members[Math.floor(Math.random() * members.length)] : null;
-        document.getElementById('terr-q-team').style.color = tObj ? tObj.color : '#facc15';
+        terrState.activeChallengerName = challenger ? challenger.name : (tObj ? tObj.name : '');
         document.getElementById('terr-q-team').textContent = `🏰 ${tObj ? tObj.name : ''}`;
-        document.getElementById('terr-q-challenger').textContent = challenger ? `🎯 挑戰者：${challenger.seat_no}號 ${challenger.name}` : '';
+        document.getElementById('terr-q-challenger').textContent = challenger ? `🎯 ${challenger.seat_no}號 ${challenger.name}` : '';
         document.getElementById('terr-q-meta').textContent = q.stage_title || '';
         document.getElementById('terr-q-text').innerHTML = renderQuestionWithZhuyin(q.q);
         const imgBox = document.getElementById('terr-q-img');
@@ -6572,10 +6687,12 @@
         }
         const optsEl = document.getElementById('terr-q-opts');
         optsEl.innerHTML = '';
-        ['A', 'B', 'C', 'D'].forEach((lbl, idx) => {
+        const kColors = ['#dc2626', '#2563eb', '#ca8a04', '#16a34a'];
+        const kShapes = ['▲', '◆', '●', '■'];
+        q.options.forEach((optTxt, idx) => {
           const btn = document.createElement('button');
-          btn.className = `ans-btn ans-${idx}`;
-          btn.textContent = `${lbl}. ${q.options[idx]}`;
+          btn.style.cssText = `background:${kColors[idx]};color:#fff;border:none;border-radius:10px;padding:10px 8px;font-weight:900;font-size:13px;text-align:left;cursor:pointer;box-shadow:0 3px 0 rgba(0,0,0,0.25);`;
+          btn.textContent = `${kShapes[idx]} ${optTxt}`;
           btn.onclick = () => submitTerritoryAnswer(idx);
           optsEl.appendChild(btn);
         });
@@ -6594,20 +6711,31 @@
       const fb = document.getElementById('terr-q-fb');
       if (idx === q.ans) {
         terrState.pendingCaptureTeamId = terrState.activeTeamId;
-        fb.style.color = '#4ade80';
-        fb.textContent = '✅ 答對了！請點擊左側地圖任一非城堡格子來佔領！';
+        fb.style.color = '#15803d';
+        fb.textContent = '✅ 答對了！請點擊中央六角格來佔領領地！';
         renderTerritoryAll();
       } else {
-        fb.style.color = '#f87171';
-        fb.textContent = `❌ 答錯了！正確答案是 ${['A','B','C','D'][q.ans]}。輪到下一組！`;
+        fb.style.color = '#dc2626';
+        fb.textContent = `❌ 答錯了！正確答案是 ${q.options[q.ans]}。輪到下一組！`;
         terrState.activeQ = null;
         terrState.turnIdx = (terrState.turnIdx + 1) % Math.max(1, terrState.teams.length);
         renderTerritoryAll();
       }
     };
 
+    function getHexNeighbors(r, c, size) {
+      const dirs = (r % 2 === 1)
+        ? [[-1, 0], [-1, 1], [0, -1], [0, 1], [1, 0], [1, 1]]
+        : [[-1, -1], [-1, 0], [0, -1], [0, 1], [1, -1], [1, 0]];
+      const out = [];
+      for (const [dr, dc] of dirs) {
+        const nr = r + dr, nc = c + dc;
+        if (nr >= 0 && nr < size && nc >= 0 && nc < size) out.push([nr, nc]);
+      }
+      return out;
+    }
+
     function applyGoCaptures(board, castles, size, attackerId) {
-      const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
       const captured = [];
 
       // 1. Capture enemy connected groups that have 0 liberties (and contain no castle)
@@ -6625,9 +6753,7 @@
             const [cr, cc] = queue.shift();
             comp.push([cr, cc]);
             if (castles[`${cr},${cc}`] === owner) hasCastle = true;
-            for (const [dr, dc] of dirs) {
-              const nr = cr + dr, nc = cc + dc;
-              if (nr < 0 || nr >= size || nc < 0 || nc >= size) continue;
+            for (const [nr, nc] of getHexNeighbors(cr, cc, size)) {
               const nv = board[nr][nc];
               if (nv === 0) hasLiberty = true;
               else if (nv === owner && !visited[nr][nc]) {
@@ -6657,9 +6783,7 @@
           while (queue.length) {
             const [cr, cc] = queue.shift();
             comp.push([cr, cc]);
-            for (const [dr, dc] of dirs) {
-              const nr = cr + dr, nc = cc + dc;
-              if (nr < 0 || nr >= size || nc < 0 || nc >= size) continue;
+            for (const [nr, nc] of getHexNeighbors(cr, cc, size)) {
               const nv = board[nr][nc];
               if (nv === 0 && !visEmpty[nr][nc]) {
                 visEmpty[nr][nc] = true;
@@ -6680,21 +6804,44 @@
       return captured;
     }
 
+    document.getElementById('terr-hex-canvas').addEventListener('click', (e) => {
+      if (!terrState.pendingCaptureTeamId) return;
+      const canvas = document.getElementById('terr-hex-canvas');
+      const rect = canvas.getBoundingClientRect();
+      const x = (e.clientX - rect.left) * (canvas.width / rect.width);
+      const y = (e.clientY - rect.top) * (canvas.height / rect.height);
+      const N = terrState.size || 7;
+      let best = null, bestD = HEX_R * 0.95;
+      for (let r = 0; r < N; r++) {
+        for (let c = 0; c < N; c++) {
+          const [cx, cy] = hexCenter(r, c);
+          const d = Math.hypot(x - cx, y - cy);
+          if (d < bestD) { bestD = d; best = [r, c]; }
+        }
+      }
+      if (best) claimTerritoryCell(best[0], best[1]);
+    });
+
     window.claimTerritoryCell = (r, c) => {
       const teamId = terrState.pendingCaptureTeamId;
       if (!teamId || terrState.castles[`${r},${c}`]) return;
       terrState.board[r][c] = teamId;
+      const label = terrState.activeChallengerName || '';
+      if (label) terrState.cellLabels[`${r},${c}`] = label;
       const enclosed = applyGoCaptures(terrState.board, terrState.castles, terrState.size, teamId);
       const flashSet = new Set([`${r},${c}`]);
-      enclosed.forEach(([er, ec]) => flashSet.add(`${er},${ec}`));
+      enclosed.forEach(([er, ec]) => {
+        flashSet.add(`${er},${ec}`);
+        if (label) terrState.cellLabels[`${er},${ec}`] = label;
+      });
       terrState.lastCapturedKeys = flashSet;
 
       const tObj = terrState.teams.find(x => x.id === teamId);
       const fb = document.getElementById('terr-q-fb');
-      fb.style.color = '#fde047';
+      fb.style.color = '#b45309';
       fb.textContent = enclosed.length > 0
-        ? `🔥 【${tObj ? tObj.name : ''}】佔領格子並成功圍棋包圍，一併吃下 ${enclosed.length} 格！`
-        : `🚩 【${tObj ? tObj.name : ''}】成功佔領 (${r + 1}, ${c + 1})！輪到下一組！`;
+        ? `🔥 【${tObj ? tObj.name : ''}】佔領並圍棋包圍，一併吃下 ${enclosed.length} 格！`
+        : `🚩 【${tObj ? tObj.name : ''}】成功佔領！輪到下一組！`;
 
       terrState.pendingCaptureTeamId = null;
       terrState.activeQ = null;
