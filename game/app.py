@@ -1124,6 +1124,111 @@ async def buy_item(req: BuyReq):
     return {"student": serialize_student(updated), "bought": item}
 
 
+GACHA_COST = 30
+GACHA_MIN_CORRECT = 200
+# Weights in 0.001% units (100001 total)
+GACHA_POOL = [
+    {"id": "poke_ball",     "kind": "ball", "ball_id": "poke_ball",   "label": "🔴 一般球 ×1",       "weight": 80000, "pct": "80%"},
+    {"id": "great_ball",    "kind": "ball", "ball_id": "great_ball",  "label": "🔵 菁英球 ×1",       "weight": 3000,  "pct": "3%"},
+    {"id": "master_ball",   "kind": "ball", "ball_id": "master_ball", "label": "🟣 大師球 ×1",       "weight": 800,   "pct": "0.8%"},
+    {"id": "gold_50",       "kind": "gold", "amount": 50,             "label": "🪙 50 金幣",          "weight": 10000, "pct": "10%"},
+    {"id": "item_common",   "kind": "item_rarity", "rarity": "普通",  "label": "🎁 普通道具",         "weight": 1000,  "pct": "1%"},
+    {"id": "item_rare",     "kind": "item_rarity", "rarity": "稀有",  "label": "💎 稀有道具",         "weight": 600,   "pct": "0.6%"},
+    {"id": "item_epic",     "kind": "item_rarity", "rarity": "史詩",  "label": "⚡ 史詩道具",         "weight": 400,   "pct": "0.4%"},
+    {"id": "item_legend",   "kind": "item_rarity", "rarity": "傳說",  "label": "👑 傳說道具",         "weight": 200,   "pct": "0.2%"},
+    {"id": "costume_mecha", "kind": "item_id", "item_id": "costume_mecha", "label": "🤖 機甲戰神裝甲", "weight": 1,   "pct": "0.001%"},
+    {"id": "gold_100",      "kind": "gold", "amount": 100,            "label": "💰 100 金幣",         "weight": 3000,  "pct": "3%"},
+    {"id": "gold_120",      "kind": "gold", "amount": 120,            "label": "💎 120 金幣",         "weight": 1000,  "pct": "1%"},
+]
+GACHA_TOTAL_WEIGHT = sum(x["weight"] for x in GACHA_POOL)
+
+
+def roll_gacha_prize() -> dict:
+    r = secrets.randbelow(GACHA_TOTAL_WEIGHT)
+    acc = 0
+    for entry in GACHA_POOL:
+        acc += entry["weight"]
+        if r < acc:
+            return entry
+    return GACHA_POOL[0]
+
+
+@app.post("/api/gacha/draw")
+async def draw_gacha(req: TokenReq):
+    conn = get_conn()
+    row = conn.execute("SELECT * FROM students WHERE token = ?", (req.token,)).fetchone()
+    if not row:
+        conn.close()
+        raise HTTPException(status_code=404, detail="找不到學生")
+    if row["seat_no"] not in (15, 16) and row["total_correct"] < GACHA_MIN_CORRECT:
+        conn.close()
+        raise HTTPException(
+            status_code=400,
+            detail=f"需要累積答對 {GACHA_MIN_CORRECT} 題才能抽扭蛋喔！（目前 {row['total_correct']} / {GACHA_MIN_CORRECT} 題）",
+        )
+    if row["gold"] < GACHA_COST:
+        conn.close()
+        raise HTTPException(status_code=400, detail=f"金幣不足！抽一次需要 {GACHA_COST} 金幣。")
+
+    new_gold = row["gold"] - GACHA_COST
+    balls = json.loads(row["balls_json"]) if row["balls_json"] else {"poke_ball": 0, "great_ball": 0, "master_ball": 0}
+    inventory = json.loads(row["inventory_json"])
+    purchased = json.loads(row["purchased_items_json"]) if ("purchased_items_json" in row.keys() and row["purchased_items_json"]) else []
+
+    entry = roll_gacha_prize()
+    prize_info = {"id": entry["id"], "kind": entry["kind"], "label": entry["label"], "pct": entry["pct"], "duplicate_gold": 0}
+
+    if entry["kind"] == "ball":
+        bid = entry["ball_id"]
+        balls[bid] = balls.get(bid, 0) + 1
+        bdef = BALLS[bid]
+        prize_info["name"] = bdef["name"]
+        prize_info["icon"] = bdef["icon"]
+        prize_info["detail"] = f"獲得 {bdef['icon']} {bdef['name']} ×1！"
+    elif entry["kind"] == "gold":
+        amt = entry["amount"]
+        new_gold += amt
+        prize_info["name"] = f"{amt} 金幣"
+        prize_info["icon"] = "💰"
+        prize_info["amount"] = amt
+        prize_info["detail"] = f"恭喜獲得 💰 {amt} 金幣！"
+    else:
+        if entry["kind"] == "item_id":
+            pool = [entry["item_id"]]
+        else:
+            pool = [k for k, v in ITEMS.items() if v.get("rarity") == entry["rarity"]]
+        unowned = [iid for iid in pool if iid not in inventory]
+        chosen_id = secrets.choice(unowned) if unowned else secrets.choice(pool)
+        item = ITEMS[chosen_id]
+        prize_info["item_id"] = chosen_id
+        prize_info["name"] = item["name"]
+        prize_info["icon"] = item["icon"]
+        if chosen_id not in inventory:
+            inventory.append(chosen_id)
+            if chosen_id not in purchased:
+                purchased.append(chosen_id)
+            prize_info["detail"] = f"恭喜獲得 {item['icon']} {item['name']}（{item['rarity']}）！"
+        else:
+            comp = max(35, item["price"] // 2)
+            new_gold += comp
+            prize_info["duplicate_gold"] = comp
+            prize_info["detail"] = f"抽中 {item['icon']} {item['name']}（已擁有），自動折換為 💰 {comp} 金幣！"
+
+    conn.execute(
+        "UPDATE students SET gold = ?, balls_json = ?, inventory_json = ?, purchased_items_json = ? WHERE token = ?",
+        (new_gold, json.dumps(balls), json.dumps(inventory), json.dumps(purchased), req.token),
+    )
+    conn.commit()
+    updated = conn.execute("SELECT * FROM students WHERE token = ?", (req.token,)).fetchone()
+    conn.close()
+    return {
+        "prize": prize_info,
+        "student": serialize_student(updated),
+        "gacha_cost": GACHA_COST,
+        "gacha_min_correct": GACHA_MIN_CORRECT,
+    }
+
+
 # ====== Room Decorations API ======
 @app.post("/api/room/buy")
 async def buy_room_item(req: RoomActionReq):
