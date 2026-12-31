@@ -2841,9 +2841,9 @@ async def finish_pk_match(req: PkFinishReq):
 
 # ====== 3-Team Go-Style Territory Capture Game ======
 TERRITORY_GROUPS = [
-    {"id": 1, "name": "第一組・烈焰紅城", "color": "#ef4444", "bg": "rgba(239,68,68,0.22)", "castle": [0, 0], "seats": [3, 6, 11, 1, 13]},
-    {"id": 2, "name": "第二組・蒼藍水城", "color": "#38bdf8", "bg": "rgba(56,189,248,0.22)", "castle": [0, 6], "seats": [9, 12, 8, 4, 14]},
-    {"id": 3, "name": "第三組・翡翠綠城", "color": "#22c55e", "bg": "rgba(34,197,94,0.22)", "castle": [6, 3], "seats": [7, 5, 10, 2]},
+    {"id": 1, "name": "第一組・烈焰紅城", "color": "#ef4444", "bg": "rgba(239,68,68,0.22)", "castle": [5, 1], "seats": [3, 6, 11, 1, 13]},
+    {"id": 2, "name": "第二組・蒼藍水城", "color": "#2563eb", "bg": "rgba(37,99,235,0.22)", "castle": [1, 5], "seats": [9, 12, 8, 4, 14]},
+    {"id": 3, "name": "第三組・黃金聖城", "color": "#f59e0b", "bg": "rgba(245,158,11,0.22)", "castle": [5, 5], "seats": [7, 5, 10, 2]},
 ]
 
 
