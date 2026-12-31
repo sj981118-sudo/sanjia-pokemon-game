@@ -382,6 +382,7 @@
         <h2 style="margin:0;">🎮 三甲國數奇幻世界</h2>
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
           <button onclick="openPkArenaModal()" style="background:linear-gradient(135deg,#dc2626,#9333ea);color:#fff;padding:6px 12px;border-radius:10px;font-size:12px;font-weight:800;">⚔️ 班級PK擂台</button>
+          <button onclick="openTerritoryModal()" style="background:linear-gradient(135deg,#059669,#0284c7);color:#fff;padding:6px 12px;border-radius:10px;font-size:12px;font-weight:800;">🏰 三隊領地戰</button>
           <button onclick="importSaveCode()" style="background:#0284c7;color:#fff;padding:6px 10px;border-radius:10px;font-size:12px;">📥 匯入存檔碼</button>
           <a href="/teacher" style="color:#facc15;font-weight:800;text-decoration:none;background:#334155;padding:6px 12px;border-radius:10px;">👩‍🏫 coco 老師管理後台</a>
         </div>
@@ -494,6 +495,48 @@
           <button onclick="backToPkSetup(true)" style="background:linear-gradient(135deg,#f59e0b,#ef4444);color:#fff;padding:11px 22px;font-size:15px;font-weight:900;border-radius:12px;">🎲 同組再抽下一對</button>
           <button onclick="backToPkSetup(false)" style="background:#3b82f6;color:#fff;padding:11px 18px;font-size:15px;font-weight:800;border-radius:12px;">🔁 切換組別</button>
           <button onclick="closePkArena()" class="close-btn" style="padding:11px 18px;">關閉</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3-Team Go-Style Territory Capture Game Modal -->
+  <div id="territory-overlay" class="overlay hidden" style="z-index:86;">
+    <div class="card" style="max-width:1120px;width:96vw;max-height:94vh;overflow-y:auto;">
+      <div class="card-header" style="flex-wrap:wrap;gap:8px;">
+        <h2 style="margin:0;">🏰 三甲三隊領地爭奪戰（答題佔格・圍棋包圍吃子）</h2>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+          <select id="terr-lesson-select" style="background:#0f172a;color:#f8fafc;border:1px solid #475569;border-radius:8px;padding:6px 10px;font-size:13px;font-weight:700;">
+            <option value="ALL">📚 全部國數題庫隨機</option>
+            <option value="國語">📖 國語全部隨機</option>
+            <option value="數學">📐 數學全部隨機</option>
+          </select>
+          <button onclick="resetTerritoryGame()" style="background:#475569;color:#fff;padding:6px 12px;border-radius:8px;font-size:12px;font-weight:800;">🔄 重開一局</button>
+          <button onclick="finishTerritoryGame()" style="background:#eab308;color:#0f172a;padding:6px 12px;border-radius:8px;font-size:12px;font-weight:900;">🏆 結算頒獎</button>
+          <button class="close-btn" onclick="closeTerritoryModal()">✕ 關閉</button>
+        </div>
+      </div>
+
+      <!-- 3 Team Scoreboard Cards -->
+      <div id="terr-teams-bar" style="display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:12px;"></div>
+
+      <!-- Main Split: 7x7 Go Territory Board + Question Panel -->
+      <div style="display:grid;grid-template-columns:minmax(310px,1.05fr) minmax(300px,1fr);gap:14px;align-items:start;">
+        <div style="background:#0f172a;border:2px solid #334155;border-radius:14px;padding:12px;text-align:center;">
+          <div id="terr-board-hint" style="font-size:13px;font-weight:800;color:#fde047;margin-bottom:8px;">點擊各隊「🎲 隨機出題」開始爭奪領地！</div>
+          <div id="terr-board" style="display:grid;grid-template-columns:repeat(7,1fr);gap:5px;max-width:410px;margin:0 auto;"></div>
+          <div style="font-size:11px;color:#94a3b8;margin-top:8px;">💡 規則：答對可佔領任意非城堡格（含敵方格子）；將敵方棋子上下左右包圍即可一併佔領！</div>
+        </div>
+        <div id="terr-q-panel" style="background:#0f172a;border:2px solid #334155;border-radius:14px;padding:14px;">
+          <div id="terr-q-header" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:8px;flex-wrap:wrap;">
+            <span id="terr-q-team" style="font-weight:900;font-size:15px;color:#facc15;">準備就緒</span>
+            <span id="terr-q-challenger" style="font-size:13px;color:#38bdf8;font-weight:800;"></span>
+          </div>
+          <div id="terr-q-meta" style="font-size:12px;color:#94a3b8;margin-bottom:6px;"></div>
+          <div id="terr-q-text" style="font-size:18px;font-weight:800;min-height:66px;background:#1e293b;padding:12px;border-radius:10px;color:#fff;line-height:1.5;margin-bottom:8px;">請點選任一隊伍的「🎲 隨機出題」開始！</div>
+          <div id="terr-q-img" class="q-diagram-box hidden"></div>
+          <div id="terr-q-opts" style="display:grid;grid-template-columns:1fr;gap:8px;margin-bottom:8px;"></div>
+          <div id="terr-q-fb" style="min-height:22px;font-size:14px;font-weight:800;"></div>
         </div>
       </div>
     </div>
@@ -6370,6 +6413,305 @@
         fb.style.color = '#f87171';
         fb.textContent = e.message;
         wrongReviewState.locked = false;
+      }
+    };
+
+    // ====== 3-Team Go-Style Territory Capture Game ======
+    let terrState = {
+      teams: [],
+      board: [], // 7x7 array: 0=empty, 1/2/3=teamId
+      castles: {}, // "r,c" -> teamId
+      size: 7,
+      turnIdx: 0,
+      activeQ: null,
+      activeTeamId: null,
+      pendingCaptureTeamId: null,
+      lastCapturedKeys: new Set(),
+      locked: false,
+    };
+
+    window.openTerritoryModal = async () => {
+      document.getElementById('territory-overlay').classList.remove('hidden');
+      if (!terrState.teams.length) {
+        const res = await api('/api/territory/setup');
+        terrState.teams = res.teams || [];
+        terrState.size = res.board_size || 7;
+        const sel = document.getElementById('terr-lesson-select');
+        if (sel && sel.options.length <= 3) {
+          (res.lessons || []).forEach(l => {
+            const opt = document.createElement('option');
+            opt.value = l.id;
+            opt.textContent = `${l.subject}・${l.lesson}（${l.title}）`;
+            sel.appendChild(opt);
+          });
+        }
+      }
+      if (!terrState.board.length) resetTerritoryGame();
+      else renderTerritoryAll();
+    };
+
+    window.closeTerritoryModal = () => {
+      document.getElementById('territory-overlay').classList.add('hidden');
+    };
+
+    window.resetTerritoryGame = () => {
+      const N = terrState.size || 7;
+      const b = Array.from({ length: N }, () => Array(N).fill(0));
+      const cMap = {};
+      terrState.teams.forEach(t => {
+        const [cr, cc] = t.castle;
+        b[cr][cc] = t.id;
+        cMap[`${cr},${cc}`] = t.id;
+      });
+      terrState.board = b;
+      terrState.castles = cMap;
+      terrState.turnIdx = 0;
+      terrState.activeQ = null;
+      terrState.activeTeamId = null;
+      terrState.pendingCaptureTeamId = null;
+      terrState.lastCapturedKeys = new Set();
+      terrState.locked = false;
+      document.getElementById('terr-q-team').textContent = '準備就緒';
+      document.getElementById('terr-q-challenger').textContent = '';
+      document.getElementById('terr-q-meta').textContent = '';
+      document.getElementById('terr-q-text').textContent = '請點選第一組的「🎲 隨機出題」開始！';
+      document.getElementById('terr-q-img').classList.add('hidden');
+      document.getElementById('terr-q-opts').innerHTML = '';
+      document.getElementById('terr-q-fb').textContent = '';
+      renderTerritoryAll();
+    };
+
+    function countTerritoryScores() {
+      const counts = { 1: 0, 2: 0, 3: 0 };
+      for (const row of terrState.board) {
+        for (const v of row) {
+          if (v === 1 || v === 2 || v === 3) counts[v]++;
+        }
+      }
+      return counts;
+    }
+
+    function renderTerritoryAll() {
+      const scores = countTerritoryScores();
+      const teamsBar = document.getElementById('terr-teams-bar');
+      const curTurnTeam = terrState.teams[terrState.turnIdx % Math.max(1, terrState.teams.length)];
+      teamsBar.innerHTML = terrState.teams.map((t, idx) => {
+        const isTurn = curTurnTeam && curTurnTeam.id === t.id && !terrState.pendingCaptureTeamId;
+        const isCapturing = terrState.pendingCaptureTeamId === t.id;
+        const membersTxt = (t.members || []).map(m => `${m.seat_no}號${m.name}`).join('、');
+        return `
+          <div style="background:${isCapturing ? t.bg : '#0f172a'};border:2px solid ${isCapturing || isTurn ? t.color : '#334155'};border-radius:12px;padding:10px;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+              <div style="font-weight:900;color:${t.color};font-size:15px;">🏰 ${t.name}</div>
+              <div style="font-size:16px;font-weight:900;color:#fde047;">${scores[t.id] || 0} 格</div>
+            </div>
+            <div style="font-size:11px;color:#cbd5e1;margin:4px 0 8px;line-height:1.4;">${membersTxt}</div>
+            <button onclick="askTerritoryQuestion(${t.id})" ${terrState.pendingCaptureTeamId ? 'disabled' : ''} style="width:100%;padding:7px 10px;border-radius:8px;font-weight:900;font-size:13px;background:${t.color};color:${t.id === 2 || t.id === 3 ? '#0f172a' : '#fff'};opacity:${terrState.pendingCaptureTeamId ? 0.5 : 1};">
+              ${isTurn ? '👉 ' : ''}🎲 隨機出題
+            </button>
+          </div>
+        `;
+      }).join('');
+
+      const hint = document.getElementById('terr-board-hint');
+      if (terrState.pendingCaptureTeamId) {
+        const pt = terrState.teams.find(x => x.id === terrState.pendingCaptureTeamId);
+        hint.style.color = pt ? pt.color : '#fde047';
+        hint.textContent = `🎯 請【${pt ? pt.name : ''}】點選地圖上任一非城堡格子來佔領！`;
+      } else {
+        hint.style.color = '#fde047';
+        hint.textContent = curTurnTeam ? `輪到【${curTurnTeam.name}】出題作答！` : '點擊「🎲 隨機出題」開始！';
+      }
+
+      const boardEl = document.getElementById('terr-board');
+      const N = terrState.size || 7;
+      let html = '';
+      for (let r = 0; r < N; r++) {
+        for (let c = 0; c < N; c++) {
+          const val = terrState.board[r][c];
+          const key = `${r},${c}`;
+          const castleTeam = terrState.castles[key];
+          const tObj = terrState.teams.find(x => x.id === val);
+          const isFlash = terrState.lastCapturedKeys.has(key);
+          const canClick = !!terrState.pendingCaptureTeamId && !castleTeam;
+          const bg = tObj ? tObj.color : '#1e293b';
+          const border = isFlash ? '#fde047' : (canClick ? 'rgba(250,204,21,0.75)' : '#334155');
+          const content = castleTeam ? '🏰' : (val ? '🚩' : '');
+          html += `
+            <button onclick="claimTerritoryCell(${r},${c})" ${canClick ? '' : 'disabled'}
+              style="aspect-ratio:1/1;border-radius:8px;border:2px solid ${border};background:${bg};color:#fff;font-size:${castleTeam ? '20px' : '15px'};font-weight:900;display:flex;align-items:center;justify-content:center;cursor:${canClick ? 'pointer' : 'default'};box-shadow:${isFlash ? '0 0 12px #fde047' : 'none'};opacity:${val ? 1 : 0.88};">
+              ${content}
+            </button>
+          `;
+        }
+      }
+      boardEl.innerHTML = html;
+    }
+
+    window.askTerritoryQuestion = async (teamId) => {
+      if (terrState.pendingCaptureTeamId || terrState.locked) return;
+      terrState.locked = true;
+      const tObj = terrState.teams.find(x => x.id === teamId);
+      const stageId = (document.getElementById('terr-lesson-select') || {}).value || 'ALL';
+      try {
+        const q = await api(`/api/territory/question?stage_id=${encodeURIComponent(stageId)}`);
+        terrState.activeQ = q;
+        terrState.activeTeamId = teamId;
+        const members = (tObj && tObj.members) || [];
+        const challenger = members.length ? members[Math.floor(Math.random() * members.length)] : null;
+        document.getElementById('terr-q-team').style.color = tObj ? tObj.color : '#facc15';
+        document.getElementById('terr-q-team').textContent = `🏰 ${tObj ? tObj.name : ''}`;
+        document.getElementById('terr-q-challenger').textContent = challenger ? `🎯 挑戰者：${challenger.seat_no}號 ${challenger.name}` : '';
+        document.getElementById('terr-q-meta').textContent = q.stage_title || '';
+        document.getElementById('terr-q-text').innerHTML = renderQuestionWithZhuyin(q.q);
+        const imgBox = document.getElementById('terr-q-img');
+        if (imgBox && window.renderQuestionDiagram) {
+          const svg = window.renderQuestionDiagram(q.q, q.stage_title || '');
+          imgBox.innerHTML = svg;
+          imgBox.classList.toggle('hidden', !svg);
+        }
+        const optsEl = document.getElementById('terr-q-opts');
+        optsEl.innerHTML = '';
+        ['A', 'B', 'C', 'D'].forEach((lbl, idx) => {
+          const btn = document.createElement('button');
+          btn.className = `ans-btn ans-${idx}`;
+          btn.textContent = `${lbl}. ${q.options[idx]}`;
+          btn.onclick = () => submitTerritoryAnswer(idx);
+          optsEl.appendChild(btn);
+        });
+        document.getElementById('terr-q-fb').textContent = '';
+      } catch (e) {
+        alert(e.message || '載入題目失敗');
+      } finally {
+        terrState.locked = false;
+      }
+    };
+
+    window.submitTerritoryAnswer = (idx) => {
+      if (!terrState.activeQ || terrState.pendingCaptureTeamId) return;
+      document.querySelectorAll('#terr-q-opts button').forEach(b => b.disabled = true);
+      const q = terrState.activeQ;
+      const fb = document.getElementById('terr-q-fb');
+      if (idx === q.ans) {
+        terrState.pendingCaptureTeamId = terrState.activeTeamId;
+        fb.style.color = '#4ade80';
+        fb.textContent = '✅ 答對了！請點擊左側地圖任一非城堡格子來佔領！';
+        renderTerritoryAll();
+      } else {
+        fb.style.color = '#f87171';
+        fb.textContent = `❌ 答錯了！正確答案是 ${['A','B','C','D'][q.ans]}。輪到下一組！`;
+        terrState.activeQ = null;
+        terrState.turnIdx = (terrState.turnIdx + 1) % Math.max(1, terrState.teams.length);
+        renderTerritoryAll();
+      }
+    };
+
+    function applyGoCaptures(board, castles, size, attackerId) {
+      const dirs = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+      const captured = [];
+
+      // 1. Capture enemy connected groups that have 0 liberties (and contain no castle)
+      const visited = Array.from({ length: size }, () => Array(size).fill(false));
+      for (let r = 0; r < size; r++) {
+        for (let c = 0; c < size; c++) {
+          const owner = board[r][c];
+          if (owner === 0 || owner === attackerId || visited[r][c]) continue;
+          const queue = [[r, c]];
+          const comp = [];
+          visited[r][c] = true;
+          let hasLiberty = false;
+          let hasCastle = false;
+          while (queue.length) {
+            const [cr, cc] = queue.shift();
+            comp.push([cr, cc]);
+            if (castles[`${cr},${cc}`] === owner) hasCastle = true;
+            for (const [dr, dc] of dirs) {
+              const nr = cr + dr, nc = cc + dc;
+              if (nr < 0 || nr >= size || nc < 0 || nc >= size) continue;
+              const nv = board[nr][nc];
+              if (nv === 0) hasLiberty = true;
+              else if (nv === owner && !visited[nr][nc]) {
+                visited[nr][nc] = true;
+                queue.push([nr, nc]);
+              }
+            }
+          }
+          if (!hasLiberty && !hasCastle) {
+            for (const [cr, cc] of comp) {
+              board[cr][cc] = attackerId;
+              captured.push([cr, cc]);
+            }
+          }
+        }
+      }
+
+      // 2. Capture empty connected regions completely enclosed by attackerId
+      const visEmpty = Array.from({ length: size }, () => Array(size).fill(false));
+      for (let r = 0; r < size; r++) {
+        for (let c = 0; c < size; c++) {
+          if (board[r][c] !== 0 || visEmpty[r][c]) continue;
+          const queue = [[r, c]];
+          const comp = [];
+          visEmpty[r][c] = true;
+          let enclosedByAttacker = true;
+          while (queue.length) {
+            const [cr, cc] = queue.shift();
+            comp.push([cr, cc]);
+            for (const [dr, dc] of dirs) {
+              const nr = cr + dr, nc = cc + dc;
+              if (nr < 0 || nr >= size || nc < 0 || nc >= size) continue;
+              const nv = board[nr][nc];
+              if (nv === 0 && !visEmpty[nr][nc]) {
+                visEmpty[nr][nc] = true;
+                queue.push([nr, nc]);
+              } else if (nv !== 0 && nv !== attackerId) {
+                enclosedByAttacker = false;
+              }
+            }
+          }
+          if (enclosedByAttacker && comp.length < size * size) {
+            for (const [cr, cc] of comp) {
+              board[cr][cc] = attackerId;
+              captured.push([cr, cc]);
+            }
+          }
+        }
+      }
+      return captured;
+    }
+
+    window.claimTerritoryCell = (r, c) => {
+      const teamId = terrState.pendingCaptureTeamId;
+      if (!teamId || terrState.castles[`${r},${c}`]) return;
+      terrState.board[r][c] = teamId;
+      const enclosed = applyGoCaptures(terrState.board, terrState.castles, terrState.size, teamId);
+      const flashSet = new Set([`${r},${c}`]);
+      enclosed.forEach(([er, ec]) => flashSet.add(`${er},${ec}`));
+      terrState.lastCapturedKeys = flashSet;
+
+      const tObj = terrState.teams.find(x => x.id === teamId);
+      const fb = document.getElementById('terr-q-fb');
+      fb.style.color = '#fde047';
+      fb.textContent = enclosed.length > 0
+        ? `🔥 【${tObj ? tObj.name : ''}】佔領格子並成功圍棋包圍，一併吃下 ${enclosed.length} 格！`
+        : `🚩 【${tObj ? tObj.name : ''}】成功佔領 (${r + 1}, ${c + 1})！輪到下一組！`;
+
+      terrState.pendingCaptureTeamId = null;
+      terrState.activeQ = null;
+      terrState.turnIdx = (terrState.turnIdx + 1) % Math.max(1, terrState.teams.length);
+      renderTerritoryAll();
+    };
+
+    window.finishTerritoryGame = async () => {
+      const scores = countTerritoryScores();
+      try {
+        const res = await api('/api/territory/reward', 'POST', { scores });
+        const lines = (res.rewards || []).map((r, i) =>
+          `第 ${i + 1} 名：${r.name}（${r.tiles} 格）→ 全員獲得 +${r.gold} 金幣、+${r.exp} EXP`
+        ).join('\n');
+        alert(`🏆 三隊領地爭奪戰結算完成！\n\n${lines}`);
+      } catch (e) {
+        alert(e.message || '結算失敗');
       }
     };
 
