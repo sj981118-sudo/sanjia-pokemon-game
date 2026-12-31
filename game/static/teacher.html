@@ -111,6 +111,10 @@
         <div class="kpi-label">✅ 全班累積作答題數</div>
         <div class="kpi-val" id="kpi-total-q" style="color:#38bdf8;">-</div>
       </div>
+      <div class="kpi-card" style="border-color:#a855f7;">
+        <div class="kpi-label">⏱️ 全班平均作答速度</div>
+        <div class="kpi-val" id="kpi-avg-speed" style="color:#c084fc;">-</div>
+      </div>
       <div class="kpi-card" style="border-color:#f97316;">
         <div class="kpi-label">🏟️ 進行中道館</div>
         <div class="kpi-val" id="kpi-active-gyms" style="color:#fb923c;">-</div>
@@ -142,7 +146,7 @@
           <thead>
             <tr>
               <th>座號</th><th>姓名</th><th>4位密碼</th><th>寵物與等級</th><th>金幣</th>
-              <th>通關課數</th><th>總答題</th><th>答對率</th><th>操作（老師修改／明細）</th>
+              <th>通關課數</th><th>總答題</th><th>答對率</th><th>平均作答秒數</th><th>操作（老師修改／明細）</th>
             </tr>
           </thead>
           <tbody id="student-table-body"></tbody>
@@ -458,11 +462,15 @@
       const stu14 = (OVERVIEW.students || []).filter(s => s.seat_no <= 14);
       const sumQ = stu14.reduce((a, s) => a + ((s.answer_stats && s.answer_stats.total_q) || 0), 0);
       const sumC = stu14.reduce((a, s) => a + ((s.answer_stats && s.answer_stats.correct_q) || 0), 0);
+      const sumTimedQ = stu14.reduce((a, s) => a + ((s.answer_stats && s.answer_stats.timed_q) || 0), 0);
+      const sumSec = stu14.reduce((a, s) => a + (((s.answer_stats && s.answer_stats.avg_sec != null) ? s.answer_stats.avg_sec * (s.answer_stats.timed_q || 0) : 0)), 0);
       const avgPct = sumQ > 0 ? Math.round(sumC * 100 / sumQ) : 0;
+      const avgSpeedTxt = sumTimedQ > 0 ? `${(sumSec / sumTimedQ).toFixed(1)} 秒` : '-';
       const activeGyms = (OVERVIEW.gyms || []).filter(g => g.status === 'active').length;
       const kpiS = document.getElementById('kpi-students'); if (kpiS) kpiS.textContent = `${stu14.length} 位`;
       const kpiA = document.getElementById('kpi-accuracy'); if (kpiA) kpiA.textContent = `${avgPct}%`;
       const kpiQ = document.getElementById('kpi-total-q'); if (kpiQ) kpiQ.textContent = `${sumQ} 題`;
+      const kpiSpd = document.getElementById('kpi-avg-speed'); if (kpiSpd) kpiSpd.textContent = avgSpeedTxt;
       const kpiG = document.getElementById('kpi-active-gyms'); if (kpiG) kpiG.textContent = `${activeGyms} / ${(OVERVIEW.gyms || []).length} 座`;
 
       // Student Analytics Table
@@ -470,8 +478,9 @@
       tbody.innerHTML = OVERVIEW.students.map(s => {
         const petTxt = s.pet ? `${s.pet.name} (Lv.${s.pet.level})` : '尚未選擇';
         const clears = Object.keys(s.cleared_stages || {}).length;
-        const st = s.answer_stats || { total_q: 0, correct_q: 0 };
+        const st = s.answer_stats || { total_q: 0, correct_q: 0, avg_sec: null, timed_q: 0 };
         const rate = st.total_q > 0 ? Math.round((st.correct_q / st.total_q) * 100) + '%' : '-';
+        const speedCell = st.avg_sec != null ? `<span style="color:#c084fc;font-weight:700;">⏱️ ${Number(st.avg_sec).toFixed(1)} 秒</span>` : '<span style="color:#64748b;">-</span>';
         return `
           <tr>
             <td>${s.seat_no}</td>
@@ -482,6 +491,7 @@
             <td>${clears} / ${CONFIG.stages.length}</td>
             <td>${st.correct_q} / ${st.total_q}</td>
             <td><b>${rate}</b></td>
+            <td>${speedCell}</td>
             <td style="display:flex;gap:6px;flex-wrap:wrap;">
               <button class="btn-primary" onclick="viewAnswers('${s.id}', '${s.name}')">📊 明細</button>
               <button class="btn-green" onclick="openStudentReport('${s.id}')">📑 課綱報告</button>

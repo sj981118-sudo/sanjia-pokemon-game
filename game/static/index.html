@@ -2857,6 +2857,7 @@
         });
 
         document.getElementById('npc-quest-overlay').classList.remove('hidden');
+        activeNpcQuest.qShownAt = performance.now();
         const nc = document.getElementById('nq-canvas');
         nc.getContext('2d').clearRect(0, 0, 64, 64);
         drawNPCSprite(nc.getContext('2d'), npc.sheet, npc.char, 32, 34, 48, 'down', 0);
@@ -2870,11 +2871,13 @@
       document.querySelectorAll('#nq-options button').forEach(b => b.disabled = true);
       const { npc, question } = activeNpcQuest;
       try {
+        const elapsedSec = activeNpcQuest.qShownAt ? Math.round(((performance.now() - activeNpcQuest.qShownAt) / 1000) * 10) / 10 : null;
         const res = await api('/api/npc/quest/complete', 'POST', {
           token: STUDENT.token,
           npc_name: npc.name,
           question_index: question.q_index,
           selected_option: selectedIdx,
+          elapsed_sec: elapsedSec,
         });
         const prevAns = (STUDENT && STUDENT.answered_questions) || [];
         STUDENT = res.student;
@@ -4064,6 +4067,7 @@
     function renderBattleQuestion() {
       const bs = battleState;
       const q = bs.questions[bs.qIndex];
+      bs.qShownAt = performance.now();
       document.getElementById('b-question-meta').textContent =
         `${bs.stage.subject} ${bs.stage.lesson}《${bs.stage.title}》 — 第 ${bs.qIndex + 1} / ${bs.questions.length} 題 ｜ 🏆 已擊敗 ${bs.monstersDefeated} 隻怪獸`;
       document.getElementById('b-question-text').innerHTML = renderQuestionWithZhuyin(q.q);
@@ -4094,7 +4098,8 @@
 
       const bs = battleState;
       const q = bs.questions[bs.qIndex];
-      bs.answers.push({ question_index: q.origIndex, selected_option: selectedIdx });
+      const elapsedSec = bs.qShownAt ? Math.round(((performance.now() - bs.qShownAt) / 1000) * 10) / 10 : null;
+      bs.answers.push({ question_index: q.origIndex, selected_option: selectedIdx, elapsed_sec: elapsedSec });
       const correct = selectedIdx === q.ans;
       const p = STUDENT.pet;
 
@@ -5074,6 +5079,7 @@
 
     function renderGymQuestion(q) {
       currentGymQuestion = q;
+      currentGymQuestion._shownAt = performance.now();
       document.getElementById('g-q-meta').textContent = `${q.subject}・${q.lesson}`;
       document.getElementById('g-q-text').innerHTML = renderQuestionWithZhuyin(q.q);
       const gImgBox = document.getElementById('g-q-img');
@@ -5096,11 +5102,13 @@
     async function submitGymAttack(idx) {
       if (!currentGymQuestion) return;
       document.querySelectorAll('#g-q-options button').forEach(b => b.disabled = true);
+      const elapsedSec = currentGymQuestion._shownAt ? Math.round(((performance.now() - currentGymQuestion._shownAt) / 1000) * 10) / 10 : null;
       const res = await api(`/api/gym/${activeGymId}/attack`, 'POST', {
         token: STUDENT.token,
         question_stage_id: currentGymQuestion.stage_id,
         question_index: currentGymQuestion.question_index,
         selected_option: idx,
+        elapsed_sec: elapsedSec,
       });
       STUDENT = res.student;
       updateHUD();
