@@ -245,7 +245,8 @@ def init_db():
             selected_text TEXT NOT NULL,
             correct_text TEXT NOT NULL,
             is_correct INTEGER NOT NULL,
-            created_at REAL NOT NULL
+            created_at REAL NOT NULL,
+            elapsed_sec REAL
         )
         """
     )
@@ -290,6 +291,11 @@ def init_db():
     conn.commit()
     try:
         cur.execute("ALTER TABLE students ADD COLUMN purchased_items_json TEXT NOT NULL DEFAULT '[]'")
+        conn.commit()
+    except Exception:
+        conn.rollback()
+    try:
+        cur.execute("ALTER TABLE answer_logs ADD COLUMN elapsed_sec REAL")
         conn.commit()
     except Exception:
         conn.rollback()
@@ -590,9 +596,22 @@ class ChestReq(BaseModel):
     chest_id: str
 
 
+def _clamp_elapsed_sec(val: Optional[float]) -> Optional[float]:
+    if val is None:
+        return None
+    try:
+        v = float(val)
+        if v <= 0:
+            return None
+        return round(max(0.2, min(600.0, v)), 1)
+    except Exception:
+        return None
+
+
 class AnswerItem(BaseModel):
     question_index: int
     selected_option: int
+    elapsed_sec: Optional[float] = None
 
 
 class StageCompleteReq(BaseModel):
@@ -610,6 +629,7 @@ class GymAttackReq(BaseModel):
     question_stage_id: str
     question_index: int
     selected_option: int
+    elapsed_sec: Optional[float] = None
 
 
 class CreateStudentReq(BaseModel):
@@ -1250,6 +1270,7 @@ class NpcQuestCompleteReq(BaseModel):
     npc_name: str
     question_index: int
     selected_option: int
+    elapsed_sec: Optional[float] = None
 
 
 @app.get("/api/npc/quest")
@@ -1290,10 +1311,10 @@ async def complete_npc_quest(req: NpcQuestCompleteReq):
     sel_txt = q_obj["options"][req.selected_option] if 0 <= req.selected_option < len(q_obj["options"]) else "?"
     conn.execute(
         """
-        INSERT INTO answer_logs (student_id, student_name, stage_id, stage_title, question_text, selected_text, correct_text, is_correct, created_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+        INSERT INTO answer_logs (student_id, student_name, stage_id, stage_title, question_text, selected_text, correct_text, is_correct, created_at, elapsed_sec)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """,
-        (row["id"], row["name"], "npc_quest", f"NPC任務:{req.npc_name}", q_obj["q"], sel_txt, q_obj["options"][q_obj["ans"]], 1 if is_cor else 0, time.time()),
+        (row["id"], row["name"], "npc_quest", f"NPC任務:{req.npc_name}", q_obj["q"], sel_txt, q_obj["options"][q_obj["ans"]], 1 if is_cor else 0, time.time(), _clamp_elapsed_sec(req.elapsed_sec)),
     )
 
     old_lv = compute_level_from_exp(row["pet_exp"], row["pet_id"])
@@ -1362,10 +1383,10 @@ async def complete_random_encounter(req: EncounterCompleteReq):
             sel_txt = q_obj["options"][a.selected_option] if 0 <= a.selected_option < len(q_obj["options"]) else "?"
             conn.execute(
                 """
-                INSERT INTO answer_logs (student_id, student_name, stage_id, stage_title, question_text, selected_text, correct_text, is_correct, created_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                INSERT INTO answer_logs (student_id, student_name, stage_id, stage_title, question_text, selected_text, correct_text, is_correct, created_at, elapsed_sec)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
-                (row["id"], row["name"], "random", q_obj["subject"], q_obj["q"], sel_txt, q_obj["options"][q_obj["ans"]], is_cor, now_ts),
+                (row["id"], row["name"], "random", q_obj["subject"], q_obj["q"], sel_txt, q_obj["options"][q_obj["ans"]], is_cor, now_ts, _clamp_elapsed_sec(a.elapsed_sec)),
             )
 
     old_lv = compute_level_from_exp(row["pet_exp"], row["pet_id"])
@@ -1443,10 +1464,10 @@ async def complete_stage(req: StageCompleteReq):
             is_cor = 1 if ans_item.selected_option == q_obj["ans"] else 0
             conn.execute(
                 """
-                INSERT INTO answer_logs (student_id, student_name, stage_id, stage_title, question_text, selected_text, correct_text, is_correct, created_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+                INSERT INTO answer_logs (student_id, student_name, stage_id, stage_title, question_text, selected_text, correct_text, is_correct, created_at, elapsed_sec)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
-                (row["id"], row["name"], stage["id"], f"{stage['subject']} {stage['lesson']}", q_obj["q"], sel_txt, cor_txt, is_cor, now_ts),
+                (row["id"], row["name"], stage["id"], f"{stage['subject']} {stage['lesson']}", q_obj["q"], sel_txt, cor_txt, is_cor, now_ts, _clamp_elapsed_sec(ans_item.elapsed_sec)),
             )
 
     old_lv = compute_level_from_exp(row["pet_exp"], row["pet_id"])
@@ -1672,10 +1693,10 @@ async def attack_gym(gym_id: str, req: GymAttackReq):
     sel_txt = q_obj["options"][req.selected_option] if 0 <= req.selected_option < len(q_obj["options"]) else "?"
     conn.execute(
         """
-        INSERT INTO answer_logs (student_id, student_name, stage_id, stage_title, question_text, selected_text, correct_text, is_correct, created_at)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+        INSERT INTO answer_logs (student_id, student_name, stage_id, stage_title, question_text, selected_text, correct_text, is_correct, created_at, elapsed_sec)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         """,
-        (row["id"], row["name"], stage["id"], f"道館:{stage['lesson']}", q_obj["q"], sel_txt, q_obj["options"][q_obj["ans"]], 1 if is_correct else 0, time.time()),
+        (row["id"], row["name"], stage["id"], f"道館:{stage['lesson']}", q_obj["q"], sel_txt, q_obj["options"][q_obj["ans"]], 1 if is_correct else 0, time.time(), _clamp_elapsed_sec(req.elapsed_sec)),
     )
 
     gym_row = conn.execute("SELECT * FROM gyms WHERE id = ?", (gym_id,)).fetchone()
@@ -1872,7 +1893,8 @@ async def teacher_overview(request: Request):
     gyms = conn.execute("SELECT * FROM gyms").fetchall()
     ans_stats = conn.execute(
         """
-        SELECT student_id, COUNT(*) as total_q, SUM(is_correct) as correct_q
+        SELECT student_id, COUNT(*) as total_q, SUM(is_correct) as correct_q,
+               AVG(elapsed_sec) as avg_sec, COUNT(elapsed_sec) as timed_q
         FROM answer_logs
         GROUP BY student_id
         """
@@ -1903,7 +1925,15 @@ async def teacher_overview(request: Request):
     ).fetchall()
     conn.close()
 
-    stat_map = {r["student_id"]: {"total_q": r["total_q"], "correct_q": r["correct_q"] or 0} for r in ans_stats}
+    stat_map = {
+        r["student_id"]: {
+            "total_q": r["total_q"],
+            "correct_q": r["correct_q"] or 0,
+            "avg_sec": round(float(r["avg_sec"]), 1) if r["avg_sec"] is not None else None,
+            "timed_q": r["timed_q"] or 0,
+        }
+        for r in ans_stats
+    }
     stu_unit_map = {}
     for r in stu_unit_rows:
         tot = r["total_q"] or 0
@@ -1933,7 +1963,7 @@ async def teacher_overview(request: Request):
     student_list = []
     for s in students:
         sd = serialize_student(s)
-        sd["answer_stats"] = stat_map.get(s["id"], {"total_q": 0, "correct_q": 0})
+        sd["answer_stats"] = stat_map.get(s["id"], {"total_q": 0, "correct_q": 0, "avg_sec": None, "timed_q": 0})
         sd["unit_stats"] = stu_unit_map.get(s["id"], [])
         student_list.append(sd)
 
