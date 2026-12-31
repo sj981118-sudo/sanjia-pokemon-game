@@ -3406,27 +3406,41 @@
       }
     }
 
+    const VFX_SHEETS = {
+      bluefire: { img: Object.assign(new Image(), { src: '/static/vfx_bluefire.png' }), cols: 8, total: 64 },
+      fire:     { img: Object.assign(new Image(), { src: '/static/vfx_fire.png' }),     cols: 8, total: 64 },
+      freezing: { img: Object.assign(new Image(), { src: '/static/vfx_freezing.png' }), cols: 10, total: 100 },
+      vortex:   { img: Object.assign(new Image(), { src: '/static/vfx_vortex.png' }),   cols: 8, total: 64 },
+      nebula:   { img: Object.assign(new Image(), { src: '/static/vfx_nebula.png' }),   cols: 8, total: 64 },
+      phantom:  { img: Object.assign(new Image(), { src: '/static/vfx_phantom.png' }),  cols: 8, total: 64 },
+    };
+
     function getSkillVfxTheme(petId, fallbackColor) {
       const map = {
-        flame_fox:   { type: 'fireball',  c1: '#dc2626', c2: '#f97316', c3: '#fef08a' }, // red-orange-yellow comet fireball (images.jpeg)
-        groudon:     { type: 'fireball',  c1: '#9333ea', c2: '#ec4899', c3: '#fde047' }, // purple-magenta magma fireball!
-        aqua_turtle: { type: 'whirlpool', c1: '#0284c7', c2: '#38bdf8', c3: '#e0f2fe' }, // spinning water swirl (images.png)
-        ocean_whale: { type: 'whirlpool', c1: '#1d4ed8', c2: '#67e8f9', c3: '#ffffff' },
-        kyogre:      { type: 'whirlpool', c1: '#1e40af', c2: '#22d3ee', c3: '#fde047' },
-        leaf_sprout: { type: 'leaf',      c1: '#16a34a', c2: '#4ade80', c3: '#fef08a' },
-        bug_beetle:  { type: 'slash',     c1: '#84cc16', c2: '#fef08a', c3: '#ffffff' },
-        spark_chu:   { type: 'lightning', c1: '#eab308', c2: '#fde047', c3: '#ffffff' },
-        ice_bird:    { type: 'tornado',   c1: '#0284c7', c2: '#67e8f9', c3: '#ffffff' }, // tornado / frost funnel (images-3.jpeg)
-        lugia:       { type: 'tornado',   c1: '#475569', c2: '#cbd5e1', c3: '#38bdf8' },
-        rock_golem:  { type: 'impact',    c1: '#78350f', c2: '#d97706', c3: '#fde047' },
-        metagross:   { type: 'slash',     c1: '#0284c7', c2: '#38bdf8', c3: '#ffffff' }, // diagonal pixel X-slash (images-4.jpeg)
-        tyranitar:   { type: 'impact',    c1: '#4d7c0f', c2: '#a3e635', c3: '#fde047' },
-        machamp:     { type: 'slash',     c1: '#ef4444', c2: '#f472b6', c3: '#ffffff' }, // triple claw slash (images-4.jpeg)
-        dragonite:   { type: 'dragon',    c1: '#d97706', c2: '#f59e0b', c3: '#fef08a' },
-        salamence:   { type: 'slash',     c1: '#dc2626', c2: '#f43f5e', c3: '#ffffff' },
-        rayquaza:    { type: 'emerald_beam', c1: '#059669', c2: '#34d399', c3: '#facc15' },
-        dialga:      { type: 'spacetime',    c1: '#1d4ed8', c2: '#38bdf8', c3: '#e0f2fe' },
-        arceus:      { type: 'cosmic',       c1: '#eab308', c2: '#a855f7', c3: '#ffffff' },
+        flame_fox:    { type: 'fireball',  sheetKey: 'fire',     c1: '#dc2626', c2: '#f97316', c3: '#fef08a' },
+        groudon:      { type: 'fireball',  sheetKey: 'fire',     c1: '#9333ea', c2: '#ec4899', c3: '#fde047' },
+        char_lizard:  { type: 'fireball',  sheetKey: 'bluefire', c1: '#0284c7', c2: '#38bdf8', c3: '#e0f2fe' },
+        aqua_turtle:  { type: 'whirlpool', sheetKey: 'vortex',   c1: '#0284c7', c2: '#38bdf8', c3: '#e0f2fe' },
+        ocean_whale:  { type: 'whirlpool', sheetKey: 'vortex',   c1: '#1d4ed8', c2: '#67e8f9', c3: '#ffffff' },
+        kyogre:       { type: 'whirlpool', sheetKey: 'vortex',   c1: '#1e40af', c2: '#22d3ee', c3: '#fde047' },
+        gyarados_sea: { type: 'whirlpool', sheetKey: 'vortex',   c1: '#0369a1', c2: '#38bdf8', c3: '#ffffff' },
+        leaf_sprout:  { type: 'leaf',      c1: '#16a34a', c2: '#4ade80', c3: '#fef08a' },
+        bug_beetle:   { type: 'slash',     c1: '#84cc16', c2: '#fef08a', c3: '#ffffff' },
+        spark_chu:    { type: 'lightning', c1: '#eab308', c2: '#fde047', c3: '#ffffff' },
+        ice_bird:     { type: 'tornado',   sheetKey: 'freezing', c1: '#0284c7', c2: '#67e8f9', c3: '#ffffff' },
+        lapras_sea:   { type: 'tornado',   sheetKey: 'freezing', c1: '#0284c7', c2: '#bae6fd', c3: '#ffffff' },
+        lugia:        { type: 'tornado',   c1: '#475569', c2: '#cbd5e1', c3: '#38bdf8' },
+        rock_golem:   { type: 'impact',    c1: '#78350f', c2: '#d97706', c3: '#fde047' },
+        metagross:    { type: 'slash',     sheetKey: 'phantom',  c1: '#0284c7', c2: '#38bdf8', c3: '#ffffff' },
+        tyranitar:    { type: 'impact',    c1: '#4d7c0f', c2: '#a3e635', c3: '#fde047' },
+        machamp:      { type: 'slash',     sheetKey: 'phantom',  c1: '#ef4444', c2: '#f472b6', c3: '#ffffff' },
+        gastly_ghost: { type: 'slash',     sheetKey: 'phantom',  c1: '#7c3aed', c2: '#c084fc', c3: '#ffffff' },
+        dragonite:    { type: 'dragon',    sheetKey: 'bluefire', c1: '#d97706', c2: '#f59e0b', c3: '#fef08a' },
+        salamence:    { type: 'slash',     sheetKey: 'bluefire', c1: '#dc2626', c2: '#f43f5e', c3: '#ffffff' },
+        rayquaza:     { type: 'emerald_beam', c1: '#059669', c2: '#34d399', c3: '#facc15' },
+        dialga:       { type: 'spacetime', sheetKey: 'nebula',   c1: '#1d4ed8', c2: '#38bdf8', c3: '#e0f2fe' },
+        abra_psy:     { type: 'spacetime', sheetKey: 'nebula',   c1: '#9333ea', c2: '#e879f9', c3: '#fef08a' },
+        arceus:       { type: 'cosmic',    sheetKey: 'nebula',   c1: '#eab308', c2: '#a855f7', c3: '#ffffff' },
       };
       return map[petId] || { type: 'fireball', c1: fallbackColor || '#dc2626', c2: '#f97316', c3: '#fef08a' };
     }
@@ -3475,6 +3489,20 @@
             ctx.lineTo(tx + Math.cos(ang) * 320, ty + Math.sin(ang) * 220);
             ctx.stroke();
           }
+          ctx.restore();
+        }
+
+        // Play Free Pixel Effects Pack sprite-sheet animation at target on impact
+        const vfxSheet = theme.sheetKey ? VFX_SHEETS[theme.sheetKey] : null;
+        if (frame >= 10 && vfxSheet && vfxSheet.img.complete && vfxSheet.img.naturalWidth) {
+          const sp = Math.min(0.999, (frame - 10) / (totalFrames - 10));
+          const fIdx = Math.floor(sp * vfxSheet.total);
+          const fx = (fIdx % vfxSheet.cols) * 100;
+          const fy = Math.floor(fIdx / vfxSheet.cols) * 100;
+          const vSize = isCrit ? 240 : 185;
+          ctx.save();
+          ctx.imageSmoothingEnabled = false;
+          ctx.drawImage(vfxSheet.img, fx, fy, 100, 100, tx - vSize / 2, ty - vSize / 2, vSize, vSize);
           ctx.restore();
         }
 
