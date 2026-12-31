@@ -3497,8 +3497,8 @@
           ctx.restore();
         }
 
-        // Play Free Pixel Effects Pack sprite-sheet animation at target on impact (quantized to 32x32 chunky pixel art)
-        const vfxSheet = theme.sheetKey ? VFX_SHEETS[theme.sheetKey] : null;
+        // Play Free Pixel Effects Pack sprite-sheet animation at target on critical hit impact (quantized to 32x32 chunky pixel art)
+        const vfxSheet = (isCrit && theme.sheetKey) ? VFX_SHEETS[theme.sheetKey] : null;
         if (frame >= 10 && vfxSheet && vfxSheet.img.complete && vfxSheet.img.naturalWidth) {
           const sp = Math.min(0.999, (frame - 10) / (totalFrames - 10));
           const fIdx = Math.floor(sp * vfxSheet.total);
