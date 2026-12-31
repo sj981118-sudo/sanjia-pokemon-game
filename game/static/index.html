@@ -1342,6 +1342,14 @@
     midcenturySheet.src = '/static/midcentury_modern_furnitureset.png';
     const messyFurnSheet = new Image();
     messyFurnSheet.src = '/static/Messy_Furniture_16x16.png';
+    const messyBldgSheet = new Image();
+    messyBldgSheet.src = '/static/Messy_Buildings_16x16.png';
+    const messyExtSheet = new Image();
+    messyExtSheet.src = '/static/Messy_Exterior_16x16.png';
+    const messyTerrSheet = new Image();
+    messyTerrSheet.src = '/static/Messy_Terrain_Tiles_16x16.png';
+    const mapDecorSheet = new Image();
+    mapDecorSheet.src = '/static/map_decor_pack.png';
 
     function drawSheetSprite(ctx, img, sx, sy, sw, sh, dx, dy, dw, dh) {
       if (!img.complete || !img.naturalWidth) return false;
@@ -1872,6 +1880,30 @@
       const hh = h.floors === 2 ? 60 : 42;
       const drawY = hy + (h.h * TILE) - hh;
 
+      if ((h.type === 'myhome' || h.type === 'house' || h.type === 'wood') && messyBldgSheet.complete && messyBldgSheet.naturalWidth) {
+        const sx = h.type === 'myhome' ? 0 : (h.type === 'house' ? 128 : 256);
+        ctx.fillStyle = 'rgba(0,0,0,0.22)';
+        ctx.beginPath(); ctx.ellipse(hx + hw / 2, hy + h.h * TILE - 2, hw * 0.56, 8, 0, 0, Math.PI * 2); ctx.fill();
+        drawSheetSprite(ctx, messyBldgSheet, sx, 3, 128, 221, hx - 6, drawY - 16, hw + 12, hh + 20);
+        if (h.type === 'myhome') {
+          const tSec = Date.now() / 1000;
+          for (let k = 0; k < 3; k++) {
+            const drift = ((tSec * 1.4 + k * 0.35) % 1);
+            ctx.fillStyle = `rgba(255,255,255,${(1 - drift) * 0.55})`;
+            ctx.beginPath();
+            ctx.arc(hx + hw - 10 + Math.sin(tSec * 2 + k) * 3, drawY - 18 - drift * 16, 2.5 + drift * 2.5, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+        ctx.font = 'bold 10px sans-serif';
+        const tw = ctx.measureText(h.label).width;
+        ctx.fillStyle = 'rgba(15,23,42,0.88)';
+        ctx.fillRect(hx + hw / 2 - tw / 2 - 4, drawY - 26, tw + 8, 14);
+        ctx.fillStyle = '#fde047';
+        ctx.fillText(h.label, hx + hw / 2 - tw / 2, drawY - 16);
+        return;
+      }
+
       // Ground shadow & stone doorstep apron
       ctx.fillStyle = 'rgba(0,0,0,0.26)';
       ctx.fillRect(hx + 3, drawY + 6, hw, hh);
@@ -2299,6 +2331,28 @@
         mctx.fillStyle = '#fde047';
         mctx.fillText(lbl, px - tw / 2, py - 30);
         mctx.restore();
+      }
+
+      // Map Street & Nature Decorations (Fountains, Benches, Potted Trees, Planters, Autumn Trees)
+      if (activeMapId === 1) {
+        drawSheetSprite(mctx, mapDecorSheet, 135, 45, 45, 45, 16.8 * TILE, 12.6 * TILE, 38, 38); // Plaza fountain
+        drawSheetSprite(mctx, mapDecorSheet, 1, 357, 44, 26, 12.7 * TILE, 13.2 * TILE, 34, 20);  // Bench by center
+        drawSheetSprite(mctx, mapDecorSheet, 1, 357, 44, 26, 10.2 * TILE, 19.6 * TILE, 34, 20);  // Waterfront bench by My House
+        drawSheetSprite(mctx, messyExtSheet, 71, 70, 21, 53, 13.3 * TILE, 12.3 * TILE, 18, 42);  // Potted street tree
+        drawSheetSprite(mctx, messyExtSheet, 71, 70, 21, 53, 22.1 * TILE, 12.3 * TILE, 18, 42);  // Potted tree by shop
+        drawSheetSprite(mctx, messyExtSheet, 1, 9, 30, 22, 7.1 * TILE, 20.1 * TILE, 26, 18);     // Planter box by My House
+        drawSheetSprite(mctx, mapDecorSheet, 90, 45, 23, 44, 22.1 * TILE, 13.4 * TILE, 16, 28);  // Barrel by shop
+        [[3, 4], [15, 3], [29, 3], [32, 19]].forEach(([tx, ty]) => {
+          drawSheetSprite(mctx, mapDecorSheet, 91, 316, 89, 109, tx * TILE - 10, ty * TILE - 18, 48, 56);
+        });
+        [[6, 10], [16, 15], [24, 9], [29, 13]].forEach(([gx, gy]) => {
+          drawSheetSprite(mctx, messyTerrSheet, 68, 66, 23, 28, gx * TILE + 4, gy * TILE + 4, 20, 24);
+        });
+      } else {
+        drawSheetSprite(mctx, mapDecorSheet, 135, 45, 45, 45, 16.8 * TILE, 12.6 * TILE, 38, 38);
+        drawSheetSprite(mctx, mapDecorSheet, 1, 357, 44, 26, 12.7 * TILE, 13.2 * TILE, 34, 20);
+        drawSheetSprite(mctx, mapDecorSheet, 90, 45, 23, 44, 22.1 * TILE, 13.2 * TILE, 16, 28);
+        drawSheetSprite(mctx, messyExtSheet, 1, 9, 30, 22, 6.2 * TILE, 12.2 * TILE, 26, 18);
       }
 
       if (STUDENT) {
