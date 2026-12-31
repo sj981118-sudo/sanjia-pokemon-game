@@ -2839,12 +2839,133 @@ async def finish_pk_match(req: PkFinishReq):
     return {"ok": True, "rewards": results, "updated_students": updated_students}
 
 
-# ====== 3-Team Go-Style Territory Capture Game ======
+# ====== 3-Team Go-Style Territory Capture Game (11x9 Hex Map + Live Tablet Sync) ======
+TERRITORY_ROWS = 9
+TERRITORY_COLS = 11
 TERRITORY_GROUPS = [
-    {"id": 1, "name": "第一組・烈焰紅城", "color": "#ef4444", "bg": "rgba(239,68,68,0.22)", "castle": [5, 1], "seats": [3, 6, 11, 1, 13]},
+    {"id": 1, "name": "第一組・烈焰紅城", "color": "#ef4444", "bg": "rgba(239,68,68,0.22)", "castle": [7, 1], "seats": [3, 6, 11, 1, 13]},
     {"id": 2, "name": "第二組・蒼藍水城", "color": "#2563eb", "bg": "rgba(37,99,235,0.22)", "castle": [1, 5], "seats": [9, 12, 8, 4, 14]},
-    {"id": 3, "name": "第三組・黃金聖城", "color": "#f59e0b", "bg": "rgba(245,158,11,0.22)", "castle": [5, 5], "seats": [7, 5, 10, 2]},
+    {"id": 3, "name": "第三組・黃金聖城", "color": "#f59e0b", "bg": "rgba(245,158,11,0.22)", "castle": [7, 9], "seats": [7, 5, 10, 2]},
 ]
+
+
+def _get_hex_neighbors(r: int, c: int, rows: int, cols: int):
+    dirs = [(-1, 0), (-1, 1), (0, -1), (0, 1), (1, 0), (1, 1)] if (r % 2 == 1) else [(-1, -1), (-1, 0), (0, -1), (0, 1), (1, -1), (1, 0)]
+    out = []
+    for dr, dc in dirs:
+        nr, nc = r + dr, c + dc
+        if 0 <= nr < rows and 0 <= nc < cols:
+            out.append((nr, nc))
+    return out
+
+
+def apply_hex_go_captures(board: list[list[int]], castles: dict[str, int], rows: int, cols: int, attacker_id: int) -> list[tuple[int, int]]:
+    captured = []
+    visited = [[False] * cols for _ in range(rows)]
+    for r in range(rows):
+        for c in range(cols):
+            owner = board[r][c]
+            if owner == 0 or owner == attacker_id or visited[r][c]:
+                continue
+            queue = [(r, c)]
+            comp = []
+            visited[r][c] = True
+            has_liberty = False
+            has_castle = False
+            while queue:
+                cr, cc = queue.pop(0)
+                comp.append((cr, cc))
+                if castles.get(f"{cr},{cc}") == owner:
+                    has_castle = True
+                for nr, nc in _get_hex_neighbors(cr, cc, rows, cols):
+                    nv = board[nr][nc]
+                    if nv == 0:
+                        has_liberty = True
+                    elif nv == owner and not visited[nr][nc]:
+                        visited[nr][nc] = True
+                        queue.append((nr, nc))
+            if not has_liberty and not has_castle:
+                for cr, cc in comp:
+                    board[cr][cc] = attacker_id
+                    captured.append((cr, cc))
+
+    vis_empty = [[False] * cols for _ in range(rows)]
+    for r in range(rows):
+        for c in range(cols):
+            if board[r][c] != 0 or vis_empty[r][c]:
+                continue
+            queue = [(r, c)]
+            comp = []
+            vis_empty[r][c] = True
+            enclosed = True
+            while queue:
+                cr, cc = queue.pop(0)
+                comp.append((cr, cc))
+                for nr, nc in _get_hex_neighbors(cr, cc, rows, cols):
+                    nv = board[nr][nc]
+                    if nv == 0 and not vis_empty[nr][nc]:
+                        vis_empty[nr][nc] = True
+                        queue.append((nr, nc))
+                    elif nv != 0 and nv != attacker_id:
+                        enclosed = False
+            if enclosed and len(comp) < rows * cols:
+                for cr, cc in comp:
+                    board[cr][cc] = attacker_id
+                    captured.append((cr, cc))
+    return captured
+
+
+def _default_territory_state(status: str = "idle", stage_id: str = "ALL", round_id: int = 1) -> dict:
+    board = [[0] * TERRITORY_COLS for _ in range(TERRITORY_ROWS)]
+    castles = {}
+    for g in TERRITORY_GROUPS:
+        cr, cc = g["castle"]
+        board[cr][cc] = g["id"]
+        castles[f"{cr},{cc}"] = g["id"]
+    return {
+        "status": status,
+        "round_id": round_id,
+        "stage_id": stage_id,
+        "rows": TERRITORY_ROWS,
+        "cols": TERRITORY_COLS,
+        "board": board,
+        "castles": castles,
+        "cell_labels": {},
+        "recent_events": [],
+        "version": 1,
+        "updated_at": time.time(),
+    }
+
+
+def _load_territory_state(conn) -> dict:
+    row = conn.execute("SELECT value FROM settings WHERE key = 'territory_live_state_v1'").fetchone()
+    if row and row["value"]:
+        try:
+            st = json.loads(row["value"])
+            if len(st.get("board", [])) == TERRITORY_ROWS and len(st["board"][0]) == TERRITORY_COLS:
+                return st
+        except Exception:
+            pass
+    return _default_territory_state()
+
+
+def _save_territory_state(conn, st: dict):
+    st["updated_at"] = time.time()
+    raw = json.dumps(st, ensure_ascii=False)
+    exists = conn.execute("SELECT key FROM settings WHERE key = 'territory_live_state_v1'").fetchone()
+    if exists:
+        conn.execute("UPDATE settings SET value = ? WHERE key = 'territory_live_state_v1'", (raw,))
+    else:
+        conn.execute("INSERT INTO settings (key, value) VALUES ('territory_live_state_v1', ?)", (raw,))
+
+
+def _count_territory_scores(board: list[list[int]]) -> dict[str, int]:
+    counts = {"1": 0, "2": 0, "3": 0}
+    for row in board:
+        for v in row:
+            if v in (1, 2, 3):
+                counts[str(v)] += 1
+    return counts
 
 
 @app.get("/api/territory/setup")
@@ -2881,7 +3002,110 @@ async def get_territory_setup():
         for s in get_merged_stages()
         if s.get("subject") in ("國語", "數學")
     ]
-    return {"teams": teams, "lessons": lessons, "board_size": 7}
+    return {"teams": teams, "lessons": lessons, "rows": TERRITORY_ROWS, "cols": TERRITORY_COLS}
+
+
+class TerritoryStartReq(BaseModel):
+    stage_id: str = "ALL"
+
+
+class TerritoryClaimReq(BaseModel):
+    token: str
+    r: int
+    c: int
+    round_id: Optional[int] = None
+    team_id: Optional[int] = None
+
+
+@app.get("/api/territory/state")
+async def get_territory_state():
+    conn = get_conn()
+    st = _load_territory_state(conn)
+    conn.close()
+    return {**st, "scores": _count_territory_scores(st["board"])}
+
+
+@app.post("/api/territory/start")
+async def start_territory_game(req: TerritoryStartReq):
+    conn = get_conn()
+    prev = _load_territory_state(conn)
+    new_round = int(prev.get("round_id", 0)) + 1
+    st = _default_territory_state(status="active", stage_id=req.stage_id, round_id=new_round)
+    st["version"] = int(prev.get("version", 0)) + 1
+    _save_territory_state(conn, st)
+    conn.commit()
+    conn.close()
+    return {**st, "scores": _count_territory_scores(st["board"])}
+
+
+@app.post("/api/territory/stop")
+async def stop_territory_game():
+    conn = get_conn()
+    st = _load_territory_state(conn)
+    st["status"] = "idle"
+    st["version"] = int(st.get("version", 0)) + 1
+    _save_territory_state(conn, st)
+    conn.commit()
+    conn.close()
+    return {**st, "scores": _count_territory_scores(st["board"])}
+
+
+@app.post("/api/territory/claim")
+async def claim_territory_cell(req: TerritoryClaimReq):
+    conn = get_conn()
+    row = conn.execute("SELECT id, seat_no, name FROM students WHERE token = ?", (req.token,)).fetchone()
+    if not row:
+        conn.close()
+        raise HTTPException(status_code=404, detail="找不到學生")
+    st = _load_territory_state(conn)
+    if st.get("status") != "active":
+        conn.close()
+        raise HTTPException(status_code=400, detail="領地戰尚未開始或已結束")
+    if req.round_id is not None and req.round_id != st.get("round_id"):
+        conn.close()
+        raise HTTPException(status_code=409, detail="遊戲已進入新一局，請重新作答")
+
+    team_obj = next((g for g in TERRITORY_GROUPS if row["seat_no"] in g["seats"]), None)
+    if not team_obj:
+        if row["seat_no"] >= 15 and req.team_id in (1, 2, 3):
+            team_obj = next(g for g in TERRITORY_GROUPS if g["id"] == req.team_id)
+        elif row["seat_no"] >= 15:
+            team_obj = TERRITORY_GROUPS[0]
+        else:
+            conn.close()
+            raise HTTPException(status_code=400, detail="找不到所屬隊伍")
+
+    r, c = req.r, req.c
+    if not (0 <= r < st["rows"] and 0 <= c < st["cols"]):
+        conn.close()
+        raise HTTPException(status_code=400, detail="座標超出地圖範圍")
+    if f"{r},{c}" in st["castles"]:
+        conn.close()
+        raise HTTPException(status_code=400, detail="不能佔領城堡喔！")
+
+    tid = team_obj["id"]
+    st["board"][r][c] = tid
+    st["cell_labels"][f"{r},{c}"] = row["name"]
+    enclosed = apply_hex_go_captures(st["board"], st["castles"], st["rows"], st["cols"], tid)
+    for er, ec in enclosed:
+        st["cell_labels"][f"{er},{ec}"] = row["name"]
+
+    msg = (
+        f"🔥 {row['seat_no']}號{row['name']} 佔領 ({r+1},{c+1}) 並圍吃 {len(enclosed)} 格！"
+        if enclosed else
+        f"🚩 {row['seat_no']}號{row['name']} 佔領了 ({r+1},{c+1})"
+    )
+    st["recent_events"] = ([msg] + st.get("recent_events", []))[:6]
+    st["version"] = int(st.get("version", 0)) + 1
+    _save_territory_state(conn, st)
+    conn.commit()
+    conn.close()
+    return {
+        "ok": True,
+        "enclosed_count": len(enclosed),
+        "message": msg,
+        "state": {**st, "scores": _count_territory_scores(st["board"])},
+    }
 
 
 @app.get("/api/territory/question")
