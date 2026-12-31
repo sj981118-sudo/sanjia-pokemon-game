@@ -121,7 +121,7 @@
       position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none;
     }
     #battle-bg-canvas { z-index: 0; }
-    #battle-vfx-canvas { z-index: 8; }
+    #battle-vfx-canvas { z-index: 8; image-rendering: pixelated; image-rendering: crisp-edges; }
     .battle-hud-box { z-index: 5; }
     .platform { z-index: 2; }
     #enemy-battle-canvas, #player-battle-canvas { z-index: 3; }
@@ -3414,6 +3414,11 @@
       nebula:   { img: Object.assign(new Image(), { src: '/static/vfx_nebula.png' }),   cols: 8, total: 64 },
       phantom:  { img: Object.assign(new Image(), { src: '/static/vfx_phantom.png' }),  cols: 8, total: 64 },
     };
+    const VFX_PIXEL_RES = 32;
+    const VFX_PIXEL_BUF = document.createElement('canvas');
+    VFX_PIXEL_BUF.width = VFX_PIXEL_RES;
+    VFX_PIXEL_BUF.height = VFX_PIXEL_RES;
+    const VFX_PIXEL_CTX = VFX_PIXEL_BUF.getContext('2d');
 
     function getSkillVfxTheme(petId, fallbackColor) {
       const map = {
@@ -3492,17 +3497,20 @@
           ctx.restore();
         }
 
-        // Play Free Pixel Effects Pack sprite-sheet animation at target on impact
+        // Play Free Pixel Effects Pack sprite-sheet animation at target on impact (quantized to 32x32 chunky pixel art)
         const vfxSheet = theme.sheetKey ? VFX_SHEETS[theme.sheetKey] : null;
         if (frame >= 10 && vfxSheet && vfxSheet.img.complete && vfxSheet.img.naturalWidth) {
           const sp = Math.min(0.999, (frame - 10) / (totalFrames - 10));
           const fIdx = Math.floor(sp * vfxSheet.total);
           const fx = (fIdx % vfxSheet.cols) * 100;
           const fy = Math.floor(fIdx / vfxSheet.cols) * 100;
-          const vSize = isCrit ? 240 : 185;
+          const vSize = isCrit ? 256 : 192; // exact 8x / 6x integer scale of 32x32
+          VFX_PIXEL_CTX.clearRect(0, 0, VFX_PIXEL_RES, VFX_PIXEL_RES);
+          VFX_PIXEL_CTX.imageSmoothingEnabled = false;
+          VFX_PIXEL_CTX.drawImage(vfxSheet.img, fx, fy, 100, 100, 0, 0, VFX_PIXEL_RES, VFX_PIXEL_RES);
           ctx.save();
           ctx.imageSmoothingEnabled = false;
-          ctx.drawImage(vfxSheet.img, fx, fy, 100, 100, tx - vSize / 2, ty - vSize / 2, vSize, vSize);
+          ctx.drawImage(VFX_PIXEL_BUF, 0, 0, VFX_PIXEL_RES, VFX_PIXEL_RES, Math.round(tx - vSize / 2), Math.round(ty - vSize / 2), vSize, vSize);
           ctx.restore();
         }
 
@@ -3710,7 +3718,12 @@
           if (p.life <= 0) { particles.splice(i, 1); continue; }
           ctx.globalAlpha = p.life / 24;
           ctx.fillStyle = i % 2 === 0 ? theme.c1 : theme.c2;
-          ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+          if (vfxSheet) {
+            const ps = Math.max(4, Math.round(p.r * 1.4 / 2) * 2);
+            ctx.fillRect(Math.round(p.x - ps / 2), Math.round(p.y - ps / 2), ps, ps);
+          } else {
+            ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
+          }
         }
         ctx.globalAlpha = 1;
 
