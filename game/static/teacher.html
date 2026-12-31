@@ -61,6 +61,15 @@
       background: #0f172a; color: #f8fafc; border: 2px solid #475569; width: 100%;
     }
     .cr-opt.correct-revealed { background: #14532d; border-color: #22c55e; color: #bbf7d0; }
+    .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .kpi-card { background: #1e293b; border: 2px solid #334155; border-radius: 14px; padding: 12px 16px; display: flex; flex-direction: column; gap: 4px; }
+    .kpi-label { font-size: 12px; color: #94a3b8; font-weight: 700; }
+    .kpi-val { font-size: 24px; font-weight: 900; color: #facc15; }
+    .t-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; background: #0f172a; padding: 6px; border-radius: 14px; border: 2px solid #334155; }
+    .t-tab-btn { flex: 1; min-width: 140px; padding: 10px 14px; border-radius: 10px; font-size: 14px; font-weight: 800; background: transparent; color: #cbd5e1; border: none; cursor: pointer; transition: all 0.15s; }
+    .t-tab-btn:hover { background: #1e293b; color: #fff; }
+    .t-tab-btn.active { background: #2563eb; color: #fff; box-shadow: 0 4px 12px rgba(37,99,235,0.35); }
+    .t-tab-pane.hidden { display: none; }
     @media print {
       body { background: #fff; color: #000; padding: 0; }
       .no-print { display: none !important; }
@@ -82,36 +91,42 @@
       <div style="display:flex;gap:8px;flex-wrap:wrap;">
         <a href="/" class="btn btn-primary">🎮 回到遊戲首頁</a>
         <button class="btn-primary" style="background:linear-gradient(135deg,#7c3aed,#ec4899);" onclick="openClassReviewModal()">📽️ 全班投影檢討</button>
-        <button class="btn-green" onclick="document.getElementById('daily-task-panel').scrollIntoView({behavior:'smooth'})">📅 加入每日任務</button>
+        <button class="btn-green" onclick="switchTeacherTab('tasks')">📅 加入每日任務</button>
         <button class="btn-gray" onclick="changeTeacherPw()">🔑 修改密碼</button>
         <button class="btn-red" onclick="teacherLogout()">🔒 登出後台</button>
       </div>
     </div>
 
-
-    <!-- Teacher Daily Task Assignment -->
-    <div id="daily-task-panel" class="panel no-print" style="border-color:#22c55e;">
-      <h2 style="margin-top:0;font-size:18px;color:#4ade80;">📅 指派學生每日任務（全班或個別學生）</h2>
-      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px;">
-        <select id="dt-type" onchange="onDailyTaskTypeChange()">
-          <option value="stage">🎯 完成指定關卡／課別</option>
-          <option value="correct_count">✅ 累積答對指定題數</option>
-          <option value="gym">🏟️ 挑戰合作道館 1 次</option>
-          <option value="custom">📝 自訂課堂任務（老師口頭確認）</option>
-        </select>
-        <select id="dt-stage" style="max-width:220px;"></select>
-        <input type="number" id="dt-count" value="20" min="1" style="width:90px;display:none;" placeholder="題數" />
-        <select id="dt-student">
-          <option value="all">👥 全班同學</option>
-        </select>
-        <input type="text" id="dt-title" placeholder="任務名稱（例：完成國語第7課）" style="min-width:220px;flex:1;" />
-        <label style="font-size:12px;color:#fde047;">金幣 <input type="number" id="dt-gold" value="30" min="0" style="width:64px;" /></label>
-        <label style="font-size:12px;color:#38bdf8;">經驗 <input type="number" id="dt-exp" value="40" min="0" style="width:64px;" /></label>
-        <button class="btn-green" onclick="createDailyTask()">➕ 加入每日任務</button>
+    <!-- KPI Summary Strip -->
+    <div class="kpi-grid no-print">
+      <div class="kpi-card">
+        <div class="kpi-label">👥 班級學生數</div>
+        <div class="kpi-val" id="kpi-students">-</div>
       </div>
-      <div id="dt-list" style="display:flex;flex-direction:column;gap:8px;"></div>
+      <div class="kpi-card" style="border-color:#22c55e;">
+        <div class="kpi-label">📊 全班平均答對率</div>
+        <div class="kpi-val" id="kpi-accuracy" style="color:#4ade80;">-</div>
+      </div>
+      <div class="kpi-card" style="border-color:#38bdf8;">
+        <div class="kpi-label">✅ 全班累積作答題數</div>
+        <div class="kpi-val" id="kpi-total-q" style="color:#38bdf8;">-</div>
+      </div>
+      <div class="kpi-card" style="border-color:#f97316;">
+        <div class="kpi-label">🏟️ 進行中道館</div>
+        <div class="kpi-val" id="kpi-active-gyms" style="color:#fb923c;">-</div>
+      </div>
     </div>
 
+    <!-- Clean 4-Tab Navigation -->
+    <div class="t-tabs no-print">
+      <button class="t-tab-btn active" id="tbtn-students" onclick="switchTeacherTab('students')">👥 學生總覽與成績</button>
+      <button class="t-tab-btn" id="tbtn-diagnostics" onclick="switchTeacherTab('diagnostics')">📊 答題分類與高頻錯題</button>
+      <button class="t-tab-btn" id="tbtn-tasks" onclick="switchTeacherTab('tasks')">📅 每日任務與道館</button>
+      <button class="t-tab-btn" id="tbtn-questions" onclick="switchTeacherTab('questions')">📝 題庫管理</button>
+    </div>
+
+    <!-- Tab 1: Student Overview -->
+    <div id="tpane-students" class="t-tab-pane">
     <!-- Student Progress & Answer Analytics + Edit Permissions -->
     <div class="panel no-print">
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:10px;">
@@ -134,8 +149,10 @@
         </table>
       </div>
     </div>
+    </div>
 
-
+    <!-- Tab 2: Diagnostics (Answer Breakdown + High-Freq Errors) -->
+    <div id="tpane-diagnostics" class="t-tab-pane hidden">
     <!-- Separate Wrong vs Correct Answer Logs -->
     <div class="panel no-print">
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:10px;">
@@ -170,7 +187,6 @@
       </div>
     </div>
 
-
     <!-- High-Frequency Class Wrong Questions (with Student List & Curriculum Misconception) -->
     <div class="panel no-print" style="border-color:#f97316;">
       <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;margin-bottom:10px;">
@@ -178,20 +194,50 @@
       </div>
       <div id="high-freq-body" style="max-height:360px;overflow-y:auto;display:flex;flex-direction:column;gap:8px;"></div>
     </div>
+    </div>
 
-    <!-- Question Editor -->
-    <div class="panel no-print">
-      <h2 style="margin-top:0;font-size:18px;">📝 題庫內容修改（coco 老師可自訂修改任何一題）</h2>
-      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px;">
-        <select id="q-stage-select" onchange="renderStageQuestions()"></select>
+    <!-- Tab 3: Daily Tasks & Co-op Gyms -->
+    <div id="tpane-tasks" class="t-tab-pane hidden">
+    <!-- Teacher Daily Task Assignment -->
+    <div id="daily-task-panel" class="panel no-print" style="border-color:#22c55e;">
+      <h2 style="margin-top:0;font-size:18px;color:#4ade80;">📅 指派學生每日任務（全班或個別學生）</h2>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:12px;">
+        <select id="dt-type" onchange="onDailyTaskTypeChange()">
+          <option value="stage">🎯 完成指定關卡／課別</option>
+          <option value="correct_count">✅ 累積答對指定題數</option>
+          <option value="gym">🏟️ 挑戰合作道館 1 次</option>
+          <option value="custom">📝 自訂課堂任務（老師口頭確認）</option>
+        </select>
+        <select id="dt-stage" style="max-width:220px;"></select>
+        <input type="number" id="dt-count" value="20" min="1" style="width:90px;display:none;" placeholder="題數" />
+        <select id="dt-student">
+          <option value="all">👥 全班同學</option>
+        </select>
+        <input type="text" id="dt-title" placeholder="任務名稱（例：完成國語第7課）" style="min-width:220px;flex:1;" />
+        <label style="font-size:12px;color:#fde047;">金幣 <input type="number" id="dt-gold" value="30" min="0" style="width:64px;" /></label>
+        <label style="font-size:12px;color:#38bdf8;">經驗 <input type="number" id="dt-exp" value="40" min="0" style="width:64px;" /></label>
+        <button class="btn-green" onclick="createDailyTask()">➕ 加入每日任務</button>
       </div>
-      <div id="q-editor-list" style="display:flex;flex-direction:column;gap:8px;max-height:300px;overflow-y:auto;"></div>
+      <div id="dt-list" style="display:flex;flex-direction:column;gap:8px;"></div>
     </div>
 
     <!-- Co-op Gyms Control -->
     <div class="panel no-print">
       <h2 style="margin-top:0;font-size:18px;">🏟️ 合作道館即時狀態與重置</h2>
       <div id="gym-list" class="gym-grid"></div>
+    </div>
+    </div>
+
+    <!-- Tab 4: Question Bank Editor -->
+    <div id="tpane-questions" class="t-tab-pane hidden">
+    <!-- Question Editor -->
+    <div class="panel no-print">
+      <h2 style="margin-top:0;font-size:18px;">📝 題庫內容修改（coco 老師可自訂修改任何一題）</h2>
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px;">
+        <select id="q-stage-select" onchange="renderStageQuestions()"></select>
+      </div>
+      <div id="q-editor-list" style="display:flex;flex-direction:column;gap:8px;max-height:420px;overflow-y:auto;"></div>
+    </div>
     </div>
   </div>
 
@@ -366,6 +412,15 @@
 
     function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
 
+    function switchTeacherTab(tabId) {
+      ['students', 'diagnostics', 'tasks', 'questions'].forEach(id => {
+        const pane = document.getElementById('tpane-' + id);
+        const btn = document.getElementById('tbtn-' + id);
+        if (pane) pane.classList.toggle('hidden', id !== tabId);
+        if (btn) btn.classList.toggle('active', id === tabId);
+      });
+    }
+
     async function load(refreshConfig = false) {
       if (!CONFIG || refreshConfig) {
         CONFIG = await api('/api/game-config');
@@ -398,6 +453,17 @@
       loadDailyTasks();
       loadHighFreqErrors();
       document.getElementById('lan-url').textContent = OVERVIEW.lan_url;
+
+      // Update KPI Summary Strip
+      const stu14 = (OVERVIEW.students || []).filter(s => s.seat_no <= 14);
+      const sumQ = stu14.reduce((a, s) => a + ((s.answer_stats && s.answer_stats.total_q) || 0), 0);
+      const sumC = stu14.reduce((a, s) => a + ((s.answer_stats && s.answer_stats.correct_q) || 0), 0);
+      const avgPct = sumQ > 0 ? Math.round(sumC * 100 / sumQ) : 0;
+      const activeGyms = (OVERVIEW.gyms || []).filter(g => g.status === 'active').length;
+      const kpiS = document.getElementById('kpi-students'); if (kpiS) kpiS.textContent = `${stu14.length} 位`;
+      const kpiA = document.getElementById('kpi-accuracy'); if (kpiA) kpiA.textContent = `${avgPct}%`;
+      const kpiQ = document.getElementById('kpi-total-q'); if (kpiQ) kpiQ.textContent = `${sumQ} 題`;
+      const kpiG = document.getElementById('kpi-active-gyms'); if (kpiG) kpiG.textContent = `${activeGyms} / ${(OVERVIEW.gyms || []).length} 座`;
 
       // Student Analytics Table
       const tbody = document.getElementById('student-table-body');
