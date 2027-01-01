@@ -2076,11 +2076,11 @@
       if (lobbyPetInFront) {
         drawPlayerSprite(mctx, lobbyX * LT + LT / 2, lobbyY * LT + LT / 2, 44, lobbyDir, lobbyFrame);
         if (STUDENT && STUDENT.pet) {
-          drawPetSprite(mctx, STUDENT.pet.sprite, lobbyPrevX * LT + LT / 2, lobbyPrevY * LT + LT / 2, 40, false, lobbyBob, STUDENT.equipped, lobbyDir);
+          drawPetSprite(mctx, STUDENT.pet.sprite, lobbyPrevX * LT + LT / 2, lobbyPrevY * LT + LT / 2, 54, false, lobbyBob, STUDENT.equipped, lobbyDir);
         }
       } else {
         if (STUDENT && STUDENT.pet) {
-          drawPetSprite(mctx, STUDENT.pet.sprite, lobbyPrevX * LT + LT / 2, lobbyPrevY * LT + LT / 2, 40, false, lobbyBob, STUDENT.equipped, lobbyDir);
+          drawPetSprite(mctx, STUDENT.pet.sprite, lobbyPrevX * LT + LT / 2, lobbyPrevY * LT + LT / 2, 54, false, lobbyBob, STUDENT.equipped, lobbyDir);
         }
         drawPlayerSprite(mctx, lobbyX * LT + LT / 2, lobbyY * LT + LT / 2, 44, lobbyDir, lobbyFrame);
       }
@@ -2755,11 +2755,11 @@
       if (mapPetInFront) {
         drawPlayerSprite(mctx, playerX * TILE + 16, playerY * TILE + 16, 32, playerDir, walkFrame);
         if (STUDENT && STUDENT.pet) {
-          drawPetSprite(mctx, STUDENT.pet.sprite, prevX * TILE + 16, prevY * TILE + 16, 28, false, mapBob, STUDENT.equipped, playerDir);
+          drawPetSprite(mctx, STUDENT.pet.sprite, prevX * TILE + 16, prevY * TILE + 16, 40, false, mapBob, STUDENT.equipped, playerDir);
         }
       } else {
         if (STUDENT && STUDENT.pet) {
-          drawPetSprite(mctx, STUDENT.pet.sprite, prevX * TILE + 16, prevY * TILE + 16, 28, false, mapBob, STUDENT.equipped, playerDir);
+          drawPetSprite(mctx, STUDENT.pet.sprite, prevX * TILE + 16, prevY * TILE + 16, 40, false, mapBob, STUDENT.equipped, playerDir);
         }
         drawPlayerSprite(mctx, playerX * TILE + 16, playerY * TILE + 16, 32, playerDir, walkFrame);
       }
