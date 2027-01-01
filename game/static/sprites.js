@@ -114,57 +114,108 @@ export function drawPetSprite(ctx, spriteId, cx, cy, size = 64, flip = false, bo
 
   // Back layer for Special Costumes (wings, thrusters, capes, auras)
   if (Array.isArray(equipped) && equipped.length > 0) {
-    if (equipped.includes('costume_mecha')) {
-      // Twin steel mecha jetpack thrusters + cyan plasma exhaust
-      pxBox(ctx, ox + 1, oy + 6, 3, 6, '#64748b', '#0f172a', s);
-      pxBox(ctx, ox + 12, oy + 6, 3, 6, '#64748b', '#0f172a', s);
-      px(ctx, ox + 1, oy + 12, 2, 2, '#38bdf8', s);
-      px(ctx, ox + 13, oy + 12, 2, 2, '#38bdf8', s);
-    }
-    if (equipped.includes('costume_angel')) {
-      // Sacred six-wing angel plumage
-      ctx.fillStyle = 'rgba(254, 240, 138, 0.22)';
-      ctx.beginPath(); ctx.arc(0, 0, 9.2 * s, 0, Math.PI * 2); ctx.fill();
-      px(ctx, ox - 1, oy + 4, 4, 2, '#ffffff', s);
-      px(ctx, ox + 0, oy + 6, 4, 3, '#f8fafc', s);
-      px(ctx, ox + 1, oy + 9, 3, 2, '#bae6fd', s);
-      px(ctx, ox + 13, oy + 4, 4, 2, '#ffffff', s);
-      px(ctx, ox + 12, oy + 6, 4, 3, '#f8fafc', s);
-      px(ctx, ox + 12, oy + 9, 3, 2, '#bae6fd', s);
-      px(ctx, ox - 1, oy + 4, 1, 1, '#facc15', s);
-      px(ctx, ox + 16, oy + 4, 1, 1, '#facc15', s);
-    }
-    if (equipped.includes('costume_infernal')) {
-      // Infernal demon bat wings + hellfire glow
-      ctx.fillStyle = 'rgba(220, 38, 38, 0.2)';
-      ctx.beginPath(); ctx.arc(0, 0, 8.8 * s, 0, Math.PI * 2); ctx.fill();
-      px(ctx, ox - 1, oy + 4, 4, 2, '#7f1d1d', s);
-      px(ctx, ox + 0, oy + 6, 4, 4, '#991b1b', s);
-      px(ctx, ox + 1, oy + 8, 2, 3, '#f97316', s);
-      px(ctx, ox + 13, oy + 4, 4, 2, '#7f1d1d', s);
-      px(ctx, ox + 12, oy + 6, 4, 4, '#991b1b', s);
-      px(ctx, ox + 13, oy + 8, 2, 3, '#f97316', s);
-    }
-    if (equipped.includes('costume_cosmic')) {
-      // Starry nebula cape & cosmic aura
-      ctx.fillStyle = 'rgba(139, 92, 246, 0.25)';
-      ctx.beginPath(); ctx.arc(0, 0, 9.2 * s, 0, Math.PI * 2); ctx.fill();
-      px(ctx, ox + 1, oy + 7, 14, 7, '#4c1d95', s);
-      px(ctx, ox + 2, oy + 8, 12, 5, '#6d28d9', s);
-      px(ctx, ox + 2, oy + 9, 1, 1, '#fef08a', s);
-      px(ctx, ox + 13, oy + 10, 1, 1, '#38bdf8', s);
-      px(ctx, ox + 3, oy + 12, 1, 1, '#f472b6', s);
-    }
-    if (equipped.includes('costume_dragon')) {
-      // Imperial golden dragon wings & radiant aura
-      ctx.fillStyle = 'rgba(250, 204, 21, 0.26)';
-      ctx.beginPath(); ctx.arc(0, 0, 9.6 * s, 0, Math.PI * 2); ctx.fill();
-      px(ctx, ox - 2, oy + 3, 5, 2, '#eab308', s);
-      px(ctx, ox - 1, oy + 5, 4, 4, '#ca8a04', s);
-      px(ctx, ox + 0, oy + 7, 3, 3, '#fde047', s);
-      px(ctx, ox + 13, oy + 3, 5, 2, '#eab308', s);
-      px(ctx, ox + 13, oy + 5, 4, 4, '#ca8a04', s);
-      px(ctx, ox + 13, oy + 7, 3, 3, '#fde047', s);
+    if (isMon74) {
+      // Clean non-occluding back wings, magic rings & outer auras tailored for 104x74 GBA sprites
+      const tPulse = Math.sin(Date.now() / 260) * 0.4;
+      if (equipped.includes('costume_mecha')) {
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.75)'; ctx.lineWidth = Math.max(1.5, 0.35 * s);
+        ctx.beginPath(); ctx.ellipse(0, 6.2 * s, 7.6 * s, 2.3 * s, 0, 0, Math.PI * 2); ctx.stroke();
+        pxBox(ctx, ox - 2, oy + 4, 3, 7, '#475569', '#0f172a', s);
+        pxBox(ctx, ox + 15, oy + 4, 3, 7, '#475569', '#0f172a', s);
+        px(ctx, ox - 1.5, oy + 11, 2, 2.5 + tPulse, '#38bdf8', s);
+        px(ctx, ox + 15.5, oy + 11, 2, 2.5 + tPulse, '#38bdf8', s);
+      }
+      if (equipped.includes('costume_angel')) {
+        ctx.fillStyle = 'rgba(254, 240, 138, 0.22)';
+        ctx.beginPath(); ctx.arc(0, 0, 9.6 * s, 0, Math.PI * 2); ctx.fill();
+        // Graceful wide spread feathered wings behind the monster
+        px(ctx, ox - 3, oy + 2, 5, 2, '#ffffff', s);
+        px(ctx, ox - 2, oy + 4, 5, 3, '#f8fafc', s);
+        px(ctx, ox - 1, oy + 7, 4, 2, '#bae6fd', s);
+        px(ctx, ox + 14, oy + 2, 5, 2, '#ffffff', s);
+        px(ctx, ox + 13, oy + 4, 5, 3, '#f8fafc', s);
+        px(ctx, ox + 13, oy + 7, 4, 2, '#bae6fd', s);
+        px(ctx, ox - 3, oy + 2, 1.2, 1.2, '#facc15', s);
+        px(ctx, ox + 17.8, oy + 2, 1.2, 1.2, '#facc15', s);
+      }
+      if (equipped.includes('costume_infernal')) {
+        ctx.fillStyle = 'rgba(220, 38, 38, 0.2)';
+        ctx.beginPath(); ctx.arc(0, 0, 9.2 * s, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = 'rgba(249, 115, 22, 0.8)'; ctx.lineWidth = Math.max(1.5, 0.35 * s);
+        ctx.beginPath(); ctx.ellipse(0, 6.2 * s, 7.6 * s, 2.3 * s, 0, 0, Math.PI * 2); ctx.stroke();
+        px(ctx, ox - 3, oy + 2, 5, 2, '#7f1d1d', s);
+        px(ctx, ox - 2, oy + 4, 5, 4, '#991b1b', s);
+        px(ctx, ox - 1, oy + 7, 2.5, 3, '#f97316', s);
+        px(ctx, ox + 14, oy + 2, 5, 2, '#7f1d1d', s);
+        px(ctx, ox + 13, oy + 4, 5, 4, '#991b1b', s);
+        px(ctx, ox + 14.5, oy + 7, 2.5, 3, '#f97316', s);
+      }
+      if (equipped.includes('costume_cosmic')) {
+        ctx.fillStyle = 'rgba(139, 92, 246, 0.24)';
+        ctx.beginPath(); ctx.arc(0, 0, 9.8 * s, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = 'rgba(192, 132, 252, 0.85)'; ctx.lineWidth = Math.max(1.5, 0.35 * s);
+        ctx.beginPath(); ctx.ellipse(0, 6.2 * s, 7.8 * s, 2.4 * s, 0, 0, Math.PI * 2); ctx.stroke();
+      }
+      if (equipped.includes('costume_dragon')) {
+        ctx.fillStyle = 'rgba(250, 204, 21, 0.24)';
+        ctx.beginPath(); ctx.arc(0, 0, 10 * s, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = 'rgba(250, 204, 21, 0.85)'; ctx.lineWidth = Math.max(1.5, 0.35 * s);
+        ctx.beginPath(); ctx.ellipse(0, 6.2 * s, 7.8 * s, 2.4 * s, 0, 0, Math.PI * 2); ctx.stroke();
+        px(ctx, ox - 3.5, oy + 1, 5.5, 2.2, '#eab308', s);
+        px(ctx, ox - 2.5, oy + 3.2, 4.5, 4, '#ca8a04', s);
+        px(ctx, ox - 1.5, oy + 6, 3.5, 3, '#fde047', s);
+        px(ctx, ox + 14, oy + 1, 5.5, 2.2, '#eab308', s);
+        px(ctx, ox + 14, oy + 3.2, 4.5, 4, '#ca8a04', s);
+        px(ctx, ox + 14, oy + 6, 3.5, 3, '#fde047', s);
+      }
+    } else {
+      if (equipped.includes('costume_mecha')) {
+        pxBox(ctx, ox + 1, oy + 6, 3, 6, '#64748b', '#0f172a', s);
+        pxBox(ctx, ox + 12, oy + 6, 3, 6, '#64748b', '#0f172a', s);
+        px(ctx, ox + 1, oy + 12, 2, 2, '#38bdf8', s);
+        px(ctx, ox + 13, oy + 12, 2, 2, '#38bdf8', s);
+      }
+      if (equipped.includes('costume_angel')) {
+        ctx.fillStyle = 'rgba(254, 240, 138, 0.22)';
+        ctx.beginPath(); ctx.arc(0, 0, 9.2 * s, 0, Math.PI * 2); ctx.fill();
+        px(ctx, ox - 1, oy + 4, 4, 2, '#ffffff', s);
+        px(ctx, ox + 0, oy + 6, 4, 3, '#f8fafc', s);
+        px(ctx, ox + 1, oy + 9, 3, 2, '#bae6fd', s);
+        px(ctx, ox + 13, oy + 4, 4, 2, '#ffffff', s);
+        px(ctx, ox + 12, oy + 6, 4, 3, '#f8fafc', s);
+        px(ctx, ox + 12, oy + 9, 3, 2, '#bae6fd', s);
+        px(ctx, ox - 1, oy + 4, 1, 1, '#facc15', s);
+        px(ctx, ox + 16, oy + 4, 1, 1, '#facc15', s);
+      }
+      if (equipped.includes('costume_infernal')) {
+        ctx.fillStyle = 'rgba(220, 38, 38, 0.2)';
+        ctx.beginPath(); ctx.arc(0, 0, 8.8 * s, 0, Math.PI * 2); ctx.fill();
+        px(ctx, ox - 1, oy + 4, 4, 2, '#7f1d1d', s);
+        px(ctx, ox + 0, oy + 6, 4, 4, '#991b1b', s);
+        px(ctx, ox + 1, oy + 8, 2, 3, '#f97316', s);
+        px(ctx, ox + 13, oy + 4, 4, 2, '#7f1d1d', s);
+        px(ctx, ox + 12, oy + 6, 4, 4, '#991b1b', s);
+        px(ctx, ox + 13, oy + 8, 2, 3, '#f97316', s);
+      }
+      if (equipped.includes('costume_cosmic')) {
+        ctx.fillStyle = 'rgba(139, 92, 246, 0.25)';
+        ctx.beginPath(); ctx.arc(0, 0, 9.2 * s, 0, Math.PI * 2); ctx.fill();
+        px(ctx, ox + 1, oy + 7, 14, 7, '#4c1d95', s);
+        px(ctx, ox + 2, oy + 8, 12, 5, '#6d28d9', s);
+        px(ctx, ox + 2, oy + 9, 1, 1, '#fef08a', s);
+        px(ctx, ox + 13, oy + 10, 1, 1, '#38bdf8', s);
+        px(ctx, ox + 3, oy + 12, 1, 1, '#f472b6', s);
+      }
+      if (equipped.includes('costume_dragon')) {
+        ctx.fillStyle = 'rgba(250, 204, 21, 0.26)';
+        ctx.beginPath(); ctx.arc(0, 0, 9.6 * s, 0, Math.PI * 2); ctx.fill();
+        px(ctx, ox - 2, oy + 3, 5, 2, '#eab308', s);
+        px(ctx, ox - 1, oy + 5, 4, 4, '#ca8a04', s);
+        px(ctx, ox + 0, oy + 7, 3, 3, '#fde047', s);
+        px(ctx, ox + 13, oy + 3, 5, 2, '#eab308', s);
+        px(ctx, ox + 13, oy + 5, 4, 4, '#ca8a04', s);
+        px(ctx, ox + 13, oy + 7, 3, 3, '#fde047', s);
+      }
     }
   }
 
@@ -1320,6 +1371,51 @@ export function drawPetSprite(ctx, spriteId, cx, cy, size = 64, flip = false, bo
     ctx.fillRect(Math.round((ox + 4) * s), Math.round((oy + 4) * s), Math.round(3.5 * s), Math.round(4.5 * s));
   }
   if (Array.isArray(equipped) && equipped.length > 0) {
+    if (isMon74) {
+      // Non-occluding floating crowns/halos & outer side accessories (never cover monster face/body!)
+      const fl = Math.sin(Date.now() / 280) * 0.35;
+      if (equipped.includes('champion_crown') || equipped.includes('costume_dragon')) {
+        px(ctx, ox + 5.5, oy - 1.8 + fl, 5, 1.5, '#facc15', s);
+        px(ctx, ox + 5.5, oy - 2.6 + fl, 1, 1, '#fde047', s);
+        px(ctx, ox + 7.5, oy - 2.6 + fl, 1.2, 1, '#ef4444', s);
+        px(ctx, ox + 9.5, oy - 2.6 + fl, 1, 1, '#fde047', s);
+      }
+      if (equipped.includes('costume_angel')) {
+        ctx.strokeStyle = '#fde047'; ctx.lineWidth = Math.max(1.5, 0.35 * s);
+        ctx.beginPath(); ctx.ellipse(0, (-8.8 + fl) * s, 3.2 * s, 0.9 * s, 0, 0, Math.PI * 2); ctx.stroke();
+      }
+      if (equipped.includes('costume_cosmic')) {
+        px(ctx, ox + 7.2, oy - 2.6 + fl, 1.6, 1.6, '#fde047', s);
+        px(ctx, ox - 2, oy + 1 - fl, 1.2, 1.2, '#38bdf8', s);
+        px(ctx, ox + 16.5, oy + 3 + fl, 1.2, 1.2, '#f472b6', s);
+        px(ctx, ox - 1.5, oy + 11 + fl, 1, 1, '#fef08a', s);
+      }
+      if (equipped.includes('costume_infernal')) {
+        px(ctx, ox - 1.8, oy + 2 - fl, 1.2, 1.2, '#f97316', s);
+        px(ctx, ox + 16.4, oy + 5 + fl, 1.2, 1.2, '#ef4444', s);
+      }
+      if (equipped.includes('costume_mecha')) {
+        // Subtle floating cyber brackets on outer corners
+        px(ctx, ox - 2.2, oy + 0, 1.8, 0.6, '#38bdf8', s);
+        px(ctx, ox - 2.2, oy + 0, 0.6, 1.8, '#38bdf8', s);
+        px(ctx, ox + 16.4, oy + 0, 1.8, 0.6, '#38bdf8', s);
+        px(ctx, ox + 17.6, oy + 0, 0.6, 1.8, '#38bdf8', s);
+      }
+      if (equipped.includes('mythic_sword')) {
+        px(ctx, ox + 14.5, oy + 3, 1, 5, '#38bdf8', s);
+        px(ctx, ox + 14.5, oy + 2, 1, 1, '#e0f2fe', s);
+        px(ctx, ox + 13.5, oy + 8, 3, 1, '#facc15', s);
+        px(ctx, ox + 14.5, oy + 9, 1, 2, '#78350f', s);
+      }
+      if (equipped.includes('lucky_clover')) {
+        px(ctx, ox + 14, oy + 1, 1.6, 1.6, '#22c55e', s);
+        px(ctx, ox + 15, oy + 0.3, 1.6, 1.6, '#4ade80', s);
+      }
+      if (equipped.includes('guardian_charm')) {
+        px(ctx, ox - 2, oy + 9, 2.5, 2.5, '#3b82f6', s);
+        px(ctx, ox - 2, oy + 9, 2.5, 0.8, '#fde047', s);
+      }
+    } else {
     if (equipped.includes('wind_boots')) {
       px(ctx, ox + 4, oy + 14, 3, 2, '#0284c7', s);
       px(ctx, ox + 9, oy + 14, 3, 2, '#0284c7', s);
@@ -1431,6 +1527,7 @@ export function drawPetSprite(ctx, spriteId, cx, cy, size = 64, flip = false, bo
       px(ctx, ox + 10, oy + 9, 3, 2, '#eab308', s);
       px(ctx, ox + 6, oy + 10, 4, 2, '#fde047', s);
       px(ctx, ox + 7, oy + 10, 2, 1, '#ef4444', s);
+    }
     }
   }
   ctx.restore();
