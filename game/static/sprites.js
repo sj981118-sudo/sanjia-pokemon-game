@@ -89,7 +89,7 @@ export function drawPetSprite(ctx, spriteId, cx, cy, size = 64, flip = false, bo
   ctx.translate(cx, cy + bob);
   const [family, stageStr] = (spriteId || '').split('_');
   const isMon74 = family === 'mon';
-  const isBack = dir === 'up' || (isMon74 && dir === 'back_right');
+  const isBack = dir === 'up';
   const isSide = !isMon74 && dir === 'back_right';
   if (isSide) {
     // Upright side-profile compression (no tilt/skew) facing toward the right-hand enemy
@@ -223,7 +223,7 @@ export function drawPetSprite(ctx, spriteId, cx, cy, size = 64, flip = false, bo
     const mon = MON74_ATLAS && MON74_ATLAS[stage];
     if (MON74_READY && mon && mon.frames) {
       const mode = (opts && opts.mode) || 'idle';
-      let fKey = dir === 'back_right' ? 'up' : (['down', 'left', 'right', 'up'].includes(dir) ? dir : 'down');
+      let fKey = dir === 'back_right' ? 'right' : (['down', 'left', 'right', 'up'].includes(dir) ? dir : 'down');
       if (mode === 'sit' || mode === 'sleep') fKey = 'sit';
       else if (mode === 'happy' && mon.hasRealHappy && fKey === 'down') fKey = 'happy';
       const fr = mon.frames[fKey] || mon.frames.down;
@@ -1274,7 +1274,7 @@ export function drawPetSprite(ctx, spriteId, cx, cy, size = 64, flip = false, bo
     const mon = MON74_ATLAS && MON74_ATLAS[stage];
     if (MON74_READY && mon && mon.frames) {
       const mode = (opts && opts.mode) || 'idle';
-      let fKey = dir === 'back_right' ? 'up' : (['down', 'left', 'right', 'up'].includes(dir) ? dir : 'down');
+      let fKey = dir === 'back_right' ? 'right' : (['down', 'left', 'right', 'up'].includes(dir) ? dir : 'down');
       if (mode === 'sit' || mode === 'sleep') fKey = 'sit';
       else if (mode === 'happy' && mon.hasRealHappy && fKey === 'down') fKey = 'happy';
       const fr = mon.frames[fKey] || mon.frames.down;
