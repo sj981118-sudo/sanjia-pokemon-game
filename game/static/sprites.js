@@ -5,6 +5,34 @@ const MON74_IMG = new Image();
 let MON74_READY = false;
 MON74_IMG.onload = () => { MON74_READY = true; };
 MON74_IMG.src = '/static/all_74_monsters_actions_gamesheet.webp';
+
+// 20 wild/gym monsters from 怪獸總表.png (5x4 grid, 96x96 cells)
+const MONSTER20_IMG = new Image();
+let MONSTER20_READY = false;
+MONSTER20_IMG.onload = () => { MONSTER20_READY = true; };
+MONSTER20_IMG.src = '/static/monsters_20_sheet.webp';
+const MONSTER20_MAP = {
+  leaf_1: 0, water_slime: 0,      // 01 芽芽史萊姆
+  stone_golem: 1,                  // 02 樹樁精
+  flower_bird: 2,                  // 03 食人魔花
+  mecha_dog: 3,                    // 04 蠻荒野豬
+  bug_1: 4,                        // 05 毒刺蜂
+  pizza_mon: 5,                    // 06 南瓜稻草人
+  aqua_1: 6,                       // 07 藍毒蛙
+  rock_1: 7,                       // 08 圖騰巨猩
+  ocean_1: 8,                      // 09 毒牙眼鏡蛇
+  geo_beetle: 9,                   // 10 黑寡婦蜘蛛
+  ice_1: 10,                       // 11 小木乃伊
+  crab_mon: 11,                    // 12 沙漠毒蠍
+  wind_spirit: 12,                 // 13 仙人掌怪
+  wheel_mech: 13,                  // 14 沙蟲巨獸
+  gym_titan_math: 14,              // 15 阿努比斯
+  star_cat: 15,                    // 16 寶箱怪
+  div_wizard: 16,                  // 17 幽靈法師
+  spark_1: 17,                     // 18 獨眼惡魔
+  gym_dragon_chi: 18,              // 19 狂暴牛頭人
+  gym_boss_star: 19,               // 20 骷髏國王
+};
 if (typeof fetch === 'function') {
   fetch('/static/all_74_monsters_actions_atlas.json')
     .then(r => r.json())
@@ -89,8 +117,10 @@ export function drawPetSprite(ctx, spriteId, cx, cy, size = 64, flip = false, bo
   ctx.translate(cx, cy + bob);
   const [family, stageStr] = (spriteId || '').split('_');
   const isMon74 = family === 'mon';
+  const mon20Idx = MONSTER20_MAP[spriteId];
+  const isMon20 = mon20Idx !== undefined;
   const isBack = dir === 'up';
-  const isSide = !isMon74 && dir === 'back_right';
+  const isSide = !isMon74 && !isMon20 && dir === 'back_right';
   if (isSide) {
     // Upright side-profile compression (no tilt/skew) facing toward the right-hand enemy
     ctx.scale(0.86, 1);
@@ -209,6 +239,21 @@ export function drawPetSprite(ctx, spriteId, cx, cy, size = 64, flip = false, bo
         ctx.fillStyle = '#38bdf8';
         ctx.fillText('Zzz', Math.round(3.5 * s), Math.round(-7 * s + Math.sin(Date.now() / 350) * 2));
       }
+    }
+  } else if (isMon20) {
+    if (MONSTER20_READY) {
+      const col = mon20Idx % 5;
+      const row = Math.floor(mon20Idx / 5);
+      const drawSize = size * 1.15;
+      ctx.save();
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(
+        MONSTER20_IMG,
+        col * 96, row * 96, 96, 96,
+        Math.round(-drawSize / 2), Math.round(-drawSize * 0.54),
+        Math.round(drawSize), Math.round(drawSize)
+      );
+      ctx.restore();
     }
   } else if (family === 'flame') {
     // Ears
@@ -1260,6 +1305,21 @@ export function drawPetSprite(ctx, spriteId, cx, cy, size = 64, flip = false, bo
         ctx.fillStyle = '#38bdf8';
         ctx.fillText('Zzz', Math.round(3.5 * s), Math.round(-7 * s + Math.sin(Date.now() / 350) * 2));
       }
+    }
+  } else if (isMon20) {
+    if (MONSTER20_READY) {
+      const col = mon20Idx % 5;
+      const row = Math.floor(mon20Idx / 5);
+      const drawSize = size * 1.15;
+      ctx.save();
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(
+        MONSTER20_IMG,
+        col * 96, row * 96, 96, 96,
+        Math.round(-drawSize / 2), Math.round(-drawSize * 0.54),
+        Math.round(drawSize), Math.round(drawSize)
+      );
+      ctx.restore();
     }
   } else if (family === 'flame') {
     f(4.5, 4.5, 1, 0.5, '#fef08a'); f(6, 5, 1.5, 0.5, pal.light);
