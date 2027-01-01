@@ -153,7 +153,7 @@
     .enemy-platform { width: 172px; height: 48px; right: 13.5%; top: 53%; }
     .player-platform { width: 235px; height: 70px; left: 10%; bottom: 8%; }
     #enemy-battle-canvas { position: absolute; left: 74.2%; top: 70.4%; margin-left: -105px; margin-top: -172px; pointer-events: none; transition: transform 0.15s; }
-    #player-battle-canvas { position: absolute; left: 23.3%; top: 93.3%; margin-left: -115px; margin-top: -192px; pointer-events: none; transition: transform 0.15s; }
+    #player-battle-canvas { position: absolute; left: 23.3%; top: 93.3%; margin-left: -140px; margin-top: -242px; pointer-events: none; transition: transform 0.15s; }
 
     .battle-bottom {
       background: #1e293b; border-top: 5px solid #475569; padding: 14px 18px;
@@ -683,7 +683,7 @@
       <canvas id="enemy-battle-canvas" width="210" height="210"></canvas>
 
       <div class="platform player-platform"></div>
-      <canvas id="player-battle-canvas" width="230" height="230"></canvas>
+      <canvas id="player-battle-canvas" width="280" height="280"></canvas>
 
       <div class="battle-hud-box player-hud">
         <div style="display:flex;justify-content:space-between;font-weight:800;">
@@ -988,8 +988,8 @@
     let currentMode = 'lobby'; // 'lobby', 'map', or 'room'
     let activeMapId = 1; // 1 = 草地大地圖, 2 = 沙漠大地圖
     let lobbyX = 9, lobbyY = 8, lobbyPrevX = 9, lobbyPrevY = 9, lobbyDir = 'down', lobbyFrame = 0;
-    let playerX = 20, playerY = 17;
-    let prevX = 20, prevY = 16;
+    let playerX = 20, playerY = 18;
+    let prevX = 20, prevY = 17;
     let playerDir = 'down';
     let walkFrame = 0;
     let currentInteract = null;
@@ -1039,9 +1039,9 @@
         }
       }
       activeMapId = mapId === 2 ? 2 : 1;
-      playerX = 20;
-      playerY = 17;
-      prevX = playerX; prevY = 16;
+      playerX = mapId === 2 ? 19 : 20;
+      playerY = 18;
+      prevX = playerX; prevY = 17;
       switchMode('map');
       checkNearbyInteract();
     };
@@ -1050,36 +1050,121 @@
     const MAP_DESERT_IMG = Object.assign(new Image(), { src: '/static/map_desert.webp' });
     const LOBBY_BG_IMG = Object.assign(new Image(), { src: '/static/lobby_bg.webp' });
 
+    const COLLISION_MAP_1 = [
+      "11111111111111111111111111111111111111111111",
+      "11111110001011011111111110011111111110000011",
+      "11111010000100001111111110011111111111111111",
+      "11111010001110101111111110011111111111111111",
+      "10100001011110111111111110011111111110001001",
+      "11101101010000100011111110011111111111001011",
+      "11011100110101011111101110011111111110000001",
+      "11110101101110011111011110011111111110001111",
+      "11000101001000011111111110011111111110001111",
+      "11000010110110111111111110011111111110001111",
+      "11000010010010111111111110011111111110001111",
+      "10011000000100011111111110011101111110001111",
+      "11111100001111111111111110011101111110001111",
+      "11111110000110101111101110011101111110001111",
+      "11111100010111111111111010011101111110001111",
+      "11111100011111111011111110011011111110001111",
+      "11111110011111110011111100011101110000001111",
+      "11111110011111110101111100011101111100001111",
+      "11111110011111110110001100010101111000001111",
+      "11111110011000111110000100000001111110001111",
+      "11111100011100111100000100111111110110001111",
+      "11111110001100111001000000111111110110001111",
+      "10000000000000000000000000000000000000000001",
+      "10000000000000000000000000000000000000000001",
+      "11110001000110000000000100000001110000000001",
+      "11100100111000111111000111100001111110000111",
+      "11111110111001111111000111111111111110000111",
+      "11111110111000000000000111111111111110000111",
+      "11111111111100110000000000011011110000000111",
+      "11111111111111110011000010000001111110000101",
+      "11111111111111111011000110000111111110000101",
+      "11111111111111111010000111110011111110001101",
+      "11111111111011111111000111111111111110001111",
+      "11111111111100111111000111111111111111111111",
+      "11111111111000111111000111110011111111101111",
+      "11111111111000000000000001110000111110000001",
+      "11111111111000000000000001110000111110000111",
+      "11111111111011111100000000000011111110001111",
+      "11111111111011111110000100000011111110011111",
+      "11111111111011111111000100000011111110011111",
+      "11111111111111111111000111111111111110011111",
+      "11111111111111111111000111111111111110011111",
+      "11111111111111111111001111111111111110011111",
+      "11111111111111111111111111111111111111111111"
+    ];
+    const COLLISION_MAP_2 = [
+      "11111111111111111111111111111111111111111111",
+      "10000010000101001000000110100000010000100001",
+      "11000000001000010000000000000000000000000001",
+      "10100000100000000010000000000000000010001111",
+      "11111110100000001000100000001000010100001001",
+      "10000000001000100100100000000000111000001001",
+      "10000001100000000100000001100000001010001001",
+      "10000000001111000110000000000000000000000001",
+      "10000010000000000001000000000000000000001001",
+      "10000000000001000110000000000000011100111111",
+      "10000000000001000110000000001001000000001001",
+      "11111001110000000000000100000000010000000001",
+      "11000000101011000000000000010000111000011001",
+      "10000000001000000000000000011001101000000001",
+      "10000001000000000011110100000001000000000001",
+      "10000000100000000011111000100000000000000101",
+      "10000000000010001111111000000000000000100001",
+      "10000000110000000111111010000000000000001001",
+      "10100000110000001100010000011000001000001001",
+      "10101000111001110110000111100001111110011101",
+      "10001000111001110000000011100001111110011111",
+      "10000000111001110000000011100001111110011101",
+      "10000000000000000000000000000000000000000001",
+      "10000000000000111000001111100000000000001001",
+      "10011000000010111111011111101000000000000001",
+      "11111111000000111111011111100011001000001101",
+      "11111111000100010000011111111100001001100101",
+      "11111111000000000100011111111101100000001001",
+      "11111111111110000100011111111100001001010101",
+      "11111111111110001100000001011010001000000101",
+      "11111111111110000000001101000000010000000011",
+      "11111111000000011000000000000000001000000101",
+      "10000000000000000000000000010000000001000101",
+      "10000000000000100000000010000000000010000011",
+      "10010000110000000000000000000000000000000001",
+      "10000000000000000000000100000000001111110001",
+      "11100100000000000000000111111111001111110101",
+      "10000001001010000000000111001111001111110101",
+      "10001000101000000000000111001111001111110001",
+      "10000000000000000000000000000000000000000001",
+      "10000000000001001010000000000000000000000001",
+      "10000000001000000100000110000110000000000001",
+      "10000000100000000000000000000000010000011001",
+      "11111111111111111111111111111111111111111111"
+    ];
+
     function buildMap() {
       TILE_MAP_1.length = 0;
       TILE_MAP_2.length = 0;
       for (let y = 0; y < MAP_H; y++) {
-        const row = [];
-        const row2 = [];
-        for (let x = 0; x < MAP_W; x++) {
-          const isBorder = (x === 0 || y === 0 || x === MAP_W - 1 || y === MAP_H - 1);
-          row.push(isBorder ? 1 : 0);
-          row2.push(isBorder ? 9 : 0);
-        }
-        TILE_MAP_1.push(row);
-        TILE_MAP_2.push(row2);
+        TILE_MAP_1.push(COLLISION_MAP_1[y].split('').map(Number));
+        TILE_MAP_2.push(COLLISION_MAP_2[y].split('').map(Number));
       }
-
       if (CONFIG) {
         for (const s of CONFIG.stages) {
           const tm = (s.map_id || 1) === 2 ? TILE_MAP_2 : TILE_MAP_1;
-          if (tm[s.map_y] && tm[s.map_y][s.map_x] !== undefined) tm[s.map_y][s.map_x] = 2;
+          if (tm[s.map_y] && tm[s.map_y][s.map_x] !== undefined) tm[s.map_y][s.map_x] = 0;
         }
         for (const g of CONFIG.gyms) {
           const tm = (g.map_id || 1) === 2 ? TILE_MAP_2 : TILE_MAP_1;
-          if (tm[g.map_y] && tm[g.map_y][g.map_x] !== undefined) tm[g.map_y][g.map_x] = 2;
+          if (tm[g.map_y] && tm[g.map_y][g.map_x] !== undefined) tm[g.map_y][g.map_x] = 0;
         }
         for (const c of CONFIG.chests) {
           if (TILE_MAP_1[c.map_y] && TILE_MAP_1[c.map_y][c.map_x] !== undefined) TILE_MAP_1[c.map_y][c.map_x] = 0;
         }
       }
-      TILE_MAP_1[17][20] = 2;
-      TILE_MAP_2[17][20] = 2;
+      TILE_MAP_1[18][20] = 0;
+      TILE_MAP_2[18][19] = 0;
     }
 
     async function api(url, method = 'GET', body = null) {
@@ -1793,9 +1878,9 @@
         mctx.fillRect(0, 0, 18 * LT, 12 * LT);
       }
 
-      // 2. Nurse Joy & Weekly Supply NPC in front of the center wooden counter
-      drawNPCSprite(mctx, 2, 1, 8.2 * LT, 3.65 * LT, 50, 'down', 0);
-      const npcX = 10.6 * LT, npcY = 4.65 * LT;
+      // 2. Nurse Joy & Weekly Supply NPC (standing at open floor tile x=13, y=7 with solid collision)
+      drawNPCSprite(mctx, 2, 1, 8.5 * LT, 4.15 * LT, 48, 'down', 0);
+      const npcX = 13.5 * LT, npcY = 7.45 * LT;
       drawNPCSprite(mctx, 1, 2, npcX, npcY, 50, 'down', Math.floor(tSec * 2) % 3);
       mctx.font = 'bold 11px sans-serif'; mctx.textAlign = 'center';
       mctx.fillStyle = 'rgba(15,23,42,0.85)'; mctx.fillRect(npcX - 30, npcY + 24, 60, 15);
@@ -1809,7 +1894,7 @@
       }
 
       // 3. Top-Right Noticeboard Overlay Tag (📋 每日任務佈告欄 — aligned to wooden board in lobby_bg.webp)
-      const nbX = 12.7 * LT, nbY = 2.3 * LT, nbW = 2.5 * LT;
+      const nbX = 14.0 * LT, nbY = 2.8 * LT, nbW = 3.2 * LT;
       mctx.fillStyle = '#78350f'; mctx.fillRect(nbX + 2, nbY - 14, nbW - 4, 20);
       mctx.strokeStyle = '#fde047'; mctx.lineWidth = 2; mctx.strokeRect(nbX + 2, nbY - 14, nbW - 4, 20);
       mctx.font = 'bold 11px sans-serif'; mctx.textAlign = 'center'; mctx.fillStyle = '#fff';
@@ -1820,7 +1905,7 @@
       mctx.fillText('!', nbX + nbW - 2, nbY - 10 + nbBounce);
 
       // 4. Warm Pixel-Art Lucky Gacha Machine (🎰 幸運扭蛋機 — matching wooden hall on left side x=2.0..3.6, y=2.5..4.65)
-      const gmX = 2.1 * LT, gmY = 2.55 * LT, gmW = 1.6 * LT, gmH = 2.1 * LT;
+      const gmX = 2.0 * LT, gmY = 4.0 * LT, gmW = 1.75 * LT, gmH = 1.95 * LT;
       const gUnlocked = STUDENT && (STUDENT.seat_no >= 15 || (STUDENT.total_correct || 0) >= 200);
       mctx.fillStyle = 'rgba(0,0,0,0.28)'; mctx.fillRect(gmX + 4, gmY + 8, gmW, gmH);
       mctx.fillStyle = '#451a03'; mctx.fillRect(gmX + 8, gmY + gmH - 6, 14, 8);
@@ -1871,7 +1956,7 @@
       mctx.fillText(gUnlocked ? '🎰 幸運扭蛋機' : '🔒 扭蛋(200題)', gmX + gmW / 2, gmY - 5);
 
       // 5. Center Showcase Pedestal (🏆 傳說展示台) on the blue leaf carpet
-      const pedX = 9 * LT, pedY = 6.9 * LT;
+      const pedX = 9.5 * LT, pedY = 9.4 * LT;
       mctx.fillStyle = 'rgba(250, 204, 21, 0.22)';
       mctx.beginPath(); mctx.ellipse(pedX, pedY + 16, 36, 12, 0, 0, Math.PI * 2); mctx.fill();
       mctx.strokeStyle = '#fde047'; mctx.lineWidth = 2;
@@ -1895,15 +1980,14 @@
       mctx.fillText('我的', 0.72 * LT, 6.95 * LT);
       mctx.fillText('小屋', 0.72 * LT, 7.65 * LT);
 
-      // Right Door: 冒險地圖 (x: 16..18, y: 5..8)
-      mctx.fillStyle = `rgba(22, 163, 74, ${0.72 + pulse * 0.2})`;
-      mctx.fillRect(16.55 * LT, 5.4 * LT, 1.35 * LT, 2.8 * LT);
+      // Right Door: 冒險地圖 (x: 16..17, y: 9)
+      mctx.fillStyle = `rgba(22, 163, 74, ${0.78 + pulse * 0.2})`;
+      mctx.fillRect(16.5 * LT, 8.7 * LT, 1.4 * LT, 1.5 * LT);
       mctx.strokeStyle = '#86efac'; mctx.lineWidth = 2.5;
-      mctx.strokeRect(16.55 * LT, 5.4 * LT, 1.35 * LT, 2.8 * LT);
-      mctx.fillStyle = '#ffffff'; mctx.font = 'bold 13px sans-serif';
-      mctx.fillText('➡️', 17.22 * LT, 6.25 * LT);
-      mctx.fillText('冒險', 17.22 * LT, 6.95 * LT);
-      mctx.fillText('地圖', 17.22 * LT, 7.65 * LT);
+      mctx.strokeRect(16.5 * LT, 8.7 * LT, 1.4 * LT, 1.5 * LT);
+      mctx.fillStyle = '#ffffff'; mctx.font = 'bold 12px sans-serif';
+      mctx.fillText('➡️冒險', 17.2 * LT, 9.3 * LT);
+      mctx.fillText('地圖', 17.2 * LT, 9.9 * LT);
 
       // 5. Companion Pet & Player in Lobby (Y-sorted so pet covers player when walking upward/backward)
       const lobbyBob = Math.sin(tSec * 6) * 2;
@@ -1924,14 +2008,14 @@
     }
 
     const MAP1_HOUSES = [
-      { id: 'h_center', x: 18, y: 13, w: 3, h: 2, floors: 2, roof: '#ef4444', darkRoof: '#b91c1c', type: 'pokecenter', label: '🏥 冒險大廳', action: 'lobby' },
-      { id: 'h_shop',   x: 25, y: 19, w: 3, h: 2, floors: 2, roof: '#2563eb', darkRoof: '#1d4ed8', type: 'shop',       label: '🛒 道具商店', action: 'shop' },
-      { id: 'h_myhome', x: 13, y: 19, w: 2, h: 2, floors: 2, roof: '#f43f5e', darkRoof: '#be123c', type: 'myhome',     label: '🏠 我的小屋', action: 'room' },
+      { id: 'h_center', x: 19, y: 14, w: 4, h: 4, floors: 2, roof: '#ef4444', darkRoof: '#b91c1c', type: 'pokecenter', label: '🏥 冒險大廳', action: 'lobby' },
+      { id: 'h_shop',   x: 26, y: 20, w: 3, h: 2, floors: 2, roof: '#2563eb', darkRoof: '#1d4ed8', type: 'shop',       label: '🛒 道具商店', action: 'shop' },
+      { id: 'h_myhome', x: 14, y: 19, w: 3, h: 3, floors: 2, roof: '#f43f5e', darkRoof: '#be123c', type: 'myhome',     label: '🏠 我的小屋', action: 'room' },
     ];
     const MAP2_HOUSES = [
-      { id: 'h2_center', x: 17, y: 13, w: 3, h: 2, floors: 2, roof: '#ea580c', darkRoof: '#9a3412', type: 'pokecenter', label: '🏥 沙漠旅站（回大廳）', action: 'lobby' },
-      { id: 'h2_shop',   x: 23, y: 19, w: 3, h: 2, floors: 2, roof: '#0284c7', darkRoof: '#0369a1', type: 'shop',       label: '🛒 綠洲市集（道具店）', action: 'shop' },
-      { id: 'h2_myhome', x: 28, y: 36, w: 2, h: 2, floors: 1, roof: '#f43f5e', darkRoof: '#be123c', type: 'myhome',     label: '🏠 我的小屋', action: 'room' },
+      { id: 'h2_center', x: 18, y: 14, w: 4, h: 4, floors: 2, roof: '#ea580c', darkRoof: '#9a3412', type: 'pokecenter', label: '🏥 沙漠旅站（回大廳）', action: 'lobby' },
+      { id: 'h2_shop',   x: 24, y: 19, w: 3, h: 3, floors: 2, roof: '#0284c7', darkRoof: '#0369a1', type: 'shop',       label: '🛒 綠洲市集（道具店）', action: 'shop' },
+      { id: 'h2_myhome', x: 23, y: 36, w: 3, h: 3, floors: 1, roof: '#f43f5e', darkRoof: '#be123c', type: 'myhome',     label: '🏠 我的小屋', action: 'room' },
     ];
 
     function drawPixelHouse(ctx, h) {
@@ -2150,8 +2234,8 @@
 
       // Portal between Map 1 & Map 2 on right/left main road
       {
-        const ptx = activeMapId === 1 ? 41 : 2;
-        const pty = 19;
+        const ptx = activeMapId === 1 ? 42 : 2;
+        const pty = 22;
         const px = ptx * TILE + 16, py = pty * TILE + 16;
         const pulse = 0.6 + Math.sin(tSec * 4) * 0.35;
         mctx.save();
@@ -2467,7 +2551,7 @@
     const MAP1_NPCS = [
       {
         id: 'npc_ash', name: '🎒 冒險家阿智', sheet: 1, char: 0,
-        x: 16, y: 11, minX: 13, maxX: 18, dx: -1, patrol: true, dir: 'left', frame: 0, cooldownUntil: 0,
+        x: 18, y: 22, minX: 16, maxX: 19, dx: -1, patrol: true, dir: 'left', frame: 0, cooldownUntil: 0,
         lines: [
           '「歡迎來到新手村！這裡的國語主打字詞意，數學是基礎概念，最適合暖身！」',
           '「往右邊走到底（34, 11）可以前往『第二地圖：沙漠中手村』賺更多金幣和經驗喔！」',
@@ -2476,7 +2560,7 @@
       },
       {
         id: 'npc_ranger', name: '🧭 森林探險家', sheet: 2, char: 3,
-        x: 22, y: 11, minX: 21, maxX: 26, dx: 1, patrol: true, dir: 'right', frame: 0, cooldownUntil: 0,
+        x: 23, y: 22, minX: 22, maxX: 25, dx: 1, patrol: true, dir: 'right', frame: 0, cooldownUntil: 0,
         lines: [
           '「大廳的補給員每週都會免費送 1 顆菁英球、2 顆一般球和 25 金幣，別忘了去領！」',
           '「聽說挑戰道館時，天空偶爾會出現傳說中的銀翼海神鳥或深海滄鯨王！」',
@@ -2485,7 +2569,7 @@
       },
       {
         id: 'npc_prof', name: '🔬 助手小楓', sheet: 2, char: 4,
-        x: 25, y: 15, minX: 25, maxX: 25, dx: 0, patrol: false, dir: 'down', frame: 0, cooldownUntil: 0,
+        x: 20, y: 26, minX: 20, maxX: 20, dx: 0, patrol: false, dir: 'down', frame: 0, cooldownUntil: 0,
         lines: [
           '「一般寶可夢最高可以升到 Lv.10，稀有可以升到 Lv.12，傳說更能突破到 Lv.15！」',
           '「三階進化後的寶可夢數值會大幅提升，打道館首領超有力！」',
@@ -2494,7 +2578,7 @@
       },
       {
         id: 'npc_sailor', name: '⚓ 港口水手', sheet: 1, char: 3,
-        x: 30, y: 15, minX: 30, maxX: 30, dx: 0, patrol: false, dir: 'down', frame: 0, cooldownUntil: 0,
+        x: 31, y: 22, minX: 31, maxX: 31, dx: 0, patrol: false, dir: 'down', frame: 0, cooldownUntil: 0,
         lines: [
           '「右邊的傳送門可以直達『沙漠中手村』，那裡的素養題獎勵更豐厚喔！」',
           '「如果抓到重複的寶可夢，除了經驗值外，還可以視需要出售換金幣！」',
@@ -2505,7 +2589,7 @@
     const MAP2_NPCS = [
       {
         id: 'npc_nomad', name: '🐪 沙漠旅人阿凱', sheet: 1, char: 2,
-        x: 15, y: 11, minX: 13, maxX: 18, dx: -1, patrol: true, dir: 'left', frame: 0, cooldownUntil: 0,
+        x: 16, y: 21, minX: 14, maxX: 18, dx: -1, patrol: true, dir: 'left', frame: 0, cooldownUntil: 0,
         lines: [
           '「歡迎來到沙漠中手村！這裡的國數素養題比較有挑戰性，金幣和經驗也更豐厚！」',
           '「沙漠高台（紅褐色砂岩）是可以走上去探索的喔，小心別撞到仙人掌了！」',
@@ -2514,7 +2598,7 @@
       },
       {
         id: 'npc_scholar', name: '🏺 古道學者琳琳', sheet: 2, char: 1,
-        x: 23, y: 11, minX: 21, maxX: 25, dx: 1, patrol: true, dir: 'right', frame: 0, cooldownUntil: 0,
+        x: 22, y: 21, minX: 21, maxX: 24, dx: 1, patrol: true, dir: 'right', frame: 0, cooldownUntil: 0,
         lines: [
           '「在沙漠中手村答題時，記得仔細讀完生活情境題的題意再作答！」',
           '「這裡每關會從 25+ 題庫裡隨機抽 8 或 10 題，每次挑戰都會遇到新題目！」',
@@ -2523,7 +2607,7 @@
       },
       {
         id: 'npc_oasis', name: '🌵 綠洲守衛阿泰', sheet: 1, char: 5,
-        x: 28, y: 16, minX: 28, maxX: 28, dx: 0, patrol: false, dir: 'down', frame: 0, cooldownUntil: 0,
+        x: 20, y: 31, minX: 20, maxX: 20, dx: 0, patrol: false, dir: 'down', frame: 0, cooldownUntil: 0,
         lines: [
           '「我守在這座沙漠綠洲旁，祝每位三甲小勇士都能順利通過中手村的試煉！」',
           '「傳說中的『太古蒼穹翼』和『碧影雙鐮使』偶爾也會在關卡現身喔！」',
@@ -2531,7 +2615,7 @@
       },
       {
         id: 'npc_gem', name: '💎 寶石商人小美', sheet: 2, char: 5,
-        x: 22, y: 13, minX: 22, maxX: 22, dx: 0, patrol: false, dir: 'down', frame: 0, cooldownUntil: 0,
+        x: 24, y: 22, minX: 24, maxX: 24, dx: 0, patrol: false, dir: 'down', frame: 0, cooldownUntil: 0,
         lines: [
           '「三甲王者皇冠、三甲究極神劍、還有五大特殊裝扮都在綠洲市集等著你！」',
           '「記得常按右上角的『儲存進度』，才不會漏掉任何一顆金幣和寶可夢喔！」',
@@ -2587,20 +2671,29 @@
 
         const nx = lobbyX + dx;
         const ny = lobbyY + dy;
-        if (nx < 0 || ny < 3 || nx >= 18 || ny >= 12) return;
-        // Block counter, gacha machine (left), and noticeboard (right) area
-        if ((nx >= 5 && nx <= 11 && ny <= 4) || (nx >= 2 && nx <= 3 && ny <= 4) || (nx >= 12 && nx <= 14 && ny <= 4)) return;
+        if (nx < 0 || ny < 4 || nx >= 18 || ny >= 12) return;
+        // Solid collision for counter, crystal fountain, sofa, coffee table, plants, map table, gacha machine, NPC, and showcase pedestal
+        const isCounter  = (nx >= 5 && nx <= 12 && ny >= 4 && ny <= 6);
+        const isFountain = (nx >= 15 && nx <= 17 && ny >= 4 && ny <= 6);
+        const isSofa     = (nx >= 13 && nx <= 16 && ny >= 7 && ny <= 8);
+        const isTable    = (nx >= 14 && nx <= 16 && ny >= 10 && ny <= 11);
+        const isPlants   = ((nx <= 1 && ny >= 9) || (nx >= 16 && ny >= 10));
+        const isRoundTbl = (nx >= 1 && nx <= 4 && ny >= 7 && ny <= 10);
+        const isGacha    = (nx >= 2 && nx <= 3 && ny >= 4 && ny <= 5);
+        const isNpc      = (nx === 13 && ny === 7);
+        const isPedestal = (nx === 9 && ny === 9);
+        if (isCounter || isFountain || isSofa || isTable || isPlants || isRoundTbl || isGacha || isNpc || isPedestal) return;
 
         lobbyPrevX = lobbyX; lobbyPrevY = lobbyY;
         lobbyX = nx; lobbyY = ny; lobbyFrame++;
 
-        // Walk left into Room door (x <= 1, y: 5..8)
-        if (lobbyX <= 1 && lobbyY >= 5 && lobbyY <= 8) {
+        // Walk left into Room door (x <= 1, y: 5..6)
+        if (lobbyX <= 1 && lobbyY >= 5 && lobbyY <= 6) {
           switchMode('room');
           return;
         }
-        // Walk right into Adventure Map door (x >= 16, y: 5..8)
-        if (lobbyX >= 16 && lobbyY >= 5 && lobbyY <= 8) {
+        // Walk right into Adventure Map door (x >= 16, y === 9)
+        if (lobbyX >= 16 && lobbyY === 9) {
           switchMode('map');
           return;
         }
@@ -2619,9 +2712,12 @@
       if (nx < 0 || ny < 0 || nx >= MAP_W || ny >= MAP_H) return;
       const tile = getTileMap()[ny][nx];
       if (tile === 1 || tile === 3 || tile === 9 || tile === 11 || tile === 12) return;
-      // Block walking through house roofs/walls
+      // Block walking through house roofs/walls and NPCs
       for (const h of getActiveHouses()) {
         if (nx >= h.x && nx < h.x + h.w && ny >= h.y && ny < h.y + h.h) return;
+      }
+      for (const npc of getActiveNpcs()) {
+        if (Math.round(npc.x) === nx && Math.round(npc.y) === ny) return;
       }
 
       prevX = playerX;
@@ -2842,7 +2938,7 @@
       const banner = document.getElementById('interact-banner');
       const txt = document.getElementById('interact-text');
       const btn = document.getElementById('interact-btn');
-      if (lobbyX >= 10 && lobbyX <= 11 && lobbyY >= 4 && lobbyY <= 6) {
+      if (Math.abs(lobbyX - 13) + Math.abs(lobbyY - 7) <= 1) {
         currentInteract = { type: 'weekly_npc' };
         banner.classList.remove('hidden');
         txt.textContent = STUDENT && STUDENT.weekly_claimed
@@ -2859,19 +2955,19 @@
           : `🔒 幸運扭蛋機：累積答對 200 題即可解鎖！（目前 ${(STUDENT && STUDENT.total_correct) || 0} / 200 題）`;
         btn.textContent = gUnlocked ? '🎰 打開扭蛋機' : '🔍 查看扭蛋機';
         btn.onclick = triggerInteract;
-      } else if (lobbyX >= 7 && lobbyX <= 11 && lobbyY >= 6 && lobbyY <= 8) {
+      } else if (Math.abs(lobbyX - 9) + Math.abs(lobbyY - 9) <= 1) {
         currentInteract = { type: 'showcase' };
         banner.classList.remove('hidden');
         txt.textContent = '🏆 傳說寶可夢展示台：展示「深海滄鯨王・赤焰地神龍・銀翼海神鳥」與解鎖目標！';
         btn.textContent = '🔍 查看傳說圖鑑';
         btn.onclick = triggerInteract;
-      } else if (lobbyX >= 12 && lobbyX <= 15 && lobbyY >= 4 && lobbyY <= 6) {
+      } else if (lobbyX >= 13 && lobbyX <= 15 && lobbyY <= 5) {
         currentInteract = { type: 'daily_board' };
         banner.classList.remove('hidden');
         txt.textContent = '📋 每日任務佈告欄：查看老師指派的今日任務與專屬獎勵！';
         btn.textContent = '📋 查看每日任務';
         btn.onclick = triggerInteract;
-      } else if (lobbyX >= 6 && lobbyX <= 9 && lobbyY <= 5) {
+      } else if (lobbyX >= 6 && lobbyX <= 11 && lobbyY === 7) {
         currentInteract = { type: 'heal' };
         banner.classList.remove('hidden');
         txt.textContent = '🏥 喬伊小姐：歡迎來到三甲遊戲大廳！要查看或治療夥伴嗎？';
@@ -2889,8 +2985,8 @@
       currentInteract = null;
       const dist = (ax, ay, bx, by) => Math.abs(ax - bx) + Math.abs(ay - by);
 
-      const portalX = activeMapId === 1 ? 34 : 1;
-      if (dist(playerX, playerY, portalX, 11) <= 1) {
+      const portalX = activeMapId === 1 ? 42 : 2;
+      if (dist(playerX, playerY, portalX, 22) <= 1) {
         currentInteract = { type: 'portal', targetMap: activeMapId === 1 ? 2 : 1 };
       }
       if (!currentInteract) {
@@ -3532,8 +3628,8 @@
       drawPetSprite(ec.getContext('2d'), rolled.sprite, 105, 118, 128);
 
       const pc = document.getElementById('player-battle-canvas');
-      pc.getContext('2d').clearRect(0, 0, 230, 230);
-      drawPetSprite(pc.getContext('2d'), p.sprite, 115, 115, 180, false, 0, STUDENT.equipped, 'back_right');
+      pc.getContext('2d').clearRect(0, 0, 280, 280);
+      drawPetSprite(pc.getContext('2d'), p.sprite, 140, 145, 228, false, 0, STUDENT.equipped, 'back_right');
 
       updateBattleBars();
       updateBattleBallStrip();
