@@ -359,12 +359,12 @@ def init_db():
                 unlocked_pets_json, gold, inventory_json, equipped_json, balls_json,
                 room_owned_json, room_placed_json, cleared_stages_json, opened_chests_json, badges_json,
                 pos_x, pos_y
-            ) VALUES (?, 15, 'ho', ?, NULL, 'flame_fox', ?, ?, 100, ?, 99999, ?, ?, ?, ?, ?, ?, ?, ?, 18, 13)
+            ) VALUES (?, 15, 'ho', ?, NULL, 'ember_ram', ?, ?, 100, ?, 99999, ?, ?, ?, ?, ?, ?, ?, ?, 18, 13)
             """,
             (
                 "s15",
                 secrets.token_urlsafe(8),
-                all_exps["flame_fox"],
+                all_exps["ember_ram"],
                 json.dumps(all_exps),
                 json.dumps(all_pets),
                 json.dumps(all_items),
@@ -378,12 +378,64 @@ def init_db():
             ),
         )
     else:
-        cur_pet = ho_row["pet_id"] or "flame_fox"
+        cur_pet = ho_row["pet_id"] or "ember_ram"
+        if cur_pet not in PETS:
+            cur_pet = "ember_ram"
         all_items = list(ITEMS.keys())
         cur.execute(
-            "UPDATE students SET unlocked_pets_json = ?, pet_exps_json = ?, pet_exp = ?, inventory_json = ?, gold = 99999 WHERE id = ?",
-            (json.dumps(all_pets), json.dumps(all_exps), all_exps.get(cur_pet, LEVEL_EXP_TABLE[MAX_LEVEL]), json.dumps(all_items), ho_row["id"]),
+            "UPDATE students SET pet_id = ?, unlocked_pets_json = ?, pet_exps_json = ?, pet_exp = ?, inventory_json = ?, gold = 99999 WHERE id = ?",
+            (cur_pet, json.dumps(all_pets), json.dumps(all_exps), all_exps.get(cur_pet, LEVEL_EXP_TABLE[MAX_LEVEL]), json.dumps(all_items), ho_row["id"]),
         )
+    # One-time idempotent migration to 74-monster sprite set (inherits level/EXP & preserves gold/items/progress)
+    PET_ID_MIGRATION = {
+        "flame_fox": "ember_ram", "char_lizard": "ember_ram",
+        "aqua_turtle": "bubble_rabbit", "squirtle_shell": "bubble_rabbit", "ocean_whale": "bubble_rabbit",
+        "leaf_sprout": "moss_bear", "bulba_seed": "moss_bear",
+        "spark_chu": "volt_wolf", "ice_bird": "frost_fox",
+        "bug_beetle": "prism_moth", "rock_golem": "rune_golem",
+        "pidgy_sky": "vermilion_bird", "abra_psy": "sphinx_cat", "gastly_ghost": "lantern_fox",
+        "metagross": "gear_beetle", "tyranitar": "venom_rex", "dragonite": "azure_dragon",
+        "salamence": "crimson_mantis", "machamp": "martial_tiger",
+        "scyther_blade": "crimson_mantis", "pinsir_horn": "gear_beetle",
+        "gyarados_sea": "abyss_kraken", "lapras_sea": "aurora_owl", "aerodactyl_wing": "nocturne_bat",
+        "kyogre": "eclipse_manta", "groudon": "xuanwu_tortoise", "lugia": "lugia_wing",
+        "rayquaza": "rayquaza_sky", "dialga": "dialga_steel", "arceus": "arceus_gold",
+    }
+    if not cur.execute("SELECT value FROM settings WHERE key = 'migrated_74_monsters_v1'").fetchone():
+        stu_rows = cur.execute("SELECT id, seat_no, pet_id, pet_exp, pet_exps_json, unlocked_pets_json FROM students WHERE seat_no <= 14").fetchall()
+        for sr in stu_rows:
+            old_pid = sr["pet_id"]
+            new_pid = PET_ID_MIGRATION.get(old_pid, old_pid) if old_pid else None
+            if new_pid and new_pid not in PETS:
+                new_pid = "ember_ram"
+            try:
+                old_unlocked = json.loads(sr["unlocked_pets_json"] or "[]")
+            except Exception:
+                old_unlocked = []
+            new_unlocked = []
+            for p in old_unlocked:
+                mp = PET_ID_MIGRATION.get(p, p)
+                if mp in PETS and mp not in new_unlocked:
+                    new_unlocked.append(mp)
+            if new_pid and new_pid not in new_unlocked:
+                new_unlocked.insert(0, new_pid)
+            try:
+                old_exps = json.loads(sr["pet_exps_json"] or "{}")
+            except Exception:
+                old_exps = {}
+            new_exps = {}
+            for k, v in old_exps.items():
+                mk = PET_ID_MIGRATION.get(k, k)
+                if mk in PETS:
+                    new_exps[mk] = max(new_exps.get(mk, 0), int(v or 0))
+            if new_pid:
+                new_exps[new_pid] = max(new_exps.get(new_pid, 0), int(sr["pet_exp"] or 0))
+            cur.execute(
+                "UPDATE students SET pet_id = ?, pet_exp = ?, pet_exps_json = ?, unlocked_pets_json = ? WHERE id = ?",
+                (new_pid, int(sr["pet_exp"] or 0), json.dumps(new_exps), json.dumps(new_unlocked), sr["id"]),
+            )
+        cur.execute("INSERT INTO settings (key, value) VALUES ('migrated_74_monsters_v1', 'done')")
+        conn.commit()
     # One-time student inventory/gold/chest reset (for seats 1-14, clean baseline v3)
     if not cur.execute("SELECT value FROM settings WHERE key = 'reset_20261222_v3_clean'").fetchone():
         cur.execute(
@@ -516,11 +568,11 @@ def check_legendary_unlocks(
     """Check if player reached any Legendary Pokémon unlock goal; grant at Lv.6."""
     newly_unlocked = []
     goals = {
-        "kyogre": total_correct >= 150 and len(badges) >= 3,
-        "groudon": len(cleared_stages) >= 11 and total_correct >= 180,
-        "lugia": total_correct >= 220 and len(unlocked_pets) >= 6,
-        "rayquaza": total_correct >= 260 and len(badges) >= 4,
-        "dialga": len(cleared_stages) >= 15 and total_correct >= 300,
+        "eclipse_manta": total_correct >= 150 and len(badges) >= 3,
+        "xuanwu_tortoise": len(cleared_stages) >= 11 and total_correct >= 180,
+        "lugia_wing": total_correct >= 220 and len(unlocked_pets) >= 6,
+        "rayquaza_sky": total_correct >= 260 and len(badges) >= 4,
+        "dialga_steel": len(cleared_stages) >= 15 and total_correct >= 300,
     }
     for pid, met in goals.items():
         if met and pid not in unlocked_pets and pid in PETS:
@@ -531,21 +583,21 @@ def check_legendary_unlocks(
                 "name": PETS[pid]["evolutions"][0]["name"],
                 "goal": PETS[pid].get("unlock_goal", ""),
             })
-    # Check cosmic Arceus after legendary unlocks so newly unlocked legendaries count toward the 12-pet threshold
+    # Check cosmic arceus_gold after legendary unlocks
     if (
         total_correct >= 450
         and len(badges) >= 5
         and len(unlocked_pets) >= 12
         and len(cleared_stages) >= 18
-        and "arceus" not in unlocked_pets
-        and "arceus" in PETS
+        and "arceus_gold" not in unlocked_pets
+        and "arceus_gold" in PETS
     ):
-        unlocked_pets.append("arceus")
-        pet_exps["arceus"] = max(pet_exps.get("arceus", 0), LEVEL_EXP_TABLE[6])
+        unlocked_pets.append("arceus_gold")
+        pet_exps["arceus_gold"] = max(pet_exps.get("arceus_gold", 0), LEVEL_EXP_TABLE[6])
         newly_unlocked.append({
-            "pet_id": "arceus",
-            "name": PETS["arceus"]["evolutions"][0]["name"],
-            "goal": PETS["arceus"].get("unlock_goal", ""),
+            "pet_id": "arceus_gold",
+            "name": PETS["arceus_gold"]["evolutions"][0]["name"],
+            "goal": PETS["arceus_gold"].get("unlock_goal", ""),
         })
     return newly_unlocked
 
@@ -732,7 +784,7 @@ async def pin_login(req: PinLoginReq):
 async def select_starter_pet(req: SelectPetReq):
     if req.pet_id not in PETS:
         raise HTTPException(status_code=400, detail="無效的寵物選擇")
-    if PETS[req.pet_id].get("rarity") in ("rare", "legendary", "cosmic") or PETS[req.pet_id].get("catch_only"):
+    if not PETS[req.pet_id].get("is_starter"):
         raise HTTPException(status_code=400, detail="此寶可夢無法在開局直接選擇，必須透過對戰收服或達成目標解鎖！")
     conn = get_conn()
     row = conn.execute("SELECT * FROM students WHERE token = ?", (req.token,)).fetchone()
@@ -1745,7 +1797,7 @@ async def get_gym_state(gym_id: str, token: Optional[str] = None):
     conn.close()
     legendary_encounter = None
     if gym_row["status"] == "active" and random.randint(1, 100) <= 3:
-        leg_id = random.choice(["kyogre", "groudon", "lugia", "rayquaza", "dialga"])
+        leg_id = random.choice(["eclipse_manta", "xuanwu_tortoise", "lugia_wing", "rayquaza_sky", "dialga_steel"])
         leg = PETS[leg_id]
         legendary_encounter = {
             "pet_id": leg_id,
@@ -2701,7 +2753,7 @@ async def get_pk_setup():
     conn.close()
     by_seat = {}
     for r in rows:
-        pid = r["pet_id"] or "flame_fox"
+        pid = r["pet_id"] or "ember_ram"
         lv = compute_level_from_exp(r["pet_exp"], pid)
         evo = get_pet_evolution(pid, lv)
         by_seat[r["seat_no"]] = {
@@ -2745,7 +2797,7 @@ async def create_pk_match(req: PkMatchReq):
     for r in rows:
         if r["seat_no"] not in g["seats"]:
             continue
-        pid = r["pet_id"] or "flame_fox"
+        pid = r["pet_id"] or "ember_ram"
         lv = compute_level_from_exp(r["pet_exp"], pid)
         evo = get_pet_evolution(pid, lv)
         by_seat[r["seat_no"]] = {
@@ -2975,7 +3027,7 @@ async def get_territory_setup():
     conn.close()
     by_seat = {}
     for r in rows:
-        pid = r["pet_id"] or "flame_fox"
+        pid = r["pet_id"] or "ember_ram"
         lv = compute_level_from_exp(r["pet_exp"], pid)
         evo = get_pet_evolution(pid, lv)
         by_seat[r["seat_no"]] = {
