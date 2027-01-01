@@ -1883,20 +1883,29 @@
         mctx.fillRect(0, 0, 18 * LT, 12 * LT);
       }
 
-      // 2. Nurse Joy & Weekly Supply NPC (standing at open floor tile x=13, y=7 with solid collision)
-      drawNPCSprite(mctx, 2, 1, 8.5 * LT, 4.15 * LT, 48, 'down', 0);
-      const npcX = 13.5 * LT, npcY = 7.45 * LT;
-      drawNPCSprite(mctx, 1, 2, npcX, npcY, 50, 'down', Math.floor(tSec * 2) % 3);
+      // 2. Exactly 3 Lobby NPCs (all size 44 matching the player, all interactive!)
+      // NPC 1: Nurse Joy behind center counter
+      drawNPCSprite(mctx, 2, 1, 9.0 * LT, 4.15 * LT, 44, 'down', 0);
+      // NPC 2: Weekly Supply NPC at open floor tile (12, 8)
+      const npcX = 12.5 * LT, npcY = 8.5 * LT;
+      drawNPCSprite(mctx, 1, 2, npcX, npcY, 44, 'down', Math.floor(tSec * 2) % 3);
       mctx.font = 'bold 11px sans-serif'; mctx.textAlign = 'center';
-      mctx.fillStyle = 'rgba(15,23,42,0.85)'; mctx.fillRect(npcX - 30, npcY + 24, 60, 15);
+      mctx.fillStyle = 'rgba(15,23,42,0.85)'; mctx.fillRect(npcX - 30, npcY + 22, 60, 15);
       mctx.fillStyle = '#fde047';
-      mctx.fillText('🎁 補給員', npcX, npcY + 35);
+      mctx.fillText('🎁 補給員', npcX, npcY + 33);
       if (STUDENT && !STUDENT.weekly_claimed) {
         const bounce = Math.sin(tSec * 6) * 3;
-        mctx.fillStyle = '#ef4444'; mctx.fillRect(npcX - 11, npcY - 46 + bounce, 22, 16);
+        mctx.fillStyle = '#ef4444'; mctx.fillRect(npcX - 11, npcY - 42 + bounce, 22, 16);
         mctx.fillStyle = '#fff'; mctx.font = 'bold 11px sans-serif';
-        mctx.fillText('🎁', npcX, npcY - 34 + bounce);
+        mctx.fillText('🎁', npcX, npcY - 30 + bounce);
       }
+      // NPC 3: Adventure Guide NPC at open floor tile (5, 8)
+      const gNpcX = 5.5 * LT, gNpcY = 8.5 * LT;
+      drawNPCSprite(mctx, 1, 0, gNpcX, gNpcY, 44, 'down', Math.floor(tSec * 2) % 3);
+      mctx.font = 'bold 11px sans-serif'; mctx.textAlign = 'center';
+      mctx.fillStyle = 'rgba(15,23,42,0.85)'; mctx.fillRect(gNpcX - 34, gNpcY + 22, 68, 15);
+      mctx.fillStyle = '#93c5fd';
+      mctx.fillText('🧭 冒險嚮導', gNpcX, gNpcY + 33);
 
       // 3. Top-Right Noticeboard Overlay Tag (📋 每日任務佈告欄 — aligned to wooden board in lobby_bg.webp)
       const nbX = 14.0 * LT, nbY = 2.8 * LT, nbW = 3.2 * LT;
@@ -2727,20 +2736,21 @@
         // Solid collision for counter, crystal fountain, sofa, coffee table, plants, map table, gacha machine, NPC, and showcase pedestal
         const isCounter  = (nx >= 5 && nx <= 12 && ny >= 4 && ny <= 6);
         const isFountain = (nx >= 15 && nx <= 17 && ny >= 4 && ny <= 6);
-        const isSofa     = (nx >= 13 && nx <= 16 && ny >= 7 && ny <= 8);
+        const isSofa     = (nx >= 14 && nx <= 16 && ny >= 7 && ny <= 8);
         const isTable    = (nx >= 14 && nx <= 16 && ny >= 10 && ny <= 11);
-        const isPlants   = ((nx <= 1 && ny >= 9) || (nx >= 16 && ny >= 10));
-        const isRoundTbl = (nx >= 1 && nx <= 4 && ny >= 7 && ny <= 10);
-        const isGacha    = (nx >= 2 && nx <= 3 && ny >= 4 && ny <= 5);
-        const isNpc      = (nx === 13 && ny === 7);
+        const isPlants   = ((nx <= 1 && ny >= 10) || (nx >= 17 && ny >= 10));
+        const isRoundTbl = (nx >= 1 && nx <= 3 && ny >= 8 && ny <= 9);
+        const isGacha    = (nx >= 2 && nx <= 3 && ny === 4);
+        const isNpcW     = (nx === 12 && ny === 8);
+        const isNpcG     = (nx === 5 && ny === 8);
         const isPedestal = (nx === 9 && ny === 9);
-        if (isCounter || isFountain || isSofa || isTable || isPlants || isRoundTbl || isGacha || isNpc || isPedestal) return;
+        if (isCounter || isFountain || isSofa || isTable || isPlants || isRoundTbl || isGacha || isNpcW || isNpcG || isPedestal) return;
 
         lobbyPrevX = lobbyX; lobbyPrevY = lobbyY;
         lobbyX = nx; lobbyY = ny; lobbyFrame++;
 
-        // Walk left into Room door (x <= 1, y: 5..6)
-        if (lobbyX <= 1 && lobbyY >= 5 && lobbyY <= 6) {
+        // Walk left into Room door (x <= 1, y: 5..7)
+        if (lobbyX <= 1 && lobbyY >= 5 && lobbyY <= 7) {
           switchMode('room');
           return;
         }
@@ -2990,7 +3000,7 @@
       const banner = document.getElementById('interact-banner');
       const txt = document.getElementById('interact-text');
       const btn = document.getElementById('interact-btn');
-      if (Math.abs(lobbyX - 13) + Math.abs(lobbyY - 7) <= 1) {
+      if (Math.abs(lobbyX - 12) + Math.abs(lobbyY - 8) <= 1) {
         currentInteract = { type: 'weekly_npc' };
         banner.classList.remove('hidden');
         txt.textContent = STUDENT && STUDENT.weekly_claimed
@@ -3018,6 +3028,12 @@
         banner.classList.remove('hidden');
         txt.textContent = '📋 每日任務佈告欄：查看老師指派的今日任務與專屬獎勵！';
         btn.textContent = '📋 查看每日任務';
+        btn.onclick = triggerInteract;
+      } else if (Math.abs(lobbyX - 5) + Math.abs(lobbyY - 8) <= 1) {
+        currentInteract = { type: 'lobby_guide' };
+        banner.classList.remove('hidden');
+        txt.textContent = '🧭 冒險嚮導阿凱：想知道怎麼快速升級、收服傳說寶可夢或使用扭蛋機嗎？';
+        btn.textContent = '💬 聽取冒險指南';
         btn.onclick = triggerInteract;
       } else if (lobbyX >= 6 && lobbyX <= 11 && lobbyY === 7) {
         currentInteract = { type: 'heal' };
@@ -3126,6 +3142,8 @@
       if (!currentInteract) return;
       if (currentInteract.type === 'heal') {
         alert(`💖 喬伊小姐：你的夥伴「${STUDENT.pet.name} (Lv.${STUDENT.pet.level})」已經恢復元氣滿滿了！`);
+      } else if (currentInteract.type === 'lobby_guide') {
+        alert('🧭 冒險嚮導阿凱：\n1️⃣ 往左走進藍色入口可回到「我的小屋」裝飾家具與互動寵物。\n2️⃣ 往右下方綠色入口或點右上角可進入「冒險地圖」挑戰國語與數學關卡！\n3️⃣ 累積答對 200 題即可解鎖左側的「🎰 幸運扭蛋機」喔！');
       } else if (currentInteract.type === 'weekly_npc') {
         try {
           const res = await api('/api/lobby/claim-weekly', 'POST', { token: STUDENT.token });
