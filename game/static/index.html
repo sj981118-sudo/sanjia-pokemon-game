@@ -365,9 +365,15 @@
           <button class="btn-hud" onclick="switchMode('map')" style="background:#16a34a;color:#fff;">🚪 走出小屋</button>
         </div>
       </div>
-      <canvas id="room-canvas" width="640" height="400"></canvas>
+      <canvas id="room-canvas" width="640" height="400" style="cursor:pointer;"></canvas>
+      <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:6px 0;">
+        <button class="btn-hud" onclick="interactRoomPet('pet')" style="background:#ec4899;color:#fff;font-size:12px;">🤚 摸摸頭</button>
+        <button class="btn-hud" onclick="interactRoomPet('feed')" style="background:#f97316;color:#fff;font-size:12px;">🍎 餵樹果</button>
+        <button class="btn-hud" onclick="interactRoomPet('sit')" style="background:#0284c7;color:#fff;font-size:12px;">🪑 坐下休息</button>
+        <button class="btn-hud" onclick="interactRoomPet('sleep')" style="background:#6366f1;color:#fff;font-size:12px;">💤 打盹</button>
+      </div>
       <div style="font-size:13px;color:#cbd5e1;text-align:center;">
-        通關國語與數學關卡賺取金幣，就可以在右邊購買喜歡的家具裝飾你的房間喔！
+        點擊寵物或上方互動按鈕可以和夥伴玩耍！通關賺金幣可在右邊購買家具裝飾房間喔！
       </div>
     </div>
     <div class="room-shop-box">
@@ -1670,15 +1676,65 @@
       // Y-sort all solid furniture + companion pet for natural depth
       const drawQueue = solids.map(s => ({ baseY: s.baseY, draw: s.draw }));
       if (STUDENT.pet) {
-        const bob = petMoving ? Math.abs(Math.sin(t * 8)) * -4 : Math.sin(t * 3) * 1.5;
+        const nowMs = Date.now();
+        const rMode = (window._roomPetState && window._roomPetState.until > nowMs) ? window._roomPetState.mode : 'idle';
+        const isResting = rMode === 'sit' || rMode === 'sleep';
+        const bob = rMode === 'happy' ? Math.abs(Math.sin(t * 10)) * -9 : (isResting ? 0 : (petMoving ? Math.abs(Math.sin(t * 8)) * -4 : Math.sin(t * 3) * 1.5));
+        const drawDir = (rMode === 'happy' || isResting) ? 'down' : rp.dir;
         drawQueue.push({
           baseY: rp.y + 18,
-          draw: () => drawPetSprite(ctx, STUDENT.pet.sprite, rp.x, rp.y, 74, rp.dir === 'left', bob, STUDENT.equipped, rp.dir),
+          draw: () => {
+            drawPetSprite(ctx, STUDENT.pet.sprite, rp.x, rp.y, 74, drawDir === 'left', bob, STUDENT.equipped, drawDir, { mode: rMode });
+            if (window._roomPetState && window._roomPetState.msgUntil > nowMs && window._roomPetState.msg) {
+              const txt = window._roomPetState.msg;
+              ctx.font = 'bold 12px sans-serif';
+              const tw = ctx.measureText(txt).width + 16;
+              const bx = Math.max(8, Math.min(640 - tw - 8, rp.x - tw / 2));
+              const by = Math.max(8, rp.y - 62 + bob);
+              ctx.fillStyle = 'rgba(255,255,255,0.95)';
+              ctx.fillRect(bx, by, tw, 24);
+              ctx.strokeStyle = '#334155'; ctx.lineWidth = 2; ctx.strokeRect(bx, by, tw, 24);
+              ctx.fillStyle = '#0f172a'; ctx.textAlign = 'center';
+              ctx.fillText(txt, bx + tw / 2, by + 16);
+              ctx.textAlign = 'left';
+            }
+          },
         });
       }
       drawQueue.sort((a, b) => a.baseY - b.baseY);
       drawQueue.forEach(item => item.draw());
     }
+
+    window._roomPetState = { mode: 'idle', until: 0, msg: '', msgUntil: 0 };
+    window.interactRoomPet = (action) => {
+      const now = Date.now();
+      const petName = (STUDENT && STUDENT.pet && STUDENT.pet.name) || '夥伴';
+      if (action === 'pet') {
+        window._roomPetState = { mode: 'happy', until: now + 3500, msg: `💕 ${petName}好開心！`, msgUntil: now + 3000 };
+      } else if (action === 'feed') {
+        window._roomPetState = { mode: 'happy', until: now + 3500, msg: `🍎 ${petName}吃得好滿足！`, msgUntil: now + 3000 };
+      } else if (action === 'sit') {
+        window._roomPetState = { mode: 'sit', until: now + 6000, msg: `🪑 ${petName}乖乖坐好了！`, msgUntil: now + 2600 };
+      } else if (action === 'sleep') {
+        window._roomPetState = { mode: 'sleep', until: now + 6500, msg: `💤 ${petName}正在打盹...`, msgUntil: now + 2600 };
+      }
+    };
+    document.getElementById('room-canvas').addEventListener('click', (e) => {
+      const rc = document.getElementById('room-canvas');
+      const rect = rc.getBoundingClientRect();
+      const cx = (e.clientX - rect.left) * (rc.width / rect.width);
+      const cy = (e.clientY - rect.top) * (rc.height / rect.height);
+      const dist = Math.hypot(cx - roomPetPos.x, cy - roomPetPos.y);
+      if (dist <= 48) {
+        interactRoomPet('pet');
+      } else {
+        roomPetPos.tx = Math.max(48, Math.min(592, cx));
+        roomPetPos.ty = Math.max(125, Math.min(355, cy));
+        roomPetPos.waitUntil = 0;
+        window._roomPetState.mode = 'idle';
+        window._roomPetState.until = 0;
+      }
+    });
 
     window.showStarterPicker = function showStarterPicker() {
       if (STUDENT && (STUDENT.pet_id || (STUDENT.unlocked_pets && STUDENT.unlocked_pets.length > 0))) {
@@ -1688,7 +1744,7 @@
       document.getElementById('starter-overlay').classList.remove('hidden');
       const grid = document.getElementById('starter-grid');
       grid.innerHTML = '';
-      for (const pet of Object.values(CONFIG.pets).filter(p => (!p.rarity || p.rarity === 'normal') && !p.catch_only)) {
+      for (const pet of Object.values(CONFIG.pets).filter(p => p.is_starter)) {
         const card = document.createElement('div');
         card.className = 'sub-card';
         const cid = `starter-${pet.id}`;
@@ -1965,7 +2021,7 @@
       mctx.fillStyle = '#334155'; mctx.fillRect(pedX - 40, pedY - 22, 80, 44);
       mctx.fillStyle = '#facc15'; mctx.fillRect(pedX - 40, pedY - 22, 80, 5);
       mctx.fillStyle = '#1e293b'; mctx.fillRect(pedX - 34, pedY - 14, 68, 30);
-      const showcaseList = ['kyogre', 'groudon', 'lugia', 'rayquaza', 'dialga', 'arceus'];
+      const showcaseList = ['eclipse_manta', 'xuanwu_tortoise', 'lugia_wing', 'rayquaza_sky', 'dialga_steel', 'arceus_gold'];
       const showId = showcaseList[Math.floor(tSec / 3) % showcaseList.length];
       drawPetSprite(mctx, showId, pedX, pedY - 4 + Math.sin(tSec * 4) * 2, 42);
       mctx.font = 'bold 11px sans-serif'; mctx.textAlign = 'center';
@@ -3336,7 +3392,7 @@
         }
       } else if (currentInteract.type === 'showcase') {
         const owned = STUDENT.unlocked_pets || [];
-        const lines = ['kyogre', 'groudon', 'lugia', 'rayquaza', 'dialga', 'arceus'].map(id => {
+        const lines = ['eclipse_manta', 'xuanwu_tortoise', 'lugia_wing', 'rayquaza_sky', 'dialga_steel', 'arceus_gold'].map(id => {
           const p = CONFIG.pets[id];
           if (!p) return '';
           const has = owned.includes(id) ? '✅ 已獲得' : '🔒 未解鎖';
@@ -3591,30 +3647,36 @@
 
     function getSkillVfxTheme(petId, fallbackColor) {
       const map = {
-        flame_fox:    { type: 'fireball',  sheetKey: 'fire',     c1: '#dc2626', c2: '#f97316', c3: '#fef08a' },
-        groudon:      { type: 'fireball',  sheetKey: 'fire',     c1: '#9333ea', c2: '#ec4899', c3: '#fde047' },
-        char_lizard:  { type: 'fireball',  sheetKey: 'bluefire', c1: '#0284c7', c2: '#38bdf8', c3: '#e0f2fe' },
-        aqua_turtle:  { type: 'whirlpool', sheetKey: 'vortex',   c1: '#0284c7', c2: '#38bdf8', c3: '#e0f2fe' },
-        ocean_whale:  { type: 'whirlpool', sheetKey: 'vortex',   c1: '#1d4ed8', c2: '#67e8f9', c3: '#ffffff' },
-        kyogre:       { type: 'whirlpool', sheetKey: 'vortex',   c1: '#1e40af', c2: '#22d3ee', c3: '#fde047' },
-        gyarados_sea: { type: 'whirlpool', sheetKey: 'vortex',   c1: '#0369a1', c2: '#38bdf8', c3: '#ffffff' },
-        leaf_sprout:  { type: 'leaf',      c1: '#16a34a', c2: '#4ade80', c3: '#fef08a' },
-        bug_beetle:   { type: 'slash',     c1: '#84cc16', c2: '#fef08a', c3: '#ffffff' },
-        spark_chu:    { type: 'lightning', c1: '#eab308', c2: '#fde047', c3: '#ffffff' },
-        ice_bird:     { type: 'tornado',   sheetKey: 'freezing', c1: '#0284c7', c2: '#67e8f9', c3: '#ffffff' },
-        lapras_sea:   { type: 'tornado',   sheetKey: 'freezing', c1: '#0284c7', c2: '#bae6fd', c3: '#ffffff' },
-        lugia:        { type: 'tornado',   c1: '#475569', c2: '#cbd5e1', c3: '#38bdf8' },
-        rock_golem:   { type: 'impact',    c1: '#78350f', c2: '#d97706', c3: '#fde047' },
-        metagross:    { type: 'slash',     sheetKey: 'phantom',  c1: '#0284c7', c2: '#38bdf8', c3: '#ffffff' },
-        tyranitar:    { type: 'impact',    c1: '#4d7c0f', c2: '#a3e635', c3: '#fde047' },
-        machamp:      { type: 'slash',     sheetKey: 'phantom',  c1: '#ef4444', c2: '#f472b6', c3: '#ffffff' },
-        gastly_ghost: { type: 'slash',     sheetKey: 'phantom',  c1: '#7c3aed', c2: '#c084fc', c3: '#ffffff' },
-        dragonite:    { type: 'dragon',    sheetKey: 'bluefire', c1: '#d97706', c2: '#f59e0b', c3: '#fef08a' },
-        salamence:    { type: 'slash',     sheetKey: 'bluefire', c1: '#dc2626', c2: '#f43f5e', c3: '#ffffff' },
-        rayquaza:     { type: 'emerald_beam', c1: '#059669', c2: '#34d399', c3: '#facc15' },
-        dialga:       { type: 'spacetime', sheetKey: 'nebula',   c1: '#1d4ed8', c2: '#38bdf8', c3: '#e0f2fe' },
-        abra_psy:     { type: 'spacetime', sheetKey: 'nebula',   c1: '#9333ea', c2: '#e879f9', c3: '#fef08a' },
-        arceus:       { type: 'cosmic',    sheetKey: 'nebula',   c1: '#eab308', c2: '#a855f7', c3: '#ffffff' },
+        ember_ram:       { type: 'fireball',  sheetKey: 'fire',     c1: '#dc2626', c2: '#f97316', c3: '#fef08a' },
+        vermilion_bird:  { type: 'fireball',  sheetKey: 'fire',     c1: '#dc2626', c2: '#fb923c', c3: '#fef08a' },
+        xuanwu_tortoise: { type: 'fireball',  sheetKey: 'fire',     c1: '#9333ea', c2: '#ec4899', c3: '#fde047' },
+        lantern_fox:     { type: 'fireball',  sheetKey: 'bluefire', c1: '#7c3aed', c2: '#f97316', c3: '#fef08a' },
+        azure_dragon:    { type: 'dragon',    sheetKey: 'bluefire', c1: '#0284c7', c2: '#38bdf8', c3: '#e0f2fe' },
+        bubble_rabbit:   { type: 'whirlpool', sheetKey: 'vortex',   c1: '#0284c7', c2: '#38bdf8', c3: '#e0f2fe' },
+        abyss_kraken:    { type: 'whirlpool', sheetKey: 'vortex',   c1: '#1d4ed8', c2: '#67e8f9', c3: '#ffffff' },
+        eclipse_manta:   { type: 'whirlpool', sheetKey: 'vortex',   c1: '#1e40af', c2: '#22d3ee', c3: '#fde047' },
+        moss_bear:       { type: 'leaf',      c1: '#16a34a', c2: '#4ade80', c3: '#fef08a' },
+        cherry_deer:     { type: 'leaf',      c1: '#ec4899', c2: '#f472b6', c3: '#fef08a' },
+        prism_moth:      { type: 'slash',     c1: '#84cc16', c2: '#fef08a', c3: '#ffffff' },
+        volt_wolf:       { type: 'lightning', c1: '#eab308', c2: '#fde047', c3: '#ffffff' },
+        spark_mouse:     { type: 'lightning', c1: '#facc15', c2: '#fef08a', c3: '#ffffff' },
+        frost_fox:       { type: 'tornado',   sheetKey: 'freezing', c1: '#0284c7', c2: '#67e8f9', c3: '#ffffff' },
+        emperor_penguin: { type: 'tornado',   sheetKey: 'freezing', c1: '#0284c7', c2: '#bae6fd', c3: '#ffffff' },
+        aurora_owl:      { type: 'tornado',   sheetKey: 'freezing', c1: '#0284c7', c2: '#bae6fd', c3: '#ffffff' },
+        lugia_wing:      { type: 'tornado',   c1: '#475569', c2: '#cbd5e1', c3: '#38bdf8' },
+        rune_golem:      { type: 'impact',    c1: '#78350f', c2: '#d97706', c3: '#fde047' },
+        steel_croc:      { type: 'impact',    c1: '#475569', c2: '#94a3b8', c3: '#fde047' },
+        venom_rex:       { type: 'impact',    c1: '#6b21a8', c2: '#a855f7', c3: '#fde047' },
+        gear_beetle:     { type: 'slash',     sheetKey: 'phantom',  c1: '#0284c7', c2: '#38bdf8', c3: '#ffffff' },
+        martial_tiger:   { type: 'slash',     sheetKey: 'phantom',  c1: '#ef4444', c2: '#f472b6', c3: '#ffffff' },
+        crimson_mantis:  { type: 'slash',     sheetKey: 'bluefire', c1: '#dc2626', c2: '#f43f5e', c3: '#ffffff' },
+        giratina_void:   { type: 'slash',     sheetKey: 'phantom',  c1: '#7c3aed', c2: '#c084fc', c3: '#ffffff' },
+        rayquaza_sky:    { type: 'emerald_beam', c1: '#059669', c2: '#34d399', c3: '#facc15' },
+        dialga_steel:    { type: 'spacetime', sheetKey: 'nebula',   c1: '#1d4ed8', c2: '#38bdf8', c3: '#e0f2fe' },
+        astrolabe_deity: { type: 'spacetime', sheetKey: 'nebula',   c1: '#0284c7', c2: '#38bdf8', c3: '#fef08a' },
+        sphinx_cat:      { type: 'spacetime', sheetKey: 'nebula',   c1: '#9333ea', c2: '#e879f9', c3: '#fef08a' },
+        arceus_gold:     { type: 'cosmic',    sheetKey: 'nebula',   c1: '#eab308', c2: '#a855f7', c3: '#ffffff' },
+        starwish_pixie:  { type: 'cosmic',    sheetKey: 'nebula',   c1: '#f472b6', c2: '#a855f7', c3: '#ffffff' },
       };
       return map[petId] || { type: 'fireball', c1: fallbackColor || '#dc2626', c2: '#f97316', c3: '#fef08a' };
     }
@@ -4272,173 +4334,77 @@
       if (correct) {
         bs.correctCount++;
         bs.streak++;
-        const effCritPct = p.crit_pct + (p.pet_id === 'rayquaza' ? 20 : (p.pet_id === 'arceus' && p.skill_lv10_unlocked ? 25 : 0));
+        const effCritPct = p.crit_pct + (p.pet_id === 'rayquaza_sky' ? 20 : ((p.pet_id === 'arceus_gold' || p.pet_id === 'starwish_pixie') && p.skill_lv10_unlocked ? 25 : 0));
         const isCrit = Math.random() * 100 < effCritPct;
         let dmg = Math.max(22, Math.round((p.atk * 0.85) * (isCrit ? 1.5 : 1.0)));
         let skillMsg = '';
 
         // Pet-specific special skills on attack!
-        if (p.pet_id === 'flame_fox' && bs.streak % 3 === 0) {
+        if (p.pet_id === 'ember_ram' && bs.streak % 3 === 0) {
           dmg = Math.round(dmg * 2.2);
           skillMsg = ' 🔥【炎陽爆擊】2.2倍火焰大招！';
-        } else if (p.pet_id === 'aqua_turtle') {
+        } else if (p.pet_id === 'bubble_rabbit') {
           bs.playerHp = Math.min(bs.playerMaxHp, bs.playerHp + 12);
           skillMsg = ' 🫧【治癒泡泡】回復 12 HP！';
-        } else if (p.pet_id === 'leaf_sprout') {
+        } else if (p.pet_id === 'moss_bear') {
           const heal = Math.max(5, Math.round(dmg * 0.3));
           bs.playerHp = Math.min(bs.playerMaxHp, bs.playerHp + heal);
           skillMsg = ` 🌿【森靈吸收】吸取 ${heal} HP！`;
-        } else if (p.pet_id === 'spark_chu' && Math.random() < 0.35) {
-          const bonus = Math.round(dmg * 0.5);
-          dmg += bonus;
-          skillMsg = ` ⚡【連環閃電】追加 ${bonus} 傷害！`;
-        } else if (p.pet_id === 'ice_bird' && bs.correctCount % 2 === 0) {
+        } else if (p.pet_id === 'volt_wolf' && Math.random() < 0.35) {
+          dmg += 18;
+          skillMsg = ' ⚡【疾電連擊】追加 18 點固定傷害！';
+        } else if (p.pet_id === 'frost_fox' && Math.random() < 0.4) {
           bs.enemyFrozen = true;
           skillMsg = ' ❄️【絕對零度】怪獸被冰凍了！';
-        } else if (p.pet_id === 'bug_beetle') {
-          dmg = Math.round(dmg * 1.3);
-          skillMsg = ' 🪲【破甲突刺】額外 +30% 傷害！';
-        } else if (p.pet_id === 'metagross') {
-          dmg = Math.round(dmg * 1.35);
-          if (Math.random() < 0.25) { bs.enemyFrozen = true; skillMsg = ' 🧠【彗星十字拳】1.35倍傷害＋震暈對手！'; }
-          else skillMsg = ' 🧠【彗星十字拳】1.35倍鋼系重擊！';
-        } else if (p.pet_id === 'tyranitar') {
+        } else if (p.pet_id === 'prism_moth' && Math.random() < 0.45) {
           dmg = Math.round(dmg * 1.45);
-          skillMsg = ' 🦖【砂暴重擊】無視防禦＋45%傷害！';
-        } else if (p.pet_id === 'dragonite') {
+          skillMsg = ' 🦋【稜光連閃】觸發雙倍蟲鳴爆擊！';
+        } else if (p.pet_id === 'rune_golem') {
+          dmg += 14;
+          skillMsg = ' 🪨【金剛反甲】附加 14 點反震傷害！';
+        } else if (p.pet_id === 'martial_tiger') {
           dmg = Math.round(dmg * 1.4);
-          bs.playerHp = Math.min(bs.playerMaxHp, bs.playerHp + 10);
-          skillMsg = ' 🐲【神速龍爪】1.4倍連擊＋回復 10 HP！';
-        } else if (p.pet_id === 'salamence') {
-          if (bs.streak % 2 === 0) {
-            dmg = Math.round(dmg * 1.55);
-            skillMsg = ' 🪽【破空龍息】雙連擊觸發 1.55 倍龍焰！';
-          } else {
-            dmg = Math.round(dmg * 1.2);
-            skillMsg = ' 🪽【破空龍息】+20% 龍氣傷害！';
-          }
-        } else if (p.pet_id === 'machamp') {
-          dmg = Math.round(dmg * 1.45);
-          skillMsg = ' 💪【四臂連擊】四拳連打 +45% 傷害！';
-        } else if (p.pet_id === 'kyogre') {
+          skillMsg = ' 🐯【罡風破甲】造成 1.4 倍破甲傷害！';
+        } else if (p.pet_id === 'eclipse_manta') {
+          dmg = Math.round(dmg * (p.ult_unlocked ? 2.2 : 1.4));
+          bs.playerHp = Math.min(bs.playerMaxHp, bs.playerHp + 25);
+          skillMsg = ' 🌊【月蝕狂潮】回復 25 HP＋海嘯重擊！';
+        } else if (p.pet_id === 'xuanwu_tortoise') {
+          dmg = Math.round(dmg * (p.ult_unlocked ? 2.3 : 1.45)) + 20;
+          skillMsg = ' 🐢【玄武震嶽】大地衝擊＋20 反震傷害！';
+        } else if (p.pet_id === 'lugia_wing') {
+          dmg = Math.round(dmg * (p.ult_unlocked ? 2.2 : 1.45));
+          bs.playerHp = Math.min(bs.playerMaxHp, bs.playerHp + 20);
+          skillMsg = ' 🪽【銀翼風暴】暴風重擊＋回復 20 HP！';
+        } else if (p.pet_id === 'rayquaza_sky') {
+          dmg = Math.round(dmg * (p.ult_unlocked ? 2.4 : 1.55));
+          if (p.ult_unlocked) bs.enemyFrozen = true;
+          skillMsg = ' 🐉【畫龍點睛】天龍突襲（暴擊率 +20%）！';
+        } else if (p.pet_id === 'dialga_steel' || p.pet_id === 'astrolabe_deity') {
+          dmg = Math.round(dmg * (p.ult_unlocked ? 2.4 : 1.5));
+          if (Math.random() < 0.4) bs.enemyFrozen = true;
+          skillMsg = ' ⏳【時空咆哮】1.5 倍時空震盪！';
+        } else if (p.pet_id === 'arceus_gold' || p.pet_id === 'starwish_pixie') {
           if (p.ult_unlocked) {
-            dmg = Math.round(dmg * 2.4);
-            bs.playerHp = Math.min(bs.playerMaxHp, bs.playerHp + 35);
-            skillMsg = ' 🔱【Lv.15 終極大招・太古海嘯】2.4 倍神罰＋回復 35 HP！';
-          } else {
-            dmg = Math.round(dmg * 1.6);
-            bs.playerHp = Math.min(bs.playerMaxHp, bs.playerHp + 18);
-            skillMsg = ' 🌊【根源波動】傳說海嘯 1.6 倍傷害＋回復 18 HP！';
-          }
-        } else if (p.pet_id === 'groudon') {
-          if (p.ult_unlocked) {
-            dmg = Math.round(dmg * 2.6) + 25;
-            skillMsg = ' ☄️【Lv.15 終極大招・創世熔岩】2.6 倍神罰＋25 真實灼傷！';
-          } else {
-            dmg = Math.round(dmg * 1.8);
-            skillMsg = ' 🌋【斷崖之劍】傳說岩漿 1.8 倍毀滅一擊！';
-          }
-        } else if (p.pet_id === 'lugia') {
-          if (p.ult_unlocked) {
-            dmg = Math.round(dmg * 2.4);
-            bs.enemyFrozen = true;
-            skillMsg = ' 🌌【Lv.15 終極大招・蒼穹神翼】2.4 倍星辰風暴＋100% 冰凍！';
-          } else {
-            dmg = Math.round(dmg * 1.55);
-            if (Math.random() < 0.30) { bs.enemyFrozen = true; skillMsg = ' 🌪️【空中爆破】1.55 倍風暴＋吹飛對手！'; }
-            else skillMsg = ' 🌪️【空中爆破】1.55 倍銀翼衝擊！';
-          }
-        } else if (p.pet_id === 'rayquaza') {
-          if (p.ult_unlocked) {
-            dmg = Math.round(dmg * 2.55);
-            bs.enemyFrozen = true;
-            skillMsg = ' 🌠【Lv.15 終極大招・蒼穹裂空】2.55 倍翡翠星隕＋100% 震撼冰凍！';
-          } else {
-            dmg = Math.round(dmg * 1.65);
-            skillMsg = ' 🐉【畫龍點睛】傳說翡翠龍破 1.65 倍傷害（暴擊率 +20%）！';
-          }
-        } else if (p.pet_id === 'dialga') {
-          if (p.ult_unlocked) {
-            dmg = Math.round(dmg * 2.6);
-            bs.playerHp = Math.min(bs.playerMaxHp, bs.playerHp + 30);
-            skillMsg = ' 💎【Lv.15 終極大招・永恆星鑽】2.6 倍時空崩解＋回復 30 HP！';
-          } else {
-            dmg = Math.round(dmg * 1.6);
-            skillMsg = ' ⏳【時光咆哮】傳說時空震盪 1.6 倍傷害！';
-          }
-        } else if (p.pet_id === 'arceus') {
-          if (p.ult_unlocked) {
-            dmg = Math.round(dmg * 3.2) + 45;
+            dmg = Math.round(dmg * 2.5) + 40;
             bs.enemyFrozen = true;
             bs.playerHp = Math.min(bs.playerMaxHp, bs.playerHp + 60);
-            skillMsg = ' ☀️【Lv.20 宇宙終極大招・創世終焉裁決】3.2 倍神罰＋45 真實傷害＋100% 凍結＋回復 60 HP！';
+            skillMsg = ` 🌌【Lv.20 ${p.ult_name || '宇宙終極大招'}】2.5 倍神罰＋回復 60 HP！`;
           } else if (p.skill_lv15_unlocked) {
-            dmg = Math.round(dmg * 2.5);
-            bs.enemyFrozen = true;
-            bs.playerHp = Math.min(bs.playerMaxHp, bs.playerHp + 35);
-            skillMsg = ' 🌌【Lv.15 超越技・次元裂空制裁】2.5 倍次元審判＋100% 凍結＋回復 35 HP！';
-          } else if (p.skill_lv10_unlocked) {
-            dmg = Math.round(dmg * 2.1);
-            bs.playerHp = Math.min(bs.playerMaxHp, bs.playerHp + 25);
-            skillMsg = ' 🌟【Lv.10 覺醒技・萬象星環審判】2.1 倍星環傷害＋暴擊 +25%＋回復 25 HP！';
-          } else {
-            dmg = Math.round(dmg * 1.8);
-            bs.playerHp = Math.min(bs.playerMaxHp, bs.playerHp + 20);
-            skillMsg = ' ✨【星辰光輪】宇宙級 1.8 倍神聖傷害＋回復 20 HP！';
-          }
-        } else if (p.pet_id === 'bulba_seed') {
-          dmg = Math.round(dmg * 1.15);
-          const heal = Math.max(8, Math.round(bs.playerMaxHp * 0.08));
-          bs.playerHp = Math.min(bs.playerMaxHp, bs.playerHp + heal);
-          skillMsg = ` 🌸【花海共生】+15% 傷害＋回復 ${heal} HP！`;
-        } else if (p.pet_id === 'char_lizard') {
-          const stackBonus = Math.min(0.75, bs.streak * 0.15);
-          dmg = Math.round(dmg * (1 + stackBonus));
-          skillMsg = ` ☄️【蒼穹龍炎破】連對 ${bs.streak} 層熾炎加成 +${Math.round(stackBonus * 100)}%！`;
-        } else if (p.pet_id === 'squirtle_shell') {
-          dmg = Math.round(dmg * 1.2);
-          skillMsg = ' 🛡️【鎮海雙砲反制】1.2 倍水砲轟擊！';
-        } else if (p.pet_id === 'pidgy_sky') {
-          dmg = Math.round(dmg * 1.2) + 15;
-          skillMsg = ' 🪶【亂羽急襲】雙段斬擊 1.2 倍＋15 真實風傷！';
-        } else if (p.pet_id === 'abra_psy') {
-          if (Math.random() < 0.30) {
             dmg = Math.round(dmg * 1.9);
-            bs.playerHp = Math.min(bs.playerMaxHp, bs.playerHp + 10);
-            skillMsg = ' ⏳【時空折躍】觸發時空重擊 1.9 倍＋回復 10 HP！';
-          }
-        } else if (p.pet_id === 'gastly_ghost') {
-          dmg = Math.round(dmg * 1.25);
-          if (isCrit) {
-            const leech = Math.max(8, Math.round(dmg * 0.4));
-            bs.playerHp = Math.min(bs.playerMaxHp, bs.playerHp + leech);
-            skillMsg = ` 🌙【夜幕吸魂】暴擊吸取 ${leech} HP！`;
+            bs.playerHp = Math.min(bs.playerMaxHp, bs.playerHp + 35);
+            skillMsg = ' 💫【Lv.15 覺醒技】1.9 倍神聖傷害＋回復 35 HP！';
           } else {
-            skillMsg = ' 🌙【夜幕吸魂】+25% 幽冥傷害！';
+            dmg = Math.round(dmg * 1.6);
+            bs.playerHp = Math.min(bs.playerMaxHp, bs.playerHp + 25);
+            skillMsg = ' ✨【宇宙星光】1.6 倍神聖傷害＋回復 25 HP！';
           }
-        } else if (p.pet_id === 'scyther_blade') {
-          if (bs.streak >= 2 && !isCrit) {
-            dmg = Math.round(dmg * 1.5 * 1.5);
-            skillMsg = ' ⚡【疾風居合斬】連對必暴擊＋1.5 倍斬擊！';
-          } else {
-            dmg = Math.round(dmg * 1.5);
-            skillMsg = ' ⚡【疾風居合斬】雙鐮刀 1.5 倍斬擊！';
-          }
-        } else if (p.pet_id === 'pinsir_horn') {
-          dmg = Math.round(dmg * 1.35) + 20;
-          skillMsg = ' 💥【碎甲重鉗】1.35 倍＋20 無視防禦傷害！';
-        } else if (p.pet_id === 'gyarados_sea') {
-          const lowHp = bs.playerHp < bs.playerMaxHp * 0.7;
-          dmg = Math.round(dmg * (lowHp ? 1.8 : 1.3));
-          skillMsg = lowHp ? ' 🌀【海嘯狂瀾】背水狂暴 1.8 倍怒濤！' : ' 🌀【海嘯狂瀾】1.3 倍海龍衝擊！';
-        } else if (p.pet_id === 'lapras_sea') {
-          bs.playerHp = Math.min(bs.playerMaxHp, bs.playerHp + 18);
-          if (Math.random() < 0.45) { bs.enemyFrozen = true; skillMsg = ' 🎶【冰晶搖籃曲】回復 18 HP＋怪獸沉睡冰凍！'; }
-          else skillMsg = ' 🎶【冰晶搖籃曲】回復 18 HP！';
-        } else if (p.pet_id === 'aerodactyl_wing') {
-          dmg = Math.round(dmg * 1.55);
-          if (Math.random() < 0.25) { bs.enemyFrozen = true; skillMsg = ' 🦅【隕星俯衝】1.55 倍俯衝＋震暈對手！'; }
-          else skillMsg = ' 🦅【隕星俯衝】1.55 倍太古俯衝！';
+        } else if (p.rarity === 'rare') {
+          dmg = Math.round(dmg * 1.35);
+          skillMsg = ` ${p.skill_icon || '✨'}【${p.skill_name || '稀有奧義'}】1.35 倍威力！`;
+        } else if (p.rarity === 'legendary') {
+          dmg = Math.round(dmg * 1.5);
+          skillMsg = ` ${p.skill_icon || '🌟'}【${p.skill_name || '傳說奧義'}】1.5 倍威力！`;
         }
 
         bs.enemyHp = Math.max(0, bs.enemyHp - dmg);

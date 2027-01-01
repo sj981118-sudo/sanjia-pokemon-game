@@ -1,5 +1,20 @@
 // Pixel-art sprite & tile renderer (Pokémon GBA/DS inspired)
 
+let MON74_ATLAS = null;
+const MON74_IMG = new Image();
+let MON74_READY = false;
+MON74_IMG.onload = () => { MON74_READY = true; };
+MON74_IMG.src = '/static/all_74_monsters_actions_gamesheet.webp';
+if (typeof fetch === 'function') {
+  fetch('/static/all_74_monsters_actions_atlas.json')
+    .then(r => r.json())
+    .then(d => {
+      MON74_ATLAS = {};
+      (d.monsters || []).forEach(m => { MON74_ATLAS[m.id] = m; });
+    })
+    .catch(() => {});
+}
+
 const SPRITE_PALETTES = {
   // Flame Fox family
   flame: {
@@ -69,22 +84,23 @@ function pxBox(ctx, x, y, w, h, fill, outline = '#334155', s = 1) {
   px(ctx, x, y, w, h, fill, s);
 }
 
-export function drawPetSprite(ctx, spriteId, cx, cy, size = 64, flip = false, bob = 0, equipped = [], dir = 'down') {
+export function drawPetSprite(ctx, spriteId, cx, cy, size = 64, flip = false, bob = 0, equipped = [], dir = 'down', opts = {}) {
   ctx.save();
   ctx.translate(cx, cy + bob);
-  const isBack = dir === 'up';
-  const isSide = dir === 'back_right';
+  const [family, stageStr] = (spriteId || '').split('_');
+  const isMon74 = family === 'mon';
+  const isBack = dir === 'up' || (isMon74 && dir === 'back_right');
+  const isSide = !isMon74 && dir === 'back_right';
   if (isSide) {
     // Upright side-profile compression (no tilt/skew) facing toward the right-hand enemy
     ctx.scale(0.86, 1);
   }
-  const effectiveFlip = dir === 'right' ? !flip : flip;
+  const effectiveFlip = isMon74 ? false : (dir === 'right' ? !flip : flip);
   if (effectiveFlip) ctx.scale(-1, 1);
   const s = size / 16; // 16x16 pixel grid
   const ox = -8;
   const oy = -8;
 
-  const [family, stageStr] = spriteId.split('_');
   const stage = parseInt(stageStr || '1', 10);
   const pal = (SPRITE_PALETTES[family] && SPRITE_PALETTES[family][stage]) || {
     main: '#a855f7', light: '#e9d5ff', dark: '#6b21a8', accent: '#fde047', eye: '#0f172a'
@@ -152,7 +168,32 @@ export function drawPetSprite(ctx, spriteId, cx, cy, size = 64, flip = false, bo
     }
   }
 
-  if (family === 'flame') {
+  if (isMon74) {
+    const mon = MON74_ATLAS && MON74_ATLAS[stage];
+    if (MON74_READY && mon && mon.frames) {
+      const mode = (opts && opts.mode) || 'idle';
+      let fKey = dir === 'back_right' ? 'up' : (['down', 'left', 'right', 'up'].includes(dir) ? dir : 'down');
+      if (mode === 'sit' || mode === 'sleep') fKey = 'sit';
+      else if (mode === 'happy' && mon.hasRealHappy && fKey === 'down') fKey = 'happy';
+      const fr = mon.frames[fKey] || mon.frames.down;
+      const drawH = size * 1.08;
+      const drawW = drawH * (fr.w / Math.max(1, fr.h));
+      ctx.save();
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(MON74_IMG, fr.x, fr.y, fr.w, fr.h, Math.round(-drawW / 2), Math.round(-drawH * 0.56), Math.round(drawW), Math.round(drawH));
+      ctx.restore();
+      if (mode === 'happy') {
+        const hx = Math.round(4.5 * s), hy = Math.round(-9 * s + Math.sin(Date.now() / 160) * 3);
+        ctx.fillStyle = '#f43f5e';
+        ctx.fillRect(hx - 5, hy - 3, 4, 4); ctx.fillRect(hx + 1, hy - 3, 4, 4);
+        ctx.fillRect(hx - 4, hy, 8, 4); ctx.fillRect(hx - 2, hy + 4, 4, 2);
+      } else if (mode === 'sleep') {
+        ctx.font = `bold ${Math.max(10, Math.round(size * 0.22))}px sans-serif`;
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillText('Zzz', Math.round(3.5 * s), Math.round(-7 * s + Math.sin(Date.now() / 350) * 2));
+      }
+    }
+  } else if (family === 'flame') {
     // Ears
     px(ctx, ox + 3, oy + 2 - (stage - 1), 2, 3 + (stage - 1), pal.dark, s);
     px(ctx, ox + 11, oy + 2 - (stage - 1), 2, 3 + (stage - 1), pal.dark, s);
@@ -1178,7 +1219,32 @@ export function drawPetSprite(ctx, spriteId, cx, cy, size = 64, flip = false, bo
   f(9.5, 11.5, 1.5, 0.5, 'rgba(0,0,0,0.22)');
   f(9.0, 12.0, 2.0, 0.5, 'rgba(0,0,0,0.22)');
 
-  if (family === 'flame') {
+  if (isMon74) {
+    const mon = MON74_ATLAS && MON74_ATLAS[stage];
+    if (MON74_READY && mon && mon.frames) {
+      const mode = (opts && opts.mode) || 'idle';
+      let fKey = dir === 'back_right' ? 'up' : (['down', 'left', 'right', 'up'].includes(dir) ? dir : 'down');
+      if (mode === 'sit' || mode === 'sleep') fKey = 'sit';
+      else if (mode === 'happy' && mon.hasRealHappy && fKey === 'down') fKey = 'happy';
+      const fr = mon.frames[fKey] || mon.frames.down;
+      const drawH = size * 1.08;
+      const drawW = drawH * (fr.w / Math.max(1, fr.h));
+      ctx.save();
+      ctx.imageSmoothingEnabled = false;
+      ctx.drawImage(MON74_IMG, fr.x, fr.y, fr.w, fr.h, Math.round(-drawW / 2), Math.round(-drawH * 0.56), Math.round(drawW), Math.round(drawH));
+      ctx.restore();
+      if (mode === 'happy') {
+        const hx = Math.round(4.5 * s), hy = Math.round(-9 * s + Math.sin(Date.now() / 160) * 3);
+        ctx.fillStyle = '#f43f5e';
+        ctx.fillRect(hx - 5, hy - 3, 4, 4); ctx.fillRect(hx + 1, hy - 3, 4, 4);
+        ctx.fillRect(hx - 4, hy, 8, 4); ctx.fillRect(hx - 2, hy + 4, 4, 2);
+      } else if (mode === 'sleep') {
+        ctx.font = `bold ${Math.max(10, Math.round(size * 0.22))}px sans-serif`;
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillText('Zzz', Math.round(3.5 * s), Math.round(-7 * s + Math.sin(Date.now() / 350) * 2));
+      }
+    }
+  } else if (family === 'flame') {
     f(4.5, 4.5, 1, 0.5, '#fef08a'); f(6, 5, 1.5, 0.5, pal.light);
     f(4.5, 7.5, 1, 0.5, '#fb7185'); f(10.5, 7.5, 1, 0.5, '#fb7185'); // blush
     f(6.5, 10.5, 1, 0.5, '#fff'); f(7, 11.5, 2, 0.5, pal.accent); // belly fur
@@ -1240,7 +1306,7 @@ export function drawPetSprite(ctx, spriteId, cx, cy, size = 64, flip = false, bo
     f(5.5, 2.5, 2, 0.5, '#94a3b8'); f(4.5, 6.5, 2.5, 0.5, '#94a3b8'); f(9, 6.5, 2.5, 0.5, '#94a3b8'); // pecs
     f(7, 7.5, 2, 0.5, '#475569'); f(7, 10.5, 1, 0.5, '#fef08a'); // belt glint
     f(1.5, 3.5, 1.5, 0.5, '#94a3b8'); f(13, 3.5, 1.5, 0.5, '#94a3b8');
-  } else {
+  } else if (!isMon74) {
     // Stage monsters & other pets: crisp fine highlight & shading blocks
     f(4.5, 4.5, 2, 0.5, 'rgba(255,255,255,0.55)');
     f(5.5, 8.5, 4, 0.5, 'rgba(255,255,255,0.28)');
