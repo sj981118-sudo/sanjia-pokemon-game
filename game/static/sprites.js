@@ -115,59 +115,25 @@ export function drawPetSprite(ctx, spriteId, cx, cy, size = 64, flip = false, bo
   // Back layer for Special Costumes (wings, thrusters, capes, auras)
   if (Array.isArray(equipped) && equipped.length > 0) {
     if (isMon74) {
-      // Clean non-occluding back wings, magic rings & outer auras tailored for 104x74 GBA sprites
-      const tPulse = Math.sin(Date.now() / 260) * 0.4;
-      if (equipped.includes('costume_mecha')) {
-        ctx.strokeStyle = 'rgba(56, 189, 248, 0.75)'; ctx.lineWidth = Math.max(1.5, 0.35 * s);
-        ctx.beginPath(); ctx.ellipse(0, 6.2 * s, 7.6 * s, 2.3 * s, 0, 0, Math.PI * 2); ctx.stroke();
-        pxBox(ctx, ox - 2, oy + 4, 3, 7, '#475569', '#0f172a', s);
-        pxBox(ctx, ox + 15, oy + 4, 3, 7, '#475569', '#0f172a', s);
-        px(ctx, ox - 1.5, oy + 11, 2, 2.5 + tPulse, '#38bdf8', s);
-        px(ctx, ox + 15.5, oy + 11, 2, 2.5 + tPulse, '#38bdf8', s);
-      }
-      if (equipped.includes('costume_angel')) {
-        ctx.fillStyle = 'rgba(254, 240, 138, 0.22)';
-        ctx.beginPath(); ctx.arc(0, 0, 9.6 * s, 0, Math.PI * 2); ctx.fill();
-        // Graceful wide spread feathered wings behind the monster
-        px(ctx, ox - 3, oy + 2, 5, 2, '#ffffff', s);
-        px(ctx, ox - 2, oy + 4, 5, 3, '#f8fafc', s);
-        px(ctx, ox - 1, oy + 7, 4, 2, '#bae6fd', s);
-        px(ctx, ox + 14, oy + 2, 5, 2, '#ffffff', s);
-        px(ctx, ox + 13, oy + 4, 5, 3, '#f8fafc', s);
-        px(ctx, ox + 13, oy + 7, 4, 2, '#bae6fd', s);
-        px(ctx, ox - 3, oy + 2, 1.2, 1.2, '#facc15', s);
-        px(ctx, ox + 17.8, oy + 2, 1.2, 1.2, '#facc15', s);
-      }
-      if (equipped.includes('costume_infernal')) {
-        ctx.fillStyle = 'rgba(220, 38, 38, 0.2)';
-        ctx.beginPath(); ctx.arc(0, 0, 9.2 * s, 0, Math.PI * 2); ctx.fill();
-        ctx.strokeStyle = 'rgba(249, 115, 22, 0.8)'; ctx.lineWidth = Math.max(1.5, 0.35 * s);
-        ctx.beginPath(); ctx.ellipse(0, 6.2 * s, 7.6 * s, 2.3 * s, 0, 0, Math.PI * 2); ctx.stroke();
-        px(ctx, ox - 3, oy + 2, 5, 2, '#7f1d1d', s);
-        px(ctx, ox - 2, oy + 4, 5, 4, '#991b1b', s);
-        px(ctx, ox - 1, oy + 7, 2.5, 3, '#f97316', s);
-        px(ctx, ox + 14, oy + 2, 5, 2, '#7f1d1d', s);
-        px(ctx, ox + 13, oy + 4, 5, 4, '#991b1b', s);
-        px(ctx, ox + 14.5, oy + 7, 2.5, 3, '#f97316', s);
-      }
-      if (equipped.includes('costume_cosmic')) {
-        ctx.fillStyle = 'rgba(139, 92, 246, 0.24)';
-        ctx.beginPath(); ctx.arc(0, 0, 9.8 * s, 0, Math.PI * 2); ctx.fill();
-        ctx.strokeStyle = 'rgba(192, 132, 252, 0.85)'; ctx.lineWidth = Math.max(1.5, 0.35 * s);
-        ctx.beginPath(); ctx.ellipse(0, 6.2 * s, 7.8 * s, 2.4 * s, 0, 0, Math.PI * 2); ctx.stroke();
-      }
-      if (equipped.includes('costume_dragon')) {
-        ctx.fillStyle = 'rgba(250, 204, 21, 0.24)';
-        ctx.beginPath(); ctx.arc(0, 0, 10 * s, 0, Math.PI * 2); ctx.fill();
-        ctx.strokeStyle = 'rgba(250, 204, 21, 0.85)'; ctx.lineWidth = Math.max(1.5, 0.35 * s);
-        ctx.beginPath(); ctx.ellipse(0, 6.2 * s, 7.8 * s, 2.4 * s, 0, 0, Math.PI * 2); ctx.stroke();
-        px(ctx, ox - 3.5, oy + 1, 5.5, 2.2, '#eab308', s);
-        px(ctx, ox - 2.5, oy + 3.2, 4.5, 4, '#ca8a04', s);
-        px(ctx, ox - 1.5, oy + 6, 3.5, 3, '#fde047', s);
-        px(ctx, ox + 14, oy + 1, 5.5, 2.2, '#eab308', s);
-        px(ctx, ox + 14, oy + 3.2, 4.5, 4, '#ca8a04', s);
-        px(ctx, ox + 14, oy + 6, 3.5, 3, '#fde047', s);
-      }
+      // Refined RPG radial aura + ground rune ring (no blocky rectangles clashing with 16-bit GBA art)
+      const auraMap = {
+        costume_mecha:    { glow: 'rgba(56, 189, 248, 0.28)',  ring: 'rgba(56, 189, 248, 0.85)' },
+        costume_angel:    { glow: 'rgba(254, 240, 138, 0.30)', ring: 'rgba(253, 224, 71, 0.88)' },
+        costume_infernal: { glow: 'rgba(239, 68, 68, 0.28)',   ring: 'rgba(249, 115, 22, 0.85)' },
+        costume_cosmic:   { glow: 'rgba(168, 85, 247, 0.28)',  ring: 'rgba(192, 132, 252, 0.88)' },
+        costume_dragon:   { glow: 'rgba(250, 204, 21, 0.32)',  ring: 'rgba(250, 204, 21, 0.92)' },
+      };
+      const cId = ['costume_dragon', 'costume_cosmic', 'costume_infernal', 'costume_angel', 'costume_mecha'].find(id => equipped.includes(id));
+      const aura = auraMap[cId] || { glow: 'rgba(56, 189, 248, 0.16)', ring: 'rgba(250, 204, 21, 0.55)' };
+      const pulse = 1 + Math.sin(Date.now() / 320) * 0.04;
+      const grad = ctx.createRadialGradient(0, 0, 2 * s, 0, 0, 9.5 * s * pulse);
+      grad.addColorStop(0, aura.glow);
+      grad.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath(); ctx.arc(0, 0, 9.5 * s * pulse, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = aura.ring;
+      ctx.lineWidth = Math.max(1.5, 0.32 * s);
+      ctx.beginPath(); ctx.ellipse(0, 6.2 * s, 7.2 * s * pulse, 2.1 * s * pulse, 0, 0, Math.PI * 2); ctx.stroke();
     } else {
       if (equipped.includes('costume_mecha')) {
         pxBox(ctx, ox + 1, oy + 6, 3, 6, '#64748b', '#0f172a', s);
@@ -1372,48 +1338,21 @@ export function drawPetSprite(ctx, spriteId, cx, cy, size = 64, flip = false, bo
   }
   if (Array.isArray(equipped) && equipped.length > 0) {
     if (isMon74) {
-      // Non-occluding floating crowns/halos & outer side accessories (never cover monster face/body!)
-      const fl = Math.sin(Date.now() / 280) * 0.35;
-      if (equipped.includes('champion_crown') || equipped.includes('costume_dragon')) {
-        px(ctx, ox + 5.5, oy - 1.8 + fl, 5, 1.5, '#facc15', s);
-        px(ctx, ox + 5.5, oy - 2.6 + fl, 1, 1, '#fde047', s);
-        px(ctx, ox + 7.5, oy - 2.6 + fl, 1.2, 1, '#ef4444', s);
-        px(ctx, ox + 9.5, oy - 2.6 + fl, 1, 1, '#fde047', s);
-      }
-      if (equipped.includes('costume_angel')) {
-        ctx.strokeStyle = '#fde047'; ctx.lineWidth = Math.max(1.5, 0.35 * s);
-        ctx.beginPath(); ctx.ellipse(0, (-8.8 + fl) * s, 3.2 * s, 0.9 * s, 0, 0, Math.PI * 2); ctx.stroke();
-      }
-      if (equipped.includes('costume_cosmic')) {
-        px(ctx, ox + 7.2, oy - 2.6 + fl, 1.6, 1.6, '#fde047', s);
-        px(ctx, ox - 2, oy + 1 - fl, 1.2, 1.2, '#38bdf8', s);
-        px(ctx, ox + 16.5, oy + 3 + fl, 1.2, 1.2, '#f472b6', s);
-        px(ctx, ox - 1.5, oy + 11 + fl, 1, 1, '#fef08a', s);
-      }
-      if (equipped.includes('costume_infernal')) {
-        px(ctx, ox - 1.8, oy + 2 - fl, 1.2, 1.2, '#f97316', s);
-        px(ctx, ox + 16.4, oy + 5 + fl, 1.2, 1.2, '#ef4444', s);
-      }
-      if (equipped.includes('costume_mecha')) {
-        // Subtle floating cyber brackets on outer corners
-        px(ctx, ox - 2.2, oy + 0, 1.8, 0.6, '#38bdf8', s);
-        px(ctx, ox - 2.2, oy + 0, 0.6, 1.8, '#38bdf8', s);
-        px(ctx, ox + 16.4, oy + 0, 1.8, 0.6, '#38bdf8', s);
-        px(ctx, ox + 17.6, oy + 0, 0.6, 1.8, '#38bdf8', s);
-      }
-      if (equipped.includes('mythic_sword')) {
-        px(ctx, ox + 14.5, oy + 3, 1, 5, '#38bdf8', s);
-        px(ctx, ox + 14.5, oy + 2, 1, 1, '#e0f2fe', s);
-        px(ctx, ox + 13.5, oy + 8, 3, 1, '#facc15', s);
-        px(ctx, ox + 14.5, oy + 9, 1, 2, '#78350f', s);
-      }
-      if (equipped.includes('lucky_clover')) {
-        px(ctx, ox + 14, oy + 1, 1.6, 1.6, '#22c55e', s);
-        px(ctx, ox + 15, oy + 0.3, 1.6, 1.6, '#4ade80', s);
-      }
-      if (equipped.includes('guardian_charm')) {
-        px(ctx, ox - 2, oy + 9, 2.5, 2.5, '#3b82f6', s);
-        px(ctx, ox - 2, oy + 9, 2.5, 0.8, '#fde047', s);
+      // Delicate orbiting pixel sparkle motes matching GBA pixel scale (no blocky overlays)
+      const tNow = Date.now() / 550;
+      const moteColors = equipped.includes('costume_dragon') ? ['#fde047', '#facc15', '#fb923c']
+        : equipped.includes('costume_cosmic') ? ['#c084fc', '#38bdf8', '#fde047']
+        : equipped.includes('costume_infernal') ? ['#f97316', '#ef4444', '#fde047']
+        : equipped.includes('costume_angel') ? ['#fef08a', '#ffffff', '#bae6fd']
+        : equipped.includes('costume_mecha') ? ['#38bdf8', '#e0f2fe', '#22d3ee']
+        : ['#fde047', '#38bdf8', '#ffffff'];
+      const dotSz = Math.max(2, Math.round(size * 0.04));
+      for (let i = 0; i < 4; i++) {
+        const ang = tNow + (Math.PI / 2) * i;
+        const mx = Math.round(Math.cos(ang) * 7.2 * s - dotSz / 2);
+        const my = Math.round((Math.sin(ang) * 3.8 - 1.5) * s - dotSz / 2);
+        ctx.fillStyle = moteColors[i % moteColors.length];
+        ctx.fillRect(mx, my, dotSz, dotSz);
       }
     } else {
     if (equipped.includes('wind_boots')) {
