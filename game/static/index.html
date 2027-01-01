@@ -3261,10 +3261,21 @@
       if (!c) return;
       const ctx = c.getContext('2d');
       const W = c.width, H = c.height;
-      const sx = isPlayerAttack ? W * 0.22 : W * 0.78;
-      const sy = isPlayerAttack ? H * 0.68 : H * 0.34;
-      const tx = isPlayerAttack ? W * 0.78 : W * 0.22;
-      const ty = isPlayerAttack ? H * 0.34 : H * 0.68;
+      const vr = c.getBoundingClientRect();
+      const getSpriteCenter = (el, fx, fy) => {
+        if (!el || !vr.width || !vr.height) return { x: fx, y: fy };
+        const r = el.getBoundingClientRect();
+        return {
+          x: ((r.left + r.width * 0.5 - vr.left) / vr.width) * W,
+          y: ((r.top + r.height * 0.55 - vr.top) / vr.height) * H,
+        };
+      };
+      const playerPt = getSpriteCenter(document.getElementById('player-battle-canvas'), W * 0.233, H * 0.68);
+      const enemyPt = getSpriteCenter(document.getElementById('enemy-battle-canvas'), W * 0.742, H * 0.52);
+      const sx = isPlayerAttack ? playerPt.x : enemyPt.x;
+      const sy = isPlayerAttack ? playerPt.y : enemyPt.y;
+      const tx = isPlayerAttack ? enemyPt.x : playerPt.x;
+      const ty = isPlayerAttack ? enemyPt.y : playerPt.y;
 
       const theme = getSkillVfxTheme(petInfo && petInfo.pet_id, color);
       const skillTitle = (petInfo && petInfo.skill_name) ? `${petInfo.skill_icon || '✨'} ${petInfo.skill_name}` : '奧義大招';
