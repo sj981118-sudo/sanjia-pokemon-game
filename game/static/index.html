@@ -4584,8 +4584,8 @@
             document.getElementById('b-catch-badge').classList.toggle('hidden', !rolled.catchablePetId);
             document.getElementById('b-enemy-lv').textContent = nextLv;
             const ec = document.getElementById('enemy-battle-canvas');
-            ec.getContext('2d').clearRect(0, 0, 210, 210);
-            drawPetSprite(ec.getContext('2d'), rolled.sprite, 105, 118, 128);
+            ec.getContext('2d').clearRect(0, 0, ec.width, ec.height);
+            drawPetSprite(ec.getContext('2d'), rolled.sprite, 140, 165, 160);
             updateBattleBars();
           }
           bs.locked = false;
