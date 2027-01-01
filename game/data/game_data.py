@@ -1530,8 +1530,8 @@ STAGES = [
         "enemy_sprite": "leaf_1",
         "reward_exp": 16,
         "reward_gold": 5,
-        "map_x": 5,
-        "map_y": 7,
+        "map_x": 7,
+        "map_y": 15,
         "questions": [
             {"q": "【詞義】「蔚藍」的大海，這裡的「蔚藍」是指什麼顏色？", "options": ["暗暗的灰色", "鮮豔的橘紅色", "淡黃色", "像天空或大海一樣深而清澈的藍色"], "ans": 3, "exp": "「蔚藍」形容像晴朗天空或大海般的深藍色。"},
             {"q": "【詞義】「回航」的意思是什麼？", "options": ["船隻或飛機結束航程返回原本的地方", "迷失方向", "船隻或飛機出發去遠方", "船隻停在海底"], "ans": 0, "exp": "「回航」指航行後返回原地。"},
@@ -1579,8 +1579,8 @@ STAGES = [
         "enemy_sprite": "rock_1",
         "reward_exp": 18,
         "reward_gold": 6,
-        "map_x": 11,
-        "map_y": 8,
+        "map_x": 7,
+        "map_y": 11,
         "questions": [
             {"q": "【詞義】阿塱壹古道「依山傍海」，其中「傍」的意思是？", "options": ["遠離", "靠近、挨著", "爬上", "推開"], "ans": 1, "exp": "「依山傍海」的「傍」是靠著、臨近的意思。"},
             {"q": "【詞義】「珍貴」的植物，意思是？", "options": ["味道很辣的", "枯萎壞掉的", "非常有價值、十分稀有寶貴", "到處都有、很普通"], "ans": 2, "exp": "「珍貴」指價值很高、值得珍惜。"},
@@ -1628,8 +1628,8 @@ STAGES = [
         "enemy_sprite": "ice_1",
         "reward_exp": 19,
         "reward_gold": 6,
-        "map_x": 5,
-        "map_y": 14,
+        "map_x": 12,
+        "map_y": 23,
         "questions": [
             {"q": "【詞義】「一路平安」這句話通常在什麼時候說？", "options": ["考試考完時", "剛起床刷牙時", "吃飽飯睡覺時", "送親友出遠門旅行時"], "ans": 3, "exp": "「一路平安」用來祝福出門遠行的人旅途順利平安。"},
             {"q": "【詞義】「團圓」是指什麼？", "options": ["家人相聚在一起", "大家吵架分開", "一個人孤單吃飯", "把紙揉成一團"], "ans": 0, "exp": "「團圓」指分散的家人重新相聚在一起。"},
@@ -1677,8 +1677,8 @@ STAGES = [
         "enemy_sprite": "bug_1",
         "reward_exp": 20,
         "reward_gold": 7,
-        "map_x": 11,
-        "map_y": 16,
+        "map_x": 15,
+        "map_y": 35,
         "questions": [
             {"q": "【成語詞義】「迫不及待」用來形容什麼心情？", "options": ["忘記時間了", "急切得等不及", "不想去做某件事", "慢慢來不著急"], "ans": 1, "exp": "「迫不及待」形容心情十分急迫，等不及了。"},
             {"q": "【成語詞義】「興高采烈」的意思是什麼？", "options": ["垂頭喪氣", "安靜發呆", "興致高昂、非常快樂", "大發雷霆"], "ans": 2, "exp": "「興高采烈」形容興致很高、神采飛揚的快樂樣子。"},
@@ -1726,8 +1726,8 @@ STAGES = [
         "enemy_sprite": "rock_1",
         "reward_exp": 16,
         "reward_gold": 5,
-        "map_x": 22,
-        "map_y": 6,
+        "map_x": 25,
+        "map_y": 11,
         "questions": [
             {"q": "【基礎概念】一個「角」是由什麼組成的？", "options": ["2 個頂點和 1 條邊", "1 條彎曲的線", "3 個頂點和 3 條邊", "1 個頂點和 2 條邊"], "ans": 3, "exp": "角是由 1 個頂點和從頂點出發的 2 條直線邊所組成的。"},
             {"q": "【基礎概念】正方形有幾個直角？", "options": ["4 個", "2 個", "1 個", "3 個"], "ans": 0, "exp": "正方形和長方形一樣，4 個角全部都是直角。"},
@@ -1775,8 +1775,8 @@ STAGES = [
         "enemy_sprite": "spark_1",
         "reward_exp": 18,
         "reward_gold": 6,
-        "map_x": 31,
-        "map_y": 6,
+        "map_x": 26,
+        "map_y": 4,
         "questions": [
             {"q": "【基礎概念】12 顆糖果平分給 3 個小朋友，每人可以分到幾顆？", "options": ["6 顆", "4 顆", "3 顆", "9 顆"], "ans": 1, "exp": "12 ÷ 3 = 4（顆）。"},
             {"q": "【基礎概念】18 ÷ 6 ＝ ？", "options": ["6", "4", "3", "2"], "ans": 2, "exp": "因為 6 × 3 = 18，所以 18 ÷ 6 = 3。"},
@@ -1824,8 +1824,8 @@ STAGES = [
         "enemy_sprite": "aqua_1",
         "reward_exp": 20,
         "reward_gold": 7,
-        "map_x": 22,
-        "map_y": 16,
+        "map_x": 21,
+        "map_y": 30,
         "questions": [
             {"q": "【基礎概念】1 公升等於幾毫升？", "options": ["10 毫升", "500 毫升", "100 毫升", "1000 毫升"], "ans": 3, "exp": "1 公升 = 1000 毫升。"},
             {"q": "【基礎概念】「毫升」的英文符號通常寫成什麼？", "options": ["mL", "cm", "L", "kg"], "ans": 0, "exp": "公升是 L，毫升是 mL。"},
@@ -1873,8 +1873,8 @@ STAGES = [
         "enemy_sprite": "ocean_1",
         "reward_exp": 22,
         "reward_gold": 8,
-        "map_x": 27,
-        "map_y": 15,
+        "map_x": 37,
+        "map_y": 23,
         "questions": [
             {"q": "【基礎概念】把 1 個披薩「平分」成 4 塊，其中的 1 塊是幾個披薩？", "options": ["1/3 個", "1/4 個", "4/1 個", "1/2 個"], "ans": 1, "exp": "平分成 4 份中的 1 份，記作「1/4」。"},
             {"q": "【基礎概念】分數「3/5」中，下面的「5」稱為什麼？", "options": ["分子", "整數", "分母", "分數線"], "ans": 2, "exp": "橫線下面的數是「分母」，上面的數是「分子」。"},
@@ -1925,7 +1925,7 @@ STAGES = [
         "reward_gold": 12,
         "drop_item": "power_band",
         "map_x": 5,
-        "map_y": 5,
+        "map_y": 15,
         "questions": [
             {
                 "q": "《風的味道》這首詩歌中，風從「蔚藍的大海」回航時，身上有什麼味道？",
@@ -2110,8 +2110,8 @@ STAGES = [
         "reward_exp": 38,
         "reward_gold": 12,
         "drop_item": "guardian_charm",
-        "map_x": 4,
-        "map_y": 14,
+        "map_x": 6,
+        "map_y": 11,
         "questions": [
             {
                 "q": "《寄居蟹找新家》這課的文體是什麼？",
@@ -2287,7 +2287,7 @@ STAGES = [
         "reward_gold": 14,
         "drop_item": "wise_glasses",
         "map_x": 10,
-        "map_y": 17,
+        "map_y": 22,
         "questions": [
             {
                 "q": "《阿塱壹古道》過去是哪兩個地方之間的重要交通要道？",
@@ -2463,8 +2463,8 @@ STAGES = [
         "reward_exp": 46,
         "reward_gold": 14,
         "drop_item": "lucky_clover",
-        "map_x": 11,
-        "map_y": 8,
+        "map_x": 13,
+        "map_y": 29,
         "questions": [
             {
                 "q": "在第10課的魯凱族婚禮中，勇敢的新娘會站在什麼上面接受大家的歡呼？",
@@ -2639,8 +2639,8 @@ STAGES = [
         "reward_exp": 52,
         "reward_gold": 16,
         "drop_item": "literary_pen",
-        "map_x": 16,
-        "map_y": 11,
+        "map_x": 19,
+        "map_y": 26,
         "questions": [
             {
                 "q": "《一路平安》的故事發生在什麼特別的日子？",
@@ -2815,8 +2815,8 @@ STAGES = [
         "reward_exp": 58,
         "reward_gold": 18,
         "drop_item": "wind_boots",
-        "map_x": 16,
-        "map_y": 5,
+        "map_x": 19,
+        "map_y": 34,
         "questions": [
             {
                 "q": "《不一樣的團圓》中，為什麼叔叔、嬸嬸沒有在爺爺家一起吃年夜飯？",
@@ -2994,8 +2994,8 @@ STAGES = [
         "reward_exp": 40,
         "reward_gold": 13,
         "drop_item": "power_band",
-        "map_x": 22,
-        "map_y": 17,
+        "map_x": 29,
+        "map_y": 15,
         "questions": [
             {
                 "q": "正方形有幾個邊、幾個角？它的4個角都是什麼角？",
@@ -3173,8 +3173,8 @@ STAGES = [
         "reward_exp": 45,
         "reward_gold": 14,
         "drop_item": "wise_glasses",
-        "map_x": 27,
-        "map_y": 15,
+        "map_x": 30,
+        "map_y": 6,
         "questions": [
             {
                 "q": "有 24 個鬆餅，每 6 個裝一盤，請問可以裝成幾盤？",
@@ -3352,8 +3352,8 @@ STAGES = [
         "reward_exp": 50,
         "reward_gold": 15,
         "drop_item": "guardian_charm",
-        "map_x": 31,
-        "map_y": 11,
+        "map_x": 36,
+        "map_y": 22,
         "questions": [
             {
                 "q": "1 公升（L）等於多少毫升（mL）？",
@@ -3531,8 +3531,8 @@ STAGES = [
         "reward_exp": 55,
         "reward_gold": 16,
         "drop_item": "math_compass",
-        "map_x": 27,
-        "map_y": 6,
+        "map_x": 37,
+        "map_y": 10,
         "questions": [
             {
                 "q": "把 1 個乳酪蛋糕平分成 8 份，其中的 3 份是多少個蛋糕？",
@@ -3710,8 +3710,8 @@ STAGES = [
         "reward_exp": 62,
         "reward_gold": 18,
         "drop_item": "wind_boots",
-        "map_x": 22,
-        "map_y": 5,
+        "map_x": 27,
+        "map_y": 39,
         "questions": [
             {
                 "q": "用圓規畫圓時，固定在中心不動的那一點，叫作什麼？",
@@ -3901,8 +3901,8 @@ GYMS = [
         "reward_gold": 100,
         "reward_item": "literary_pen",
         "badge_name": "文豪徽章",
-        "map_x": 8,
-        "map_y": 9,
+        "map_x": 4,
+        "map_y": 22,
         "subjects": ["國語"],
     },
     {
@@ -3919,8 +3919,8 @@ GYMS = [
         "reward_gold": 100,
         "reward_item": "math_compass",
         "badge_name": "數理徽章",
-        "map_x": 27,
-        "map_y": 10,
+        "map_x": 38,
+        "map_y": 13,
         "subjects": ["數學"],
     },
     {
@@ -3937,8 +3937,8 @@ GYMS = [
         "reward_gold": 125,
         "reward_item": "literary_pen",
         "badge_name": "沙海文豪徽章",
-        "map_x": 8,
-        "map_y": 9,
+        "map_x": 3,
+        "map_y": 21,
         "subjects": ["國語"],
     },
     {
@@ -3955,8 +3955,8 @@ GYMS = [
         "reward_gold": 125,
         "reward_item": "math_compass",
         "badge_name": "綠洲算術徽章",
-        "map_x": 27,
-        "map_y": 11,
+        "map_x": 36,
+        "map_y": 17,
         "subjects": ["數學"],
     },
     {
@@ -3974,17 +3974,17 @@ GYMS = [
         "reward_ball": "master_ball",
         "reward_item": "champion_crown",
         "badge_name": "三甲冠軍徽章",
-        "map_x": 18,
-        "map_y": 3,
+        "map_x": 35,
+        "map_y": 39,
         "subjects": ["國語", "數學"],
     },
 ]
 
 MAP_CHESTS = [
-    {"id": "chest_1", "map_x": 2, "map_y": 9, "item_id": "power_band", "gold": 10},
-    {"id": "chest_2", "map_x": 14, "map_y": 18, "item_id": "wise_glasses", "gold": 12},
-    {"id": "chest_3", "map_x": 33, "map_y": 17, "item_id": "guardian_charm", "gold": 15},
-    {"id": "chest_4", "map_x": 33, "map_y": 4, "item_id": "lucky_clover", "gold": 20},
+    {"id": "chest_1", "map_x": 3, "map_y": 8, "item_id": "power_band", "gold": 10},
+    {"id": "chest_2", "map_x": 13, "map_y": 35, "item_id": "wise_glasses", "gold": 12},
+    {"id": "chest_3", "map_x": 37, "map_y": 17, "item_id": "guardian_charm", "gold": 15},
+    {"id": "chest_4", "map_x": 41, "map_y": 4, "item_id": "lucky_clover", "gold": 20},
 ]
 
 # Random wild-encounter questions (completely separate from the 11 stage quizzes!)
